@@ -9,6 +9,7 @@ const http = require("http");
 const https = require("https");
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 
 const PORT = 3456;
 const ROOT = __dirname;
@@ -782,20 +783,66 @@ async function pollCloudflarePhoneOrders() {
   } catch {}
 }
 
-async function syncStateToCloudflare() {
+const uploadedAssetHashes = new Map();
+
+async function uploadChangedAssetsToCloudflare() {
   if (!BRIDGE_CFG) return;
+  const deptDir = path.join(ROOT, "departmanlar");
+  if (!fs.existsSync(deptDir)) return;
+
+  function scanDir(dir, dept, prefix) {
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+    const list = [];
+    for (const ent of entries) {
+      const full = path.join(dir, ent.name);
+      const rel = prefix ? `${prefix}/${ent.name}` : ent.name;
+      if (ent.isDirectory()) {
+        list.push(...scanDir(full, dept, rel));
+      } else if (ent.isFile()) {
+        const ext = path.extname(ent.name).toLowerCase();
+        if ([".html", ".jpg", ".jpeg", ".png", ".webp", ".svg", ".css", ".js"].includes(ext)) {
+          list.push({ full, keyPath: `${dept}/${rel}`, ext });
+        }
+      }
+    }
+    return list;
+  }
+
+  for (const dept of fs.readdirSync(deptDir)) {
+    const outDir = path.join(deptDir, dept, "ciktilar");
+    if (!fs.existsSync(outDir)) continue;
+    const files = scanDir(outDir, dept, "");
+    for (const f of files) {
+      try {
+        const buf = fs.readFileSync(f.full);
+        if (buf.length > 650000) continue; // D1 tek hücre güvenliği
+        const hash = crypto.createHash("sha256").update(buf).digest("hex");
+        if (uploadedAssetHashes.get(f.keyPath) === hash) continue;
+        const isBinary = [".jpg", ".jpeg", ".png", ".webp"].includes(f.ext);
+        const res = await requestBridge("POST", "/api/pc/asset", {
+          keyPath: f.keyPath,
+          mime: MIME[f.ext] || "application/octet-stream",
+          isBase64: isBinary,
+          data: isBinary ? buf.toString("base64") : buf.toString("utf8")
+        });
+        if (res && res.ok) {
+          uploadedAssetHashes.set(f.keyPath, hash);
+        }
+      } catch {}
+    }
+  }
+}
+
+let syncInFlight = false;
+async function syncStateToCloudflare() {
+  if (!BRIDGE_CFG || syncInFlight) return;
+  syncInFlight = true;
   try {
     const ollama = await checkOllama();
     const rawOutputs = listAllDepartmentOutputs();
-    const previews = [];
     const cloudOutputs = rawOutputs.map((o) => {
       if (o.ext === ".html") {
-        const slug = `${o.dept}_${o.name}`.replace(/[^a-zA-Z0-9._-]/g, "_");
-        try {
-          const html = fs.readFileSync(path.join(ROOT, o.rel), "utf8");
-          if (html.length < 380000) previews.push({ slug, html });
-        } catch {}
-        return { ...o, previewUrl: `${BRIDGE_CFG.workerUrl}/preview/${encodeURIComponent(slug)}` };
+        return { ...o, previewUrl: `${BRIDGE_CFG.workerUrl}/preview/${encodeURIComponent(o.dept)}/${encodeURIComponent(o.name)}` };
       }
       return { ...o, previewUrl: `https://github.com/erhanbasturk54/medyakoy/blob/main/${o.rel}` };
     });
@@ -806,23 +853,32 @@ async function syncStateToCloudflare() {
       return { ...r, outputUrl: matched ? matched.previewUrl : null };
     });
 
-    await requestBridge("POST", "/api/pc/sync", {
+    const syncRes = await requestBridge("POST", "/api/pc/sync", {
       antigravityConnected: Boolean(LS_ADDR && CSRF_TOKEN),
       ollama,
       specialists: getSpecialistStatus(ollama.models || []),
       evolution: loadEvolution(),
       skillsCount: listDistilledSkills().length,
       runs: cloudRuns,
-      outputs: cloudOutputs,
-      previews
+      outputs: cloudOutputs
     });
-  } catch {}
+    if (!syncRes || !syncRes.ok) {
+      console.error("[BULUT SYNC HATA]", JSON.stringify(syncRes));
+    }
+
+    // Sadece yeni veya değişen HTML + fotoğraf dosyalarını tek seferlik yükle
+    await uploadChangedAssetsToCloudflare();
+  } catch (err) {
+    console.error("[BULUT SYNC İSTİSNA]", err.message);
+  } finally {
+    syncInFlight = false;
+  }
 }
 
 if (BRIDGE_CFG) {
-  setInterval(pollCloudflarePhoneOrders, 4000);
-  setInterval(syncStateToCloudflare, 6000);
-  setTimeout(syncStateToCloudflare, 1200);
+  setInterval(pollCloudflarePhoneOrders, 5000);
+  setInterval(syncStateToCloudflare, 12000);
+  setTimeout(syncStateToCloudflare, 1000);
 }
 
 // Yedek: Telefondan GitHub ORTAK_MASA.md'ye gönderilen yeni emirleri her 20 sn kontrol eder
