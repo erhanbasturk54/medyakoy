@@ -19,7 +19,13 @@ const server = http.createServer((req, res) => {
       for (const name of fs.readdirSync(deptDir)) {
         const txt = readSafe(path.join(deptDir, name, "DURUM.md"));
         const nextIdx = txt.indexOf("## Sıradaki");
-        deptNotes[name] = (nextIdx >= 0 ? txt.slice(nextIdx) : txt).replace(/^##.*\n/, "").trim().slice(0, 220);
+        const raw = (nextIdx >= 0 ? txt.slice(nextIdx) : txt).replace(/^##.*\n/, "");
+        deptNotes[name] = raw
+          .replace(/`([^`]+)`/g, "$1")
+          .replace(/\*\*([^*]+)\*\*/g, "$1")
+          .replace(/^\s*-\s+/gm, "• ")
+          .trim()
+          .slice(0, 260);
       }
     }
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
