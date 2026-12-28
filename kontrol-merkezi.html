@@ -551,6 +551,7 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-primary" id="btnBuildWebsite">🚀 Tam Website Üret &amp; Önizle</button>
               <button class="btn btn-green" id="btnDownloadWebsite" disabled>⬇️ Website (.html) İndir</button>
+              <button class="btn btn-secondary" id="btnPublishBuiltSiteGh" disabled>🐙 Canlı GitHub Siteme (index.html) Yayınla</button>
             </div>
           </div>
 
@@ -836,6 +837,35 @@
           </div>
         </div>
 
+        <!-- GitHub Website Canlı Bağlantısı -->
+        <div class="card" style="border-color: rgba(16, 185, 129, 0.35);">
+          <h3>🐙 GitHub Website Canlı Bağlantısı (Telefondan 7/24 Direkt Yayınla)</h3>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+            GitHub üzerinde kurulu websiteni bağla; ajanlar ürün eklediğinde veya yeni sayfa ürettiğinde doğrudan GitHub repona commit atıp siteni 30 saniyede canlı güncellesin. Token yalnızca kendi cihazında (<code>localStorage</code>) saklanır.
+          </p>
+          <div class="grid-3">
+            <label class="field">
+              GitHub Repo (kullanici/repo)
+              <input type="text" id="ghRepo" placeholder="erhanbasturk54/websitem" />
+            </label>
+            <label class="field">
+              Branch (Dal)
+              <input type="text" id="ghBranch" value="main" placeholder="main" />
+            </label>
+            <label class="field">
+              GitHub Token (Contents: Read &amp; Write)
+              <input type="password" id="ghToken" placeholder="github_pat_... veya ghp_..." autocomplete="off" />
+            </label>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button class="btn btn-green" id="btnSaveGh">🔗 Bağlantıyı Kaydet &amp; Test Et</button>
+            <button class="btn btn-primary" id="btnPushCatalogGh">🚀 Ürünleri &amp; Vitrini Canlı Siteye Yayınla</button>
+            <button class="btn btn-secondary" id="btnListGhFiles">📂 Site Dosyalarını Gör</button>
+            <a class="btn btn-ghost btn-sm" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">🔑 Token Oluştur</a>
+          </div>
+          <div id="ghStatusBox" class="output-box" style="margin-top:10px;max-height:140px;display:none;"></div>
+        </div>
+
         <div class="grid-2">
           <div class="card">
             <h3>➕ Yeni Ürün Ekle (Ajanlar SEO &amp; Satış Metnini Yazar)</h3>
@@ -1045,6 +1075,9 @@
         ollamaModel: "llama3.2",
         siteWebhook: "",
         mailWebhook: "",
+        ghRepo: "",
+        ghBranch: "main",
+        ghToken: "",
         videosCount: 0,
         revenueGoal: 100000,
         revenueAssets: 0,
@@ -1320,6 +1353,7 @@
         card.style.display = "block";
         frame.srcdoc = html;
         document.getElementById("btnDownloadWebsite").disabled = false;
+        document.getElementById("btnPublishBuiltSiteGh").disabled = false;
 
         await saveToDisk("urunler", `website-${name}.html`, html);
         addLog(`🌐 Tam Website üretildi ve önizlemeye alındı: "${name}"`, "evo");
@@ -1330,6 +1364,14 @@
         if (!lastBuiltWebsiteHtml) return;
         const name = (document.getElementById("wbName").value.trim() || "website").toLowerCase().replace(/[^a-z0-9]+/g, "-");
         downloadText(`${name}.html`, lastBuiltWebsiteHtml, "text/html");
+      });
+
+      document.getElementById("btnPublishBuiltSiteGh").addEventListener("click", async () => {
+        if (!lastBuiltWebsiteHtml) return;
+        const ok = await pushFileToGitHub("index.html", lastBuiltWebsiteHtml, "MedyaKoy: Yeni website index.html yayinlandi");
+        if (ok) {
+          addLog(`🐙 Yeni website canlı GitHub sitene (index.html) yayınlandı!`, "evo");
+        }
       });
 
       document.getElementById("btnGenLogo").addEventListener("click", async () => {
@@ -1806,7 +1848,121 @@ ${scenes.map((s, i) => `### Sahne ${i + 1} (${s.sec}) — ${s.title}\n- **Seslen
         setTimeout(() => recorder.stop(), 10200);
       });
 
-      // --- 3. WEBSITE & ÜRÜN YÖNETİMİ ---
+      // --- 3. WEBSITE & ÜRÜN YÖNETİMİ + CANLI GİTHUB REPO BAĞLANTISI ---
+      function utf8ToBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let bin = "";
+        bytes.forEach((b) => (bin += String.fromCharCode(b)));
+        return btoa(bin);
+      }
+
+      function showGhStatus(msg) {
+        const box = document.getElementById("ghStatusBox");
+        if (!box) return;
+        box.style.display = "block";
+        box.textContent = msg;
+      }
+
+      async function pushFileToGitHub(filePath, content, commitMessage) {
+        const repo = (state.ghRepo || "").trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\/+$/, "");
+        const branch = (state.ghBranch || "main").trim();
+        const token = (state.ghToken || "").trim();
+        if (!repo || !token) {
+          showGhStatus("⚠️ Önce Website sekmesinden GitHub Repo (kullanici/repo) ve Token bilgilerini kaydet.");
+          return false;
+        }
+        const headers = {
+          Authorization: "Bearer " + token,
+          Accept: "application/vnd.github+json",
+          "Content-Type": "application/json"
+        };
+        try {
+          let sha = null;
+          const getRes = await fetch(`https://api.github.com/repos/${repo}/contents/${filePath}?ref=${encodeURIComponent(branch)}`, { headers });
+          if (getRes.ok) {
+            const existing = await getRes.json();
+            sha = existing.sha;
+          }
+          const payload = {
+            message: commitMessage || `MedyaKoy otonom guncelleme: ${filePath}`,
+            content: utf8ToBase64(content),
+            branch
+          };
+          if (sha) payload.sha = sha;
+
+          const putRes = await fetch(`https://api.github.com/repos/${repo}/contents/${filePath}`, {
+            method: "PUT",
+            headers,
+            body: JSON.stringify(payload)
+          });
+          if (!putRes.ok) {
+            const errTxt = await putRes.text();
+            showGhStatus(`❌ GitHub yükleme hatası (${putRes.status}): ${errTxt.slice(0, 180)}`);
+            return false;
+          }
+          showGhStatus(`✅ ${filePath} başarıyla ${repo} (${branch}) reposuna gönderildi! GitHub Pages ~30 saniyede güncellenir.`);
+          return true;
+        } catch (err) {
+          showGhStatus("❌ Bağlantı hatası: " + err.message);
+          return false;
+        }
+      }
+
+      function buildCatalogHtml() {
+        const cards = state.products.map((p) => `<div class="card"><span class="cat">${p.category}</span><h3>${p.name}</h3><p>${p.description}</p><div class="price">${p.price} TL</div></div>`).join("");
+        return `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Ürün Vitrini</title><style>body{font-family:system-ui;background:#0f172a;color:#f8fafc;padding:32px;margin:0}h1{margin-bottom:20px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}.card{background:#1e293b;padding:18px;border-radius:12px;border:1px solid #334155}.cat{font-size:11px;color:#f59e0b;font-weight:700}.price{margin-top:12px;font-size:18px;font-weight:800;color:#34d399}</style></head><body><h1>✨ Otonom Ürün Vitrini</h1><div class="grid">${cards}</div></body></html>`;
+      }
+
+      document.getElementById("btnSaveGh").addEventListener("click", async () => {
+        state.ghRepo = document.getElementById("ghRepo").value.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\/+$/, "");
+        state.ghBranch = document.getElementById("ghBranch").value.trim() || "main";
+        state.ghToken = document.getElementById("ghToken").value.trim();
+        saveState();
+        if (!state.ghRepo || !state.ghToken) {
+          showGhStatus("⚠️ Lütfen hem Repo adını (örn: erhanbasturk54/sitem) hem de Token'ı gir.");
+          return;
+        }
+        showGhStatus("🔍 GitHub bağlantısı test ediliyor...");
+        try {
+          const res = await fetch(`https://api.github.com/repos/${state.ghRepo}`, {
+            headers: { Authorization: "Bearer " + state.ghToken, Accept: "application/vnd.github+json" }
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status + " (Repo adı veya Token yetkisini kontrol et)");
+          const info = await res.json();
+          showGhStatus(`✅ BAĞLANDI! Repo: ${info.full_name} (Varsayılan dal: ${info.default_branch})\nArtık telefondan bile tek tıkla canlı siteni güncelleyebilirsin!`);
+          addLog(`🐙 GitHub Website bağlandı: ${info.full_name}`, "evo");
+        } catch (err) {
+          showGhStatus("❌ Bağlantı başarısız: " + err.message);
+        }
+      });
+
+      document.getElementById("btnPushCatalogGh").addEventListener("click", async () => {
+        showGhStatus("🚀 Ürün kataloğu (urunler.json & vitrin.html) canlı GitHub sitene gönderiliyor...");
+        const ok1 = await pushFileToGitHub("urunler.json", JSON.stringify(state.products, null, 2), "MedyaKoy: urunler.json guncellendi");
+        const ok2 = await pushFileToGitHub("vitrin.html", buildCatalogHtml(), "MedyaKoy: vitrin.html guncellendi");
+        if (ok1 && ok2) {
+          addLog(`🐙 Canlı GitHub sitesine ${state.products.length} ürün yayınlandı (urunler.json + vitrin.html)!`, "evo");
+        }
+      });
+
+      document.getElementById("btnListGhFiles").addEventListener("click", async () => {
+        const repo = (state.ghRepo || "").trim();
+        const token = (state.ghToken || "").trim();
+        if (!repo || !token) return showGhStatus("⚠️ Önce Repo ve Token kaydedip bağlan.");
+        showGhStatus("📂 Repo dosyaları okunuyor...");
+        try {
+          const res = await fetch(`https://api.github.com/repos/${repo}/contents?ref=${encodeURIComponent(state.ghBranch || "main")}`, {
+            headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" }
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const list = await res.json();
+          const names = Array.isArray(list) ? list.map((x) => `${x.type === "dir" ? "📁" : "📄"} ${x.name}`).join("\n") : "Dosya yok";
+          showGhStatus(`📂 ${repo} İçeriği:\n` + names);
+        } catch (err) {
+          showGhStatus("❌ Okuma hatası: " + err.message);
+        }
+      });
+
       function addProductInternal(name, category, price, features) {
         const bestSeo = (state.evolvedSeoTags && state.evolvedSeoTags[0]) || "Yüksek Kalite & Hızlı Gönderim";
         const seoTitle = `${name} — ${bestSeo} | ${category}`;
@@ -1834,6 +1990,9 @@ ${scenes.map((s, i) => `### Sahne ${i + 1} (${s.sec}) — ${s.title}\n- **Seslen
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ event: "new_product", product: prod })
           }).catch(() => {});
+        }
+        if (state.autoMode && state.ghRepo && state.ghToken) {
+          pushFileToGitHub("urunler.json", JSON.stringify(state.products, null, 2), `MedyaKoy otonom urun: ${name}`);
         }
       }
 
@@ -2057,6 +2216,11 @@ ${scenes.map((s, i) => `### Sahne ${i + 1} (${s.sec}) — ${s.title}\n- **Seslen
         document.getElementById("cfgOllamaModel").value = state.ollamaModel;
         document.getElementById("cfgSiteWebhook").value = state.siteWebhook;
         document.getElementById("cfgMailWebhook").value = state.mailWebhook;
+        if (document.getElementById("ghRepo")) {
+          document.getElementById("ghRepo").value = state.ghRepo || "";
+          document.getElementById("ghBranch").value = state.ghBranch || "main";
+          document.getElementById("ghToken").value = state.ghToken || "";
+        }
         document.getElementById("aiBadge").textContent =
           state.provider === "ollama" ? `Ollama (${state.ollamaModel})` : "Yerel Beyin";
       }
