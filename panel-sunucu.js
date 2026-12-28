@@ -558,45 +558,51 @@ async function runSuperLocalPipeline(dept, command) {
   };
 }
 
-async function launchTask(dept, command, sourceLabel = "CEO Panel", engine = "smart") {
+async function launchTask(dept, command, sourceLabel = "CEO Panel") {
   recordOrderToOrtakMasa(dept, command, sourceLabel);
 
   const canAg = Boolean(LS_ADDR && CSRF_TOKEN);
   const ollama = await checkOllama();
   const taskInfo = classifyTask(dept, command);
 
-  // "ollama" seçiliyse veya Antigravity bağlı değilse doğrudan 3 Aşamalı 0 TL Çok-Modelli Yerel Ekip çalışır
-  if (engine === "ollama" || (!canAg && engine !== "antigravity")) {
-    return await runSuperLocalPipeline(dept, command);
+  // %100 Otomatik Yönlendirici: Kullanıcıya seçim bırakmaz!
+  // 1) Görsel üretim / canlı web araştırması / çoklu dosya araçları gerekiyorsa ve Antigravity açıksa -> Antigravity Pro + Damıtma
+  // 2) Antigravity açıksa tüm karmaşık görevleri Antigravity Pro + 3 Aşamalı QA + Usta-Çırak Damıtma ile başlatır;
+  //    hata/kota/bağlantı kopması olursa ANINDA otomatik 0 TL Çok-Modelli Uzman AI ekibine devreder!
+  // 3) Antigravity kapalıysa doğrudan 0 TL Çok-Modelli Uzman Ekip (Kod->Qwen-Coder, QA/Finans->DeepSeek-R1, Türkçe->Gemma3) devreye girer.
+  if (canAg) {
+    try {
+      const fullPrompt =
+        `${command}\n\n` +
+        `[AjanEkibi %100 Otomatik Yönlendirici — ${taskInfo.label} | 3 Aşamalı Profesyonel Protokol]\n` +
+        `1. ÖNCE OKU: AGENTS.md, KURAL_KITABI.md, GUVENLIK_FRENLERI.md, yetenekler/ (özellikle ogrenilen-dersler.md) ve departmanlar/${dept}/DURUM.md.\n` +
+        `2. ÜRETİM (Maker): Görevi ajans kalitesinde, eksiksiz ve tek tıkla canlı önizlenebilir biçimde üret (website/oyun ise departmanlar/${dept}/ciktilar/ altına tam çalışır .html kaydet; görsel lazımsa image-generator kullan).\n` +
+        `3. ÇİFT KONTROL & REVİZYON (Nehir QA -> Refiner): sablonlar/QA_KONTROL.md kriterleriyle acımasızca denetle; 9/10 altı kalan her eksiği teslim etmeden önce düzelt.\n` +
+        `4. SÜREKLİ EVRİM & DAMITMA: İş bitince çıkarılan 1 kalıcı altın kuralı yetenekler/ogrenilen-dersler.md dosyasına ekle, evrim-durumu.json ve departmanlar/${dept}/DURUM.md dosyalarını güncelle.`;
+
+      const body = {
+        title: `🧠 [${taskInfo.label}] ${command.slice(0, 56)}`,
+        model: "pro",
+        tags: ["ajanekibi", dept],
+        prompt: [{ text: fullPrompt }]
+      };
+      if (PROJECT_ID) body.projectId = PROJECT_ID;
+
+      const result = await callAntigravity("CreateConversation", body);
+      const conv = result.conversation || {};
+      console.log(`[OTOMATİK YÖNLENDİRİCİ -> ANTIGRAVITY] ${taskInfo.label}: ${command} -> id=${conv.id || "?"}`);
+      return {
+        engine: "antigravity",
+        category: taskInfo.label,
+        fallbackReady: ollama.available,
+        id: conv.id || null
+      };
+    } catch (agErr) {
+      console.warn(`[OTOMATİK YEDEKLEME] Antigravity erişilemedi (${agErr.message}) -> 0 TL Yerel Uzman AI devrede!`);
+    }
   }
 
-  // Akıllı Yönlendirici: Antigravity açıkken en üst araçları (image-generator, search_web, alt-ajan QA) kullanır
-  // + Çıktıyı yetenekler/ogrenilen-dersler.md'ye damıtarak yerel ajanları da eğitir!
-  const fullPrompt =
-    `${command}\n\n` +
-    `[AjanEkibi Akıllı Yönlendirici — ${taskInfo.label} | 3 Aşamalı Profesyonel Protokol]\n` +
-    `1. ÖNCE OKU: AGENTS.md, KURAL_KITABI.md, GUVENLIK_FRENLERI.md, yetenekler/ (özellikle ogrenilen-dersler.md) ve departmanlar/${dept}/DURUM.md.\n` +
-    `2. ÜRETİM (Maker): Görevi ajans kalitesinde, eksiksiz ve tek tıkla canlı önizlenebilir biçimde üret (website/oyun ise departmanlar/${dept}/ciktilar/ altına tam çalışır .html kaydet; görsel lazımsa image-generator kullan).\n` +
-    `3. ÇİFT KONTROL & REVİZYON (Nehir QA -> Refiner): sablonlar/QA_KONTROL.md kriterleriyle acımasızca denetle; 9/10 altı kalan her eksiği teslim etmeden önce düzelt.\n` +
-    `4. SÜREKLİ EVRİM & DAMITMA: İş bitince çıkarılan 1 kalıcı altın kuralı yetenekler/ogrenilen-dersler.md dosyasına ekle, evrim-durumu.json ve departmanlar/${dept}/DURUM.md dosyalarını güncelle.`;
-
-  const body = {
-    title: `🧠 [${taskInfo.label}] ${command.slice(0, 56)}`,
-    model: "pro",
-    tags: ["ajanekibi", dept],
-    prompt: [{ text: fullPrompt }]
-  };
-  if (PROJECT_ID) body.projectId = PROJECT_ID;
-
-  const result = await callAntigravity("CreateConversation", body);
-  const conv = result.conversation || {};
-  console.log(`[AKILLI YÖNLENDİRİCİ -> ANTIGRAVITY] ${taskInfo.label}: ${command} -> id=${conv.id || "?"}`);
-  return {
-    engine: "antigravity",
-    category: taskInfo.label,
-    fallbackReady: ollama.available,
-    id: conv.id || null
-  };
+  return await runSuperLocalPipeline(dept, command);
 }
 
 // Telefondan GitHub ORTAK_MASA.md'ye gönderilen yeni emirleri her 20 sn kontrol eder
@@ -619,7 +625,7 @@ function pollPhoneOrdersFromGitHub() {
           const dept = parts[2].replace(/`/g, "").trim() || "01-yonetim";
           const cmd = parts[4].trim();
           try {
-            await launchTask(dept, cmd, "Telefon CEO", "smart");
+            await launchTask(dept, cmd, "Telefon CEO");
           } catch (err) {
             console.error("[TELEFON EMRİ HATA]", err.message);
           }
@@ -743,8 +749,8 @@ const server = http.createServer(async (req, res) => {
     req.on("data", (c) => (body += c));
     req.on("end", async () => {
       try {
-        const { dept, command, engine } = JSON.parse(body);
-        const info = await launchTask(dept || "01-yonetim", command || "Yönetim, devam", "CEO Panel", engine || "smart");
+        const { dept, command } = JSON.parse(body);
+        const info = await launchTask(dept || "01-yonetim", command || "Yönetim, devam", "CEO Panel");
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
         res.end(JSON.stringify({ ok: true, launched: true, ...info }));
       } catch (err) {
