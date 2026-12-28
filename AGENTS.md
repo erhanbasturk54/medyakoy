@@ -39,7 +39,8 @@ Bu sistem bir oyuncak simülasyon değil; doğrudan **Antigravity'nin gerçek ar
 5. **Ortak Masa Paslaşması & Durum Güncelleme:**
    - İş bitince ilgili departmanın `DURUM.md` ve `IS_LISTESI.md` dosyaları güncellenir.
    - Sıradaki departman için `ORTAK_MASA.md` dosyasına yeni iş pası yazılır.
-6. **Sürekli Kendini Geliştirme:**
-   - Kullanıcının yaptığı her düzeltme veya ortaya çıkan her kaliteli yöntem oturum bitmeden `KURAL_KITABI.md` dosyasına kalıcı yeni kural olarak işlenir.
+6. **Sürekli Kendini Geliştirme & Yetenek Damıtma (Bağımsızlık Hedefi):**
+   - Kullanıcının yaptığı her düzeltme `KURAL_KITABI.md` dosyasına kalıcı yeni kural olarak işlenir.
+   - Tekrar kullanılabilir her profesyonel çözüm (yeni website kalıbı, video senaryo şablonu, teklif akışı, otomasyon kodu) `yetenekler/` klasörüne damıtılmış `.md` becerisi olarak kaydedilir — böylece ücretsiz yerel Ollama ajanı da aynı bilgi birikimiyle Antigravity olmadan çalışabilir.
 7. **Gün Sonu Kapanış Raporu:**
    - Kullanıcı `"Gün sonu"` veya `"Kapanış"` dediğinde tüm departmanların özeti `raporlar/gun-kapanis-YYYY-MM-DD.md` olarak kaydedilir.
