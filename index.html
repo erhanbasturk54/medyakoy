@@ -85,15 +85,24 @@
         </div>
       </aside>
 
-      <!-- Orta Alan: 2D İnteraktif Köy Haritası -->
-      <section class="stage">
+      <!-- Orta Alan: 3D İnteraktif Travian Köy Haritası -->
+      <section class="stage" id="villageStage">
         <canvas id="villageCanvas"></canvas>
+        <div class="overlay-3d" id="overlay3d"></div>
+
+        <!-- Klasik Travian 4-Hammadde Barı -->
+        <div class="travian-hud" id="travianHud">
+          <span>🪵 <b id="resWood">320</b></span>
+          <span>🧱 <b id="resClay">280</b></span>
+          <span>⛏️ <b id="resIron">210</b></span>
+          <span>🌾 <b id="resCrop">450</b></span>
+        </div>
 
         <!-- Harita Üstü Hızlı Kontroller -->
         <div class="map-controls">
           <button class="map-btn" id="btnZoomIn" title="Yakınlaştır">＋</button>
           <button class="map-btn" id="btnZoomOut" title="Uzaklaştır">－</button>
-          <button class="map-btn" id="btnResetCam" title="Haritayı Ortala">⌖</button>
+          <button class="map-btn" id="btnResetCam" title="3D Kamerayı Ortala">⌖</button>
           <button class="map-btn" id="btnToggleLabels" title="Bina Etiketlerini Göster/Gizle">🏷️</button>
         </div>
 
@@ -106,7 +115,7 @@
 
         <!-- Harita İpucu -->
         <div class="map-hint">
-          Otonom modda ajanlar onay beklemeden iş üretir, yayınlar ve her işten yeni kural öğrenir • Sürükle: Gezin
+          Sol Sürükle: 360° Döndür • Sağ Sürükle: Kaydır • Tekerlek: Yakınlaştır • Ajana Tıkla: İncele
         </div>
       </section>
 
@@ -295,10 +304,12 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
   <script src="js/data.js"></script>
   <script src="js/llm.js"></script>
   <script src="js/simulation.js"></script>
   <script src="js/renderer.js"></script>
+  <script src="js/renderer3d.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/main.js"></script>
   <script>
