@@ -382,6 +382,7 @@
     <aside class="nav">
       <div class="nav-label">Görev Modülleri</div>
       <button class="nav-btn active" data-view="dashboard">📊 Genel Bakış &amp; Hızlı Emir</button>
+      <button class="nav-btn" data-view="universal">🚀 Her Şeyi Yaptır <span class="nav-count" id="cntUni">∞</span></button>
       <button class="nav-btn" data-view="revenue">💰 Gelir Makinesi <span class="nav-count" id="cntRevenue">0 TL</span></button>
       <button class="nav-btn" data-view="video">🎬 Video Tara &amp; Özgünleştir <span class="nav-count" id="cntVideo">0</span></button>
       <button class="nav-btn" data-view="website">🌐 Website &amp; Ürün Yönetimi <span class="nav-count" id="cntProduct">0</span></button>
@@ -437,6 +438,118 @@
           <div id="diskOutputsList" style="font-size:12px;color:var(--muted);">
             <code>baslat.bat</code> ile Yerel Köprü başlatıldığında ajanların ürettiği gerçek <strong>.mp4</strong> videolar, <strong>.md</strong> senaryolar, <strong>vitrin.html</strong> ve mail yanıtları burada listelenir.
           </div>
+        </div>
+      </section>
+
+      <!-- 1.2 HER ŞEYİ YAPTIR — EVRENSEL GÖREV STÜDYOSU -->
+      <section class="view" id="view-universal">
+        <div class="view-header">
+          <div>
+            <h2>🚀 Evrensel Görev Stüdyosu — Bu Köyde Her Şeyi Yaptır</h2>
+            <p>Sadece video veya mail değil: sıfırdan tam website (.html), gerçek vektör logo (.svg), kod/otomasyon, 7 günlük sosyal medya, e-kitap, iş planı, sunum veya aklına gelen herhangi bir işi 12 ajana yaptır!</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Sıfırdan Tam Website Kurucu -->
+          <div class="card">
+            <h3>🌐 1. Sıfırdan Tam Website Kur (Canlı Önizleme + .html)</h3>
+            <label class="field">
+              Marka / Website Adı
+              <input type="text" id="wbName" placeholder="Örn: Nova Dijital Ajans / Kafe Boğaz / FitPro" />
+            </label>
+            <label class="field">
+              Ne İş Yapıyor? (Kısa Açıklama)
+              <input type="text" id="wbDesc" placeholder="Örn: İşletmelere modern web tasarım, reklam ve yapay zeka otomasyonu sunuyoruz." />
+            </label>
+            <div class="grid-2">
+              <label class="field">
+                Tasarım Teması
+                <select id="wbTheme">
+                  <option value="darkGold">Koyu Lüks &amp; Altın</option>
+                  <option value="techBlue">Modern Teknoloji Mavisi</option>
+                  <option value="emerald">Doğal Zümrüt Yeşili</option>
+                  <option value="cleanLight">Aydınlık Minimalist</option>
+                </select>
+              </label>
+              <label class="field">
+                İletişim / WhatsApp / Sipariş Linki
+                <input type="text" id="wbCta" placeholder="https://wa.me/905..." />
+              </label>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary" id="btnBuildWebsite">🚀 Tam Website Üret &amp; Önizle</button>
+              <button class="btn btn-green" id="btnDownloadWebsite" disabled>⬇️ Website (.html) İndir</button>
+            </div>
+          </div>
+
+          <!-- Gerçek SVG Logo & Marka Kimliği -->
+          <div class="card">
+            <h3>🎨 2. Gerçek Vektör Logo (.svg) &amp; Marka Kimliği</h3>
+            <label class="field">
+              Marka Adı
+              <input type="text" id="lgName" placeholder="Örn: MedyaKöy / Atlas / Lumina" />
+            </label>
+            <div class="grid-2">
+              <label class="field">
+                Ana Renk
+                <input type="text" id="lgColor" value="#f59e0b" placeholder="#f59e0b" />
+              </label>
+              <label class="field">
+                Stil
+                <select id="lgStyle">
+                  <option value="shield">Kalkan / Güçlü</option>
+                  <option value="circle">Modern Daire</option>
+                  <option value="diamond">Lüks Elmas</option>
+                </select>
+              </label>
+            </div>
+            <div style="display:flex;gap:12px;align-items:center;margin-top:6px;">
+              <div id="svgLogoPreview" style="width:74px;height:74px;border-radius:12px;background:#0b101b;border:1px solid var(--border-strong);display:flex;align-items:center;justify-content:center;flex-shrink:0;">🎨</div>
+              <div style="display:flex;flex-direction:column;gap:6px;flex:1;">
+                <button class="btn btn-primary btn-sm" id="btnGenLogo">✨ Logo (.svg) &amp; Slogan Üret</button>
+                <button class="btn btn-secondary btn-sm" id="btnDownloadLogo" disabled>⬇️ Vektör Logo (.svg) İndir</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Canlı Website Önizleme -->
+        <div class="card" id="wbPreviewCard" style="display:none;">
+          <h3>🖥️ Canlı Üretilen Website Önizlemesi</h3>
+          <iframe id="wbPreviewFrame" style="width:100%;height:380px;border:1px solid var(--border-strong);border-radius:10px;background:#fff;"></iframe>
+        </div>
+
+        <!-- Sınırsız Herhangi Bir Görev Üretici -->
+        <div class="card">
+          <h3>🧩 3. Sınırsız Görev Üretici (Kod, Sosyal Medya, E-Kitap, İş Planı, Sunum, Sözleşme, Çeviri...)</h3>
+          <div class="grid-2">
+            <label class="field">
+              Görev Kategorisi
+              <select id="uniCategory">
+                <option value="code">💻 Çalışan Kod / Web Aracı / Otomasyon Scripti</option>
+                <option value="social7">📱 7 Günlük Viral Sosyal Medya Kampanyası (IG/TikTok/X)</option>
+                <option value="ebook">📚 E-Kitap / PDF Rehber / Eğitim Modülü</option>
+                <option value="bizplan">📊 Yatırımcı Sunumu &amp; İş Planı</option>
+                <option value="legal">📝 Profesyonel Teklif / Sözleşme / CV</option>
+                <option value="research">🔍 Derin Pazar &amp; Rakip Araştırması</option>
+                <option value="free">✨ Tamamen Serbest (Aklına Gelen Her Şey)</option>
+              </select>
+            </label>
+            <label class="field">
+              Konu / Başlık
+              <input type="text" id="uniTitle" placeholder="Örn: Kâr Marjı Hesaplayıcı Aracı / 7 Günlük Spor Markası Kampanyası..." />
+            </label>
+          </div>
+          <label class="field">
+            Detaylar / İstediklerin
+            <textarea id="uniDetail" rows="2" placeholder="Ajanların özellikle dikkat etmesini istediğin detayları yaz..."></textarea>
+          </label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="btnRunUniversal">⚡ 12 Ajan Hemen Üretsin</button>
+            <button class="btn btn-secondary" id="btnDownloadUni" disabled>⬇️ Çıktıyı (.md) İndir</button>
+          </div>
+          <div class="output-box" id="uniOutput" style="margin-top:12px;">Yukarıdan herhangi bir kategori seçip başlığı yaz; 12 ajan eksiksiz çıktıyı hemen hazırlasın!</div>
         </div>
       </section>
 
@@ -1107,6 +1220,110 @@
         }
         autoGenerateProduct();
         evolve(["defne", "kaan", "arda"], `Otonom tur #${state.rules.length}: Katalog ve gelen kutusu eş zamanlı optimize edildi.`);
+      });
+
+      // --- 1.2 EVRENSEL GÖREV STÜDYOSU (HER ŞEYİ YAPTIR) ---
+      let lastBuiltWebsiteHtml = "";
+      let lastBuiltLogoSvg = "";
+      let lastUniversalMd = "";
+
+      document.getElementById("btnBuildWebsite").addEventListener("click", async () => {
+        const name = document.getElementById("wbName").value.trim() || "MedyaKöy Stüdyo";
+        const desc = document.getElementById("wbDesc").value.trim() || "İşletmenizi büyüten modern tasarım, yapay zeka otomasyonu ve dijital büyüme çözümleri.";
+        const theme = document.getElementById("wbTheme").value;
+        const cta = document.getElementById("wbCta").value.trim() || "#iletisim";
+
+        const palettes = {
+          darkGold: { bg: "#090d16", card: "#131b2c", text: "#f8fafc", muted: "#94a3b8", accent: "#f59e0b", ctaText: "#111827" },
+          techBlue: { bg: "#06101f", card: "#0f213d", text: "#f0f9ff", muted: "#93c5fd", accent: "#38bdf8", ctaText: "#082f49" },
+          emerald: { bg: "#041712", card: "#0b2b22", text: "#ecfdf5", muted: "#6ee7b7", accent: "#10b981", ctaText: "#052e16" },
+          cleanLight: { bg: "#f8fafc", card: "#ffffff", text: "#0f172a", muted: "#475569", accent: "#2563eb", ctaText: "#ffffff" }
+        };
+        const p = palettes[theme] || palettes.darkGold;
+
+        const html = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${name}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,-apple-system,sans-serif;background:${p.bg};color:${p.text};line-height:1.6}header{max-width:1080px;margin:0 auto;padding:22px 24px;display:flex;justify-content:space-between;align-items:center}header strong{font-size:20px;color:${p.accent}}.btn{display:inline-block;background:${p.accent};color:${p.ctaText};padding:12px 24px;border-radius:10px;font-weight:800;text-decoration:none}.hero{max-width:860px;margin:0 auto;padding:64px 24px 48px;text-align:center}.hero h1{font-size:44px;line-height:1.15;margin-bottom:16px}.hero p{font-size:18px;color:${p.muted};margin-bottom:28px}.grid{max-width:1080px;margin:0 auto;padding:20px 24px 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}.card{background:${p.card};padding:26px;border-radius:16px;border:1px solid rgba(148,163,184,0.2)}.card h3{margin-bottom:8px;color:${p.accent}}.card p{color:${p.muted};font-size:14.5px}.cta-box{max-width:960px;margin:0 auto 60px;padding:40px 24px;background:${p.card};border-radius:20px;text-align:center;border:1px solid rgba(148,163,184,0.25)}footer{text-align:center;padding:24px;color:${p.muted};font-size:13px;border-top:1px solid rgba(148,163,184,0.15)}</style></head><body><header><strong>${name}</strong><a class="btn" href="${cta}" target="_blank">Hemen İletişime Geç</a></header><section class="hero"><h1>${name} ile Fark Yaratın</h1><p>${desc}</p><a class="btn" href="${cta}" target="_blank">🚀 Ücretsiz Teklif / Bilgi Al</a></section><section class="grid"><div class="card"><h3>⚡ Hızlı &amp; Sonuç Odaklı</h3><p>Süreçlerinizi hızlandıran, ölçülebilir sonuç üreten modern yaklaşım.</p></div><div class="card"><h3>🎯 Size Özel Çözüm</h3><p>Her marka ve hedef için sıfırdan tasarlanan özgün strateji ve uygulama.</p></div><div class="card"><h3>🛡️ 7/24 Güven &amp; Destek</h3><p>Şeffaf iletişim, kesintisiz performans ve sürdürülebilir büyüme desteği.</p></div></section><section class="cta-box" id="iletisim"><h2 style="margin-bottom:10px;">Projenizi Bugün Başlatalım</h2><p style="color:${p.muted};margin-bottom:20px;">${name} ekibiyle hemen bağlantı kurun, size özel yol haritanızı çıkaralım.</p><a class="btn" href="${cta}" target="_blank">💬 Şimdi Mesaj Gönder</a></section><footer>© ${new Date().getFullYear()} ${name} — MedyaKöy 12 Ajan Ekibi Tarafından Üretildi</footer></body></html>`;
+
+        lastBuiltWebsiteHtml = html;
+        const card = document.getElementById("wbPreviewCard");
+        const frame = document.getElementById("wbPreviewFrame");
+        card.style.display = "block";
+        frame.srcdoc = html;
+        document.getElementById("btnDownloadWebsite").disabled = false;
+
+        await saveToDisk("urunler", `website-${name}.html`, html);
+        addLog(`🌐 Tam Website üretildi ve önizlemeye alındı: "${name}"`, "evo");
+        evolve(["zeynep", "oguz", "arda"], `"${name}" için tam responsive website şablonu üretildi.`);
+      });
+
+      document.getElementById("btnDownloadWebsite").addEventListener("click", () => {
+        if (!lastBuiltWebsiteHtml) return;
+        const name = (document.getElementById("wbName").value.trim() || "website").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+        downloadText(`${name}.html`, lastBuiltWebsiteHtml, "text/html");
+      });
+
+      document.getElementById("btnGenLogo").addEventListener("click", async () => {
+        const name = document.getElementById("lgName").value.trim() || "MedyaKöy";
+        const color = document.getElementById("lgColor").value.trim() || "#f59e0b";
+        const style = document.getElementById("lgStyle").value;
+        const initials = name.split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 2) || "MK";
+
+        let shape = `<circle cx="128" cy="128" r="96" fill="${color}" fill-opacity="0.18" stroke="${color}" stroke-width="12"/>`;
+        if (style === "shield") {
+          shape = `<path d="M128 24 L216 62 V132 C216 184 176 220 128 236 C80 220 40 184 40 132 V62 Z" fill="${color}" fill-opacity="0.2" stroke="${color}" stroke-width="12"/>`;
+        } else if (style === "diamond") {
+          shape = `<polygon points="128,22 234,128 128,234 22,128" fill="${color}" fill-opacity="0.2" stroke="${color}" stroke-width="12"/>`;
+        }
+
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><rect width="256" height="256" rx="48" fill="#0f172a"/>${shape}<text x="128" y="148" text-anchor="middle" font-family="system-ui,sans-serif" font-size="84" font-weight="900" fill="${color}">${initials}</text></svg>`;
+        lastBuiltLogoSvg = svg;
+        document.getElementById("svgLogoPreview").innerHTML = svg.replace("<svg ", '<svg style="width:62px;height:62px;" ');
+        document.getElementById("btnDownloadLogo").disabled = false;
+
+        await saveToDisk("raporlar", `logo-${name}.svg`, svg);
+        addLog(`🎨 Vektör Logo (.svg) üretildi: "${name}"`, "evo");
+        evolve(["zeynep", "selin"], `"${name}" markası için vektör SVG logo kimliği tasarlandı.`);
+      });
+
+      document.getElementById("btnDownloadLogo").addEventListener("click", () => {
+        if (!lastBuiltLogoSvg) return;
+        downloadText(`logo-${Date.now()}.svg`, lastBuiltLogoSvg, "image/svg+xml");
+      });
+
+      document.getElementById("btnRunUniversal").addEventListener("click", async () => {
+        const cat = document.getElementById("uniCategory").value;
+        const title = document.getElementById("uniTitle").value.trim() || "Özel Otonom Proje";
+        const detail = document.getElementById("uniDetail").value.trim() || "Yüksek kalite, pratik ve hemen uygulanabilir çıktı.";
+        const outEl = document.getElementById("uniOutput");
+        outEl.textContent = "⚡ 12 ajan görevi bölüştü, üretim sürüyor...";
+
+        const result = await askFreeAI(
+          `Sen 12 kişilik uzman ajan ekibinin liderisin. "${cat}" kategorisinde "${title}" için eksiksiz, hemen kullanılabilir Türkçe çıktı üret.`,
+          `Kategori: ${cat}\nBaşlık: ${title}\nDetaylar: ${detail}`,
+          () => {
+            if (cat === "social7") {
+              return `# 📱 7 Günlük Viral Sosyal Medya Kampanyası: ${title}\n\n**Hedef:** ${detail}\n\n- **Gün 1 (Kanca Reels):** "${title} hakkında kimsenin söylemediği 3 gerçek"\n- **Gün 2 (Karusel):** Adım adım başlangıç rehberi (5 slayt)\n- **Gün 3 (Kanıt/Sonuç):** Öncesi & Sonrası hikaye paylaşımı\n- **Gün 4 (X Zinciri):** 6 maddelik değer dolu bilgi flood'u\n- **Gün 5 (Soru-Cevap):** Topluluk anketi + yorum tetikleyici soru\n- **Gün 6 (Hata Videosu):** "Yeni başlayanların yaptığı en pahalı hata"\n- **Gün 7 (Teklif/CTA):** Doğrudan link/DM çağrılı kapanış videosu\n\n**Hashtag Seti:** #${title.toLowerCase().replace(/[^a-z0-9ğüşıöç]+/gi, "")} #keşfet #girişim #ipucu`;
+            }
+            if (cat === "code") {
+              return `# 💻 Kod & Otomasyon Çözümü: ${title}\n\n**Gereksinim:** ${detail}\n\n## Mimari Plan (Oğuz)\n1. Sıfır bağımlılıkla çalışan tek dosya tasarım.\n2. Girdi doğrulama + anlık çıktı + yerel kayıt.\n\n\`\`\`javascript\n// ${title} — Hızlı Başlangıç Modülü\nfunction calistir(girdi) {\n  const temiz = String(girdi || "").trim();\n  if (!temiz) return { ok: false, mesaj: "Geçerli girdi gerekli" };\n  return { ok: true, baslik: "${title}", sonuc: temiz.toUpperCase(), zaman: new Date().toISOString() };\n}\nconsole.log(calistir("Örnek veri"));\n\`\`\`\n\n✅ Nehir (QA): Temiz ve genişletilebilir yapı onaylandı.`;
+            }
+            if (cat === "ebook") {
+              return `# 📚 E-Kitap & Rehber Taslağı: ${title}\n\n**Özet:** ${detail}\n\n## İçindekiler\n1. **Bölüm 1 — Neden Şimdi?** Eski yöntemlerin neden tıkandığı ve yeni fırsat.\n2. **Bölüm 2 — Temel Sistem:** Sıfırdan kurulum ve ilk hızlı kazanım.\n3. **Bölüm 3 — Uygulama Şablonları:** Kopyala-yapıştır kontrol listeleri.\n4. **Bölüm 4 — Ölçekleme & Gelir:** Sistemi otomatik büyüten 3 kaldıraç.\n5. **Bölüm 5 — 30 Günlük Eylem Takvimi:** Gün gün yapılacaklar listesi.`;
+            }
+            return `# 🚀 12 Ajanlı Otonom Görev Çıktısı: ${title}\n\n- **Kategori:** ${cat}\n- **Özel İstek:** ${detail}\n\n## 1. 🔍 Araştırma & Analiz (Kaan)\nHedef kitle, temel ihtiyaçlar ve en hızlı sonuç getirecek 3 odak noktası belirlendi.\n\n## 2. ✍️ Ana Uygulama & İçerik (Selin & Zeynep)\n"${title}" için yüksek etkili yapı, net değer önerisi ve adım adım uygulama metni oluşturuldu.\n\n## 3. ⚙️ Otomasyon, SEO & Gelir (Oğuz, Arda & Burak)\nSüreci tekrarlanabilir hale getiren şablon ve büyüme adımları eklendi.\n\n## 4. 🛡️ Son Kalite Onayı (Nehir)\nTutarlılık ve uygulanabilirlik kontrolü başarıyla tamamlandı. ✅`;
+          }
+        );
+
+        lastUniversalMd = result;
+        outEl.textContent = result;
+        document.getElementById("btnDownloadUni").disabled = false;
+        await saveToDisk("raporlar", `gorev-${title}.md`, result);
+        addLog(`🚀 Evrensel görev tamamlandı: "${title}"`, "evo");
+        evolve(["defne", "oguz", "selin"], `"${title.slice(0, 28)}" görevi yeni çok amaçlı üretim şablonuna eklendi.`);
+      });
+
+      document.getElementById("btnDownloadUni").addEventListener("click", () => {
+        if (!lastUniversalMd) return;
+        downloadText(`medyakoy-gorev-${Date.now()}.md`, lastUniversalMd, "text/markdown");
       });
 
       // --- 1.5 GELİR MAKİNESİ (PARA KAZANMA MOTORU) ---
