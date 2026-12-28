@@ -221,14 +221,16 @@
     }
     .toast {
       position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
-      background: #10b981; color: #052e16; font-weight: 800;
-      padding: 10px 18px; border-radius: 999px; display: none;
+      background: #10b981; color: #052e16; font-weight: 700; font-size: 13px;
+      line-height: 1.4; padding: 10px 16px; border-radius: 14px; display: none;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); z-index: 99;
-      max-width: 92vw; text-align: center;
+      width: auto; max-width: min(440px, 90vw); text-align: center;
     }
+    .dept-select { min-width: 210px; width: auto; flex: 0.6; }
+    .task-input { flex: 1; min-width: 200px; width: auto; }
     @media (max-width: 680px) {
       .grid { grid-template-columns: 1fr; }
-      .row > * { width: 100%; }
+      .row > * { width: 100% !important; min-width: 0 !important; flex: 1 1 100% !important; }
     }
   </style>
 </head>
@@ -316,7 +318,7 @@
     <section class="card">
       <h2>⚡ 1. Ajanlara İş Ver</h2>
       <div class="row">
-        <select id="selDept" style="min-width:205px;width:auto;flex:0.6;">
+        <select id="selDept" class="dept-select">
           <option value="Sakarya">🔍 Araştırma &amp; Lead (Kaan)</option>
           <option value="Tasarım">🎨 Tasarım &amp; Görsel (Zeynep)</option>
           <option value="Web">💻 Teknoloji &amp; Web (Oğuz)</option>
@@ -328,7 +330,7 @@
           <option value="Proje">📋 Proje &amp; B2B (Defne &amp; Burak)</option>
           <option value="Yönetim">👑 Yönetim (Defne)</option>
         </select>
-        <input id="txtTask" type="text" placeholder="Ne yapılsın? (en iyi uzman AI otomatik seçilir)" style="flex:1;min-width:200px;width:auto;" />
+        <input id="txtTask" class="task-input" type="text" placeholder="Ne yapılsın? (en iyi uzman AI otomatik seçilir)" />
         <button class="btn" id="btnSendOrder">🚀 İşi Başlat</button>
       </div>
       <div id="skillsInfo" style="font-size:11.5px;color:var(--muted);margin-top:8px;">🧠 %100 Otomatik Uzman Yönlendirici: İşin türüne göre en iyi AI otomatik seçilir → Nehir QA denetler → gerekirse revize edilip ders hafızaya yazılır.</div>
@@ -410,6 +412,8 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
 
   <script>
     const GH_REPO = "erhanbasturk54/medyakoy";
+    const BRIDGE_URL = "https://ajanekibi-kopru.ajanekibi-erhan.workers.dev";
+    const BRIDGE_KEY_STORAGE = "ajanekibi_bridge_key_v1";
     const AUTH_EMAIL = "erhanbasturk@icloud.com";
     const AUTH_SALT = "ajanekibi_salt_2026";
     // Şifre açık metin olarak saklanmaz — yalnızca tuzlanmış SHA-256 özeti tutulur
@@ -496,6 +500,15 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       return sha256Sync(utf8);
     }
 
+    function deriveBridgeKey(pass) {
+      const utf8 = unescape(encodeURIComponent(`ajanekibi_bridge_2026:${pass}`));
+      return sha256Sync(utf8);
+    }
+
+    function getBridgeKey() {
+      return localStorage.getItem(BRIDGE_KEY_STORAGE) || sessionStorage.getItem(BRIDGE_KEY_STORAGE) || "";
+    }
+
     function getActiveHash() {
       return localStorage.getItem(HASH_KEY) || DEFAULT_HASH;
     }
@@ -525,6 +538,8 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
     function lockPanel() {
       localStorage.removeItem(SESSION_KEY);
       sessionStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(BRIDGE_KEY_STORAGE);
+      sessionStorage.removeItem(BRIDGE_KEY_STORAGE);
       document.getElementById("panelWrap").classList.add("hidden");
       document.getElementById("authShell").classList.remove("hidden");
       document.getElementById("loginPass").value = "";
@@ -545,10 +560,13 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       }
 
       msg.classList.add("hidden");
+      const bKey = deriveBridgeKey(pass);
       if (document.getElementById("rememberMe").checked) {
         localStorage.setItem(SESSION_KEY, "1");
+        localStorage.setItem(BRIDGE_KEY_STORAGE, bKey);
       } else {
         sessionStorage.setItem(SESSION_KEY, "1");
+        sessionStorage.setItem(BRIDGE_KEY_STORAGE, bKey);
       }
       openPanel();
     });
@@ -826,16 +844,38 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
         return;
       }
 
+      // Telefondan / 7-24 Bulut Modu: GitHub Token OLMADAN direkt Cloudflare Bulut Köprüsüne gönder!
+      const bKey = getBridgeKey();
+      if (bKey) {
+        showToast(`📡 Bulut köprüsünden PC'ye gönderiliyor: "${fullCmd}"...`);
+        try {
+          const res = await fetch(`${BRIDGE_URL}/api/order`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Bridge-Key": bKey },
+            body: JSON.stringify({ dept: deptId, command: fullCmd })
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            await syncAll();
+            showToast(`✅ Emir PC'ye iletildi! En iyi uzman AI ~5 sn içinde otomatik başlıyor.`);
+            return;
+          }
+          if (res.status === 401) {
+            showToast(`🔐 Oturum yenileme gerekli — sağ üstten "Çıkış" yapıp tekrar giriş yap.`);
+            return;
+          }
+        } catch {}
+      }
+
       if (localStorage.getItem(TOKEN_KEY)) {
         const ok = await writeOrderToGitHub(deptId, fullCmd);
         if (ok) {
           await syncAll();
-          showToast(`✅ Emir gönderildi! PC açıkken Antigravity ~20 sn içinde otomatik başlar.`);
+          showToast(`✅ Emir gönderildi! PC açıkken ajanlar otomatik başlar.`);
           return;
         }
       }
-      try { await navigator.clipboard.writeText(fullCmd); } catch {}
-      showToast(`⚠️ Telefondan otomatik başlatma için Ayarlar → GitHub Token kaydet (komut panoya alındı).`);
+      showToast(`🔐 Bulut köprüsünü aktif etmek için sağ üstten "Çıkış" yapıp 1 kez tekrar giriş yap!`);
     }
 
     function renderDepts(liveNotes = {}) {
@@ -902,8 +942,32 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
         ]);
         if (omRes.ok) {
           mode = "github";
-          const hasTok = Boolean(localStorage.getItem(TOKEN_KEY));
-          pill.textContent = hasTok ? "🟢 Telefon Canlı (Yazma Açık)" : "🟢 Telefon Canlı (Okuma)";
+          const bKey = getBridgeKey();
+          let cloudData = null;
+          if (bKey) {
+            try {
+              const cr = await fetch(`${BRIDGE_URL}/api/state`, { headers: { "X-Bridge-Key": bKey }, cache: "no-store" });
+              if (cr.ok) cloudData = await cr.json();
+            } catch {}
+          }
+          if (cloudData && cloudData.ok) {
+            const readySpecs = (cloudData.specialists || []).filter((s) => s.installed).length;
+            pill.textContent = cloudData.pcOnline
+              ? `🟢 Telefon ↔ PC Canlı (${readySpecs}/3 Uzman AI)`
+              : "🟡 Telefon Bulut Hazır (PC Bekleniyor)";
+            const skEl = document.getElementById("skillsInfo");
+            if (skEl) {
+              const ev = cloudData.evolution || {};
+              skEl.innerHTML =
+                `🧬 <strong>Evrim:</strong> ${ev.lessonsLearned || 0} ders • Ort. QA: <strong>${ev.avgQaScore || 9.5}/10</strong> • ` +
+                `PC Durumu: <strong>${cloudData.pcOnline ? "🟢 Çevrimiçi (5 sn oto-başlatma)" : "🟡 PC açılınca işler başlar"}</strong>`;
+            }
+            renderSpecialists(cloudData.specialists || [], cloudData.evolution || null);
+            renderLiveRuns(cloudData.runs || []);
+            if (cloudData.outputs && cloudData.outputs.length) renderOutputs(cloudData.outputs);
+          } else {
+            pill.textContent = bKey ? "🟢 Telefon Bulut Bağlı" : "🔐 Çıkış + Tekrar Giriş Yap";
+          }
           const ortakMasa = await omRes.text();
           const kararMasasi = kmRes.ok ? await kmRes.text() : "";
           document.getElementById("sharedBox").textContent = ortakMasa.trim() + "\n\n---\n\n" + kararMasasi.trim();
@@ -918,27 +982,28 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
             })
           );
           renderDepts(notes);
-          // GitHub'daki departmanlar/*/ciktilar/ dosyalarını da canlı önizleme için listele
-          try {
-            const treeRes = await fetch(`https://api.github.com/repos/${GH_REPO}/git/trees/main?recursive=1`);
-            if (treeRes.ok) {
-              const td = await treeRes.json();
-              const ghOuts = (td.tree || [])
-                .filter((x) => x.type === "blob" && (x.path.includes("/ciktilar/") || (x.path.startsWith("raporlar/") && !x.path.endsWith("README.md"))))
-                .map((x) => {
-                  const name = x.path.split("/").pop();
-                  const ext = name.includes(".") ? "." + name.split(".").pop().toLowerCase() : "";
-                  const dept = x.path.startsWith("departmanlar/") ? x.path.split("/")[1] : "raporlar";
-                  return {
-                    dept,
-                    name,
-                    ext,
-                    previewUrl: ext === ".html" ? `./${x.path}` : `https://github.com/${GH_REPO}/blob/main/${x.path}`
-                  };
-                });
-              renderOutputs(ghOuts);
-            }
-          } catch {}
+          if (!(cloudData && cloudData.outputs && cloudData.outputs.length)) {
+            try {
+              const treeRes = await fetch(`https://api.github.com/repos/${GH_REPO}/git/trees/main?recursive=1`);
+              if (treeRes.ok) {
+                const td = await treeRes.json();
+                const ghOuts = (td.tree || [])
+                  .filter((x) => x.type === "blob" && (x.path.includes("/ciktilar/") || (x.path.startsWith("raporlar/") && !x.path.endsWith("README.md"))))
+                  .map((x) => {
+                    const name = x.path.split("/").pop();
+                    const ext = name.includes(".") ? "." + name.split(".").pop().toLowerCase() : "";
+                    const dept = x.path.startsWith("departmanlar/") ? x.path.split("/")[1] : "raporlar";
+                    return {
+                      dept,
+                      name,
+                      ext,
+                      previewUrl: ext === ".html" ? `./${x.path}` : `https://github.com/${GH_REPO}/blob/main/${x.path}`
+                    };
+                  });
+                renderOutputs(ghOuts);
+              }
+            } catch {}
+          }
           return;
         }
       } catch {}
