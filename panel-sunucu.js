@@ -42,6 +42,75 @@ function saveProcessed(set) {
 const processedPhoneOrders = loadProcessed();
 const localOllamaRuns = [];
 
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".md": "text/markdown; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".csv": "text/csv; charset=utf-8"
+};
+
+function listAllDepartmentOutputs() {
+  const items = [];
+  const deptDir = path.join(ROOT, "departmanlar");
+  if (fs.existsSync(deptDir)) {
+    for (const dept of fs.readdirSync(deptDir)) {
+      const outDir = path.join(deptDir, dept, "ciktilar");
+      if (!fs.existsSync(outDir)) continue;
+      for (const file of fs.readdirSync(outDir)) {
+        const full = path.join(outDir, file);
+        const st = fs.statSync(full);
+        if (!st.isFile()) continue;
+        const ext = path.extname(file).toLowerCase();
+        const isDirectWeb = [".html", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".mp4", ".webm"].includes(ext);
+        const rel = `departmanlar/${dept}/ciktilar/${file}`;
+        items.push({
+          dept,
+          name: file,
+          ext,
+          rel,
+          previewUrl: isDirectWeb
+            ? `/dosya/${encodeURI(rel)}`
+            : `/onizle?yol=${encodeURIComponent(rel)}`,
+          rawUrl: `/dosya/${encodeURI(rel)}`,
+          sizeKB: Math.max(1, Math.round(st.size / 1024)),
+          mtime: st.mtimeMs
+        });
+      }
+    }
+  }
+  const repDir = path.join(ROOT, "raporlar");
+  if (fs.existsSync(repDir)) {
+    for (const file of fs.readdirSync(repDir)) {
+      if (file === "README.md") continue;
+      const full = path.join(repDir, file);
+      const st = fs.statSync(full);
+      if (!st.isFile()) continue;
+      const rel = `raporlar/${file}`;
+      items.push({
+        dept: "raporlar",
+        name: file,
+        ext: path.extname(file).toLowerCase(),
+        rel,
+        previewUrl: `/onizle?yol=${encodeURIComponent(rel)}`,
+        rawUrl: `/dosya/${encodeURI(rel)}`,
+        sizeKB: Math.max(1, Math.round(st.size / 1024)),
+        mtime: st.mtimeMs
+      });
+    }
+  }
+  items.sort((a, b) => b.mtime - a.mtime);
+  return items.slice(0, 30);
+}
+
 function listDistilledSkills() {
   if (!fs.existsSync(SKILLS_DIR)) return [];
   return fs
@@ -203,8 +272,16 @@ async function runWithLocalOllama(dept, command) {
     .then((output) => {
       const outDir = path.join(ROOT, "departmanlar", dept, "ciktilar");
       fs.mkdirSync(outDir, { recursive: true });
-      const fileName = `yerel-ajan-${Date.now()}.md`;
-      fs.writeFileSync(path.join(outDir, fileName), `# 🦙 Yerel Ücretsiz Ajan Çıktısı (${preferred})\n\n**Emir:** ${command}\n\n${output}\n`, "utf8");
+      const ts = Date.now();
+      let fileName = `yerel-ajan-${ts}.md`;
+      // Eğer çıktı tam bir HTML web sitesi içeriyorsa doğrudan canlı önizlenebilir .html olarak kaydet
+      const htmlMatch = output.match(/```html\s*([\s\S]*?)```/i) || (output.includes("<!DOCTYPE html") ? [null, output.slice(output.indexOf("<!DOCTYPE html"))] : null);
+      if (htmlMatch && htmlMatch[1] && htmlMatch[1].includes("<html")) {
+        fileName = `website-${ts}.html`;
+        fs.writeFileSync(path.join(outDir, fileName), htmlMatch[1].trim(), "utf8");
+      } else {
+        fs.writeFileSync(path.join(outDir, fileName), `# 🦙 Yerel Ücretsiz Ajan Çıktısı (${preferred})\n\n**Emir:** ${command}\n\n${output}\n`, "utf8");
+      }
 
       // DURUM.md güncelle
       const durumPath = path.join(ROOT, "departmanlar", dept, "DURUM.md");
@@ -333,8 +410,38 @@ const server = http.createServer(async (req, res) => {
       deptNotes,
       ortakMasa: readSafe(path.join(ROOT, "ORTAK_MASA.md")),
       kararMasasi: readSafe(path.join(ROOT, "KARAR_MASASI.md")),
-      runs: [...localOllamaRuns, ...agRuns].slice(0, 12)
+      runs: [...localOllamaRuns, ...agRuns].slice(0, 12),
+      outputs: listAllDepartmentOutputs()
     }));
+  }
+
+  // Canlı dosya sunumu (Üretilen .html website, .svg logo, görsel, video vb. yeni sekmede canlı açılır!)
+  if (req.url.startsWith("/dosya/") && req.method === "GET") {
+    const rel = decodeURIComponent(req.url.slice("/dosya/".length).split("?")[0]);
+    const abs = path.resolve(ROOT, rel);
+    if (!abs.startsWith(ROOT) || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      return res.end("Dosya bulunamadı");
+    }
+    const ext = path.extname(abs).toLowerCase();
+    res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
+    return fs.createReadStream(abs).pipe(res);
+  }
+
+  // Markdown / Rapor çıktıları için temiz tam sayfa önizleme ekranı
+  if (req.url.startsWith("/onizle") && req.method === "GET") {
+    const u = new URL(req.url, `http://localhost:${PORT}`);
+    const rel = u.searchParams.get("yol") || "";
+    const abs = path.resolve(ROOT, rel);
+    if (!rel || !abs.startsWith(ROOT) || !fs.existsSync(abs)) {
+      res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
+      return res.end("<h1>Önizlenecek dosya bulunamadı</h1>");
+    }
+    const content = fs.readFileSync(abs, "utf8");
+    const safeHtml = content.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const page = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Önizleme — ${path.basename(abs)}</title><style>body{margin:0;background:#0b0f17;color:#f1f5f9;font-family:'Segoe UI',system-ui,sans-serif;padding:24px 16px}.wrap{max-width:860px;margin:0 auto}.bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1)}.btn{background:#f59e0b;color:#111827;padding:8px 14px;border-radius:9px;text-decoration:none;font-weight:700;font-size:13px}pre{background:#131926;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-size:13.5px;font-family:'Cascadia Code',Consolas,monospace}</style></head><body><div class="wrap"><div class="bar"><div><strong>📄 ${path.basename(abs)}</strong><div style="font-size:12px;color:#94a3b8">${rel}</div></div><div style="display:flex;gap:8px;"><a class="btn" href="/dosya/${encodeURI(rel)}" download>⬇️ İndir</a><a class="btn" style="background:#1e293b;color:#f8fafc" href="/">← Panele Dön</a></div></div><pre>${safeHtml}</pre></div></body></html>`;
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    return res.end(page);
   }
 
   if (req.url === "/api/order" && req.method === "POST") {
