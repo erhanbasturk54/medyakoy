@@ -1,4 +1,4 @@
-const CACHE_NAME = "medyakoy-pwa-v1";
+const CACHE_NAME = "medyakoy-pwa-v2";
 const ASSETS = [
   "./",
   "./index.html",
@@ -10,6 +10,7 @@ const ASSETS = [
   "./js/llm.js",
   "./js/simulation.js",
   "./js/renderer.js",
+  "./js/renderer3d.js",
   "./js/ui.js",
   "./js/main.js"
 ];
