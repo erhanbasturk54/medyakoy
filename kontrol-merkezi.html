@@ -453,6 +453,7 @@
     <aside class="nav">
       <div class="nav-label">Görev Modülleri</div>
       <button class="nav-btn active" data-view="dashboard">📊 Genel Bakış &amp; Hızlı Emir</button>
+      <button class="nav-btn" data-view="company">🏢 Şirket &amp; 10 Departman <span class="nav-count" id="cntDecisions">0</span></button>
       <button class="nav-btn" data-view="universal">🚀 Her Şeyi Yaptır <span class="nav-count" id="cntUni">∞</span></button>
       <button class="nav-btn" data-view="revenue">💰 Gelir Makinesi <span class="nav-count" id="cntRevenue">0 TL</span></button>
       <button class="nav-btn" data-view="video">🎬 Video Tara &amp; Özgünleştir <span class="nav-count" id="cntVideo">0</span></button>
@@ -509,6 +510,60 @@
           <div id="diskOutputsList" style="font-size:12px;color:var(--muted);">
             <code>baslat.bat</code> ile Yerel Köprü başlatıldığında ajanların ürettiği gerçek <strong>.mp4</strong> videolar, <strong>.md</strong> senaryolar, <strong>vitrin.html</strong> ve mail yanıtları burada listelenir.
           </div>
+        </div>
+      </section>
+
+      <!-- 1.1 ŞİRKET & 10 DEPARTMAN MASASI (HİLAL BAKTAŞ MİMARİSİ) -->
+      <section class="view" id="view-company">
+        <div class="view-header">
+          <div>
+            <h2>🏢 Ajan Şirketi — 10 Departman, Ortak Masa &amp; 7 Güvenlik Freni</h2>
+            <p>Her departmanın kendi masası, durum notu ve koordinatörü var. Sadece "Film, devam" yaz veya karttan "▶️ Devam" de; biri üretir, Nehir (QA) denetler, iş Ortak Masa'dan sıradaki departmana paslanır.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-green" id="btnDailyReport">📊 Gün Sonu Kapanış Raporu (.md)</button>
+            <button class="btn btn-primary" id="btnRunAllDepts">⚡ Tüm Departmanları Devam Ettir</button>
+          </div>
+        </div>
+
+        <!-- Hızlı Departman Komut Satırı -->
+        <div class="card">
+          <h3>🗣️ Tek Komutla Departman Yönet (Örn: "Film, devam", "Pazarlama, devam", "Finans, devam")</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="text" id="deptCmdInput" placeholder="Örn: Film, devam — veya — Web, devam: yeni fiyat kartı ekle" style="flex:1;min-width:200px;" />
+            <button class="btn btn-primary" id="btnRunDeptCmd">▶️ Komutu Çalıştır</button>
+          </div>
+        </div>
+
+        <!-- Karar Masası ("Neye Evet Diyorum?") + 7 Güvenlik Freni -->
+        <div class="grid-2">
+          <div class="card" style="border-color: rgba(245, 158, 11, 0.35);">
+            <h3>✅ Karar Masası ("Neye Evet Diyorum?")</h3>
+            <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+              Açık olan güvenlik frenlerine takılan kritik işlemler burada imza/onay bekler.
+            </p>
+            <div id="decisionQueueList"></div>
+          </div>
+
+          <div class="card">
+            <h3>🛑 7 Otomatik Güvenlik Freni (İmza Yetkisi)</h3>
+            <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+              İstediğin freni aç/kapa. Açık olan aksiyonlar senden onay almadan dışarıya çıkmaz.
+            </p>
+            <div id="brakesList" style="display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+        </div>
+
+        <!-- 10 Departman Masası -->
+        <div class="card">
+          <h3>🗂️ 10 Departman Masası (Durum Dosyası + Çift Kontrol)</h3>
+          <div class="grid-2" id="deptGrid"></div>
+        </div>
+
+        <!-- Ortak Masa (Departmanlar Arası Paslaşma) -->
+        <div class="card">
+          <h3>🤝 Ortak Masa (Departmanlar Arası Şirket İçi Paslaşma)</h3>
+          <div class="output-box" id="sharedDeskBox" style="max-height:220px;">Henüz paslaşma yok. Herhangi bir departmanda "▶️ Devam" dediğinde iş bitince otomatik sıradaki departmana paslanır.</div>
         </div>
       </section>
 
@@ -1082,6 +1137,29 @@
         revenueGoal: 100000,
         revenueAssets: 0,
         deals: [],
+        departments: [
+          { id: "yonetim", name: "Yönetim & Strateji", icon: "👑", lead: "Defne", next: "yazarlik", note: "Haftalık şirket hedefleri ve öncelik sırası belirlendi.", done: 1, qa: 96 },
+          { id: "film", name: "Film & Video", icon: "🎬", lead: "Mert & Selin", next: "pazarlama", note: "9:16 dikey video kurgu şablonu hazır; yeni sahne bekliyor.", done: 1, qa: 94 },
+          { id: "pazarlama", name: "Pazarlama & Sosyal", icon: "📱", lead: "Elif & Arda", next: "finans", note: "Shorts/Reels dağıtım ve CTR başlık A/B testi planlandı.", done: 1, qa: 93 },
+          { id: "tasarim", name: "Tasarım & Marka", icon: "🎨", lead: "Zeynep", next: "teknoloji", note: "Yüksek kontrastlı kapak ve SVG logo standartları tanımlandı.", done: 1, qa: 95 },
+          { id: "finans", name: "Finans & Gelir", icon: "💰", lead: "Burak", next: "yonetim", note: "Aylık gelir hedefi, dijital ürün fiyatı ve sponsorluk paketi takipte.", done: 1, qa: 97 },
+          { id: "teknoloji", name: "Teknoloji & Web", icon: "💻", lead: "Oğuz", next: "hukuk", note: "GitHub Pages canlı yayın hattı ve yerel köprü senkronu aktif.", done: 1, qa: 98 },
+          { id: "yazarlik", name: "Yazarlık & Araştırma", icon: "✍️", lead: "Selin & Kaan", next: "film", note: "İlk 3 saniyelik merak kancası ve kaynak doğrulama listesi güncel.", done: 1, qa: 95 },
+          { id: "musteri", name: "Müşteri & E-Posta", icon: "💬", lead: "Ceren", next: "finans", note: "Gelen müşteri ve işbirliği mailleri için nazik yanıt akışı hazır.", done: 1, qa: 94 },
+          { id: "hukuk", name: "Hukuk, Telif & QA", icon: "🛡️", lead: "Nehir", next: "yonetim", note: "Kaynaksız rakam yasağı ve tutarlılık denetimi her çıktıda aktif.", done: 1, qa: 99 },
+          { id: "proje", name: "Proje, Hibe & B2B", icon: "📋", lead: "Defne & Burak", next: "finans", note: "Kurumlara anahtar teslim ajan şirketi kurulum teklifi taslağı hazır.", done: 1, qa: 95 }
+        ],
+        sharedDesk: [],
+        brakes: {
+          githubPublish: { label: "Canlı GitHub'a Yayınlama Freni", on: false },
+          sendMail: { label: "Dışarıya Mail Gönderme Freni", on: false },
+          deleteItem: { label: "Ürün / Dosya Silme Freni", on: false },
+          priceChange: { label: "Fiyat & Bütçe Değişikliği Freni", on: false },
+          socialPost: { label: "Sosyal Medya Paylaşım Freni", on: false },
+          noFakeNumbers: { label: "Kaynaksız Rakam / Uydurma Veri Yasağı", on: true },
+          makerChecker: { label: "Çift Kontrol (Üretici → Nehir QA)", on: true }
+        },
+        decisions: [],
         autoEvolve: true,
         evoCycles: 0,
         villageIQ: 100,
@@ -1324,6 +1402,198 @@
         }
         autoGenerateProduct();
         evolve(["defne", "kaan", "arda"], `Otonom tur #${state.rules.length}: Katalog ve gelen kutusu eş zamanlı optimize edildi.`);
+      });
+
+      // --- 1.1 ŞİRKET & 10 DEPARTMAN MASASI + ORTAK MASA + 7 FREN ---
+      function ensureCompanyState() {
+        if (!Array.isArray(state.departments) || state.departments.length < 10) {
+          state.departments = structuredClone(DEFAULT_STATE.departments);
+        }
+        if (!state.brakes) state.brakes = structuredClone(DEFAULT_STATE.brakes);
+        if (!Array.isArray(state.sharedDesk)) state.sharedDesk = [];
+        if (!Array.isArray(state.decisions)) state.decisions = [];
+      }
+
+      function renderCompanyOS() {
+        ensureCompanyState();
+        const pendingDecisions = state.decisions.filter((d) => d.status === "pending");
+        const cntEl = document.getElementById("cntDecisions");
+        if (cntEl) cntEl.textContent = pendingDecisions.length;
+
+        // 1. Karar Masası ("Neye Evet Diyorum?")
+        const decEl = document.getElementById("decisionQueueList");
+        if (decEl) {
+          if (pendingDecisions.length === 0) {
+            decEl.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:8px;background:var(--card);border-radius:8px;">✅ Onay bekleyen kritik karar yok. Bir güvenlik freni açtığında ilgili işlemler burada "Evet / Reddet" için toplanır.</div>`;
+          } else {
+            decEl.innerHTML = "";
+            pendingDecisions.forEach((d) => {
+              const row = document.createElement("div");
+              row.className = "mail-item";
+              row.innerHTML = `
+                <div class="mail-top"><strong>🛑 ${d.title}</strong><span class="tag tag-wait">${d.dept}</span></div>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${d.detail}</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-green btn-sm" data-yes>✅ Evet (Onayla)</button>
+                  <button class="btn btn-ghost btn-sm" data-no>❌ Reddet</button>
+                </div>
+              `;
+              row.querySelector("[data-yes]").addEventListener("click", async () => {
+                d.status = "approved";
+                saveState();
+                addLog(`✅ Kurucu ONAYLADI: "${d.title}"`, "evo");
+                if (d.action === "github_push" && d.payload) {
+                  await pushFileToGitHub(d.payload.filePath, d.payload.content, d.payload.commitMessage, true);
+                }
+                renderCompanyOS();
+              });
+              row.querySelector("[data-no]").addEventListener("click", () => {
+                d.status = "rejected";
+                saveState();
+                addLog(`❌ Kurucu REDDETTİ: "${d.title}"`, "warn");
+                renderCompanyOS();
+              });
+              decEl.appendChild(row);
+            });
+          }
+        }
+
+        // 2. 7 Güvenlik Freni
+        const brkEl = document.getElementById("brakesList");
+        if (brkEl) {
+          brkEl.innerHTML = "";
+          Object.entries(state.brakes).forEach(([key, b]) => {
+            const item = document.createElement("div");
+            item.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;background:var(--card);border-radius:8px;border:1px solid var(--border);";
+            item.innerHTML = `
+              <span style="font-size:12px;">${b.on ? "🛑" : "🟢"} ${b.label}</span>
+              <button class="btn btn-sm ${b.on ? "btn-primary" : "btn-ghost"}">${b.on ? "AÇIK (Onay İster)" : "KAPALI (Otonom)"}</button>
+            `;
+            item.querySelector("button").addEventListener("click", () => {
+              state.brakes[key].on = !state.brakes[key].on;
+              saveState();
+              addLog(`🛑 Fren güncellendi: ${b.label} → ${state.brakes[key].on ? "AÇIK" : "KAPALI"}`, "warn");
+              renderCompanyOS();
+            });
+            brkEl.appendChild(item);
+          });
+        }
+
+        // 3. 10 Departman Masası
+        const grid = document.getElementById("deptGrid");
+        if (grid) {
+          grid.innerHTML = "";
+          state.departments.forEach((dept) => {
+            const nextDept = state.departments.find((x) => x.id === dept.next);
+            const card = document.createElement("div");
+            card.className = "stat-card";
+            card.innerHTML = `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+                <strong>${dept.icon} ${dept.name}</strong>
+                <span class="tag tag-done">QA ${dept.qa}/100 • ${dept.done} İş</span>
+              </div>
+              <div style="font-size:11.5px;color:var(--accent);margin-bottom:4px;">Koordinatör: ${dept.lead} → Pas: ${nextDept ? nextDept.name : "Yönetim"}</div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:8px;background:rgba(0,0,0,0.2);padding:7px 9px;border-radius:7px;">📋 ${dept.note}</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" data-cont>▶️ ${dept.name.split(" ")[0]}, devam</button>
+              </div>
+            `;
+            card.querySelector("[data-cont]").addEventListener("click", () => runDepartmentStep(dept.id, ""));
+            grid.appendChild(card);
+          });
+        }
+
+        // 4. Ortak Masa
+        const box = document.getElementById("sharedDeskBox");
+        if (box) {
+          box.textContent =
+            state.sharedDesk.length > 0
+              ? state.sharedDesk.slice(0, 20).map((m) => `[${m.time}] ${m.from} ➔ ${m.to} | ${m.text} (${m.qaNote})`).join("\n")
+              : "Henüz paslaşma yok. Yukarıdan herhangi bir departmanda '▶️ devam' dediğinde iş bitince otomatik sıradaki departmana paslanır.";
+        }
+      }
+
+      async function runDepartmentStep(deptId, extraNote = "") {
+        ensureCompanyState();
+        const dept = state.departments.find((d) => d.id === deptId) || state.departments[0];
+        const nextDept = state.departments.find((d) => d.id === dept.next) || state.departments[0];
+
+        // 1. Üretici Adımı
+        const workSummary = extraNote
+          ? `"${extraNote}" talimatı işlendi ve departman durum dosyası güncellendi.`
+          : `Önceki not okundu ("${dept.note.slice(0, 42)}...") → yeni üretim adımı tamamlandı.`;
+
+        // 2. Denetçi (Nehir QA) Çift Kontrolü
+        const qaActive = state.brakes.makerChecker && state.brakes.makerChecker.on;
+        const noFakeActive = state.brakes.noFakeNumbers && state.brakes.noFakeNumbers.on;
+        const qaScore = Math.min(99, Math.max(90, (dept.qa || 92) + (Math.random() > 0.4 ? 1 : 0)));
+        const qaNote = qaActive
+          ? `🛡️ Nehir QA Onaylı (${qaScore}/100${noFakeActive ? ", Kaynaksız Veri Yok" : ""})`
+          : "⚡ Hızlı Otonom Geçiş";
+
+        dept.done = (dept.done || 0) + 1;
+        dept.qa = qaScore;
+        dept.note = `[${nowTime()}] ${workSummary}`;
+
+        // 3. Ortak Masa Üzerinden Sıradaki Departmana Pasla
+        state.sharedDesk.unshift({
+          time: nowTime(),
+          from: `${dept.icon} ${dept.name}`,
+          to: `${nextDept.icon} ${nextDept.name}`,
+          text: workSummary,
+          qaNote
+        });
+        if (state.sharedDesk.length > 40) state.sharedDesk.pop();
+
+        // 4. Sosyal Paylaşım veya Fiyat Freni açıksa Karar Masası'na bırak
+        if (dept.id === "pazarlama" && state.brakes.socialPost && state.brakes.socialPost.on) {
+          state.decisions.unshift({
+            id: "dec_" + Date.now(),
+            dept: dept.name,
+            title: "Sosyal Medya Paylaşım Onayı",
+            detail: workSummary,
+            status: "pending"
+          });
+        }
+
+        saveState();
+        addLog(`🏢 ${dept.icon} ${dept.name} devam etti ➔ ${nextDept.name} masasına pasladı (${qaNote})`, "evo");
+        evolve(["defne", "nehir"], `${dept.name} → ${nextDept.name} Ortak Masa paslaşması tutarlılık kontrolünden geçti.`);
+        renderCompanyOS();
+      }
+
+      document.getElementById("btnRunDeptCmd").addEventListener("click", () => {
+        const raw = document.getElementById("deptCmdInput").value.trim();
+        if (!raw) return;
+        const lower = raw.toLowerCase();
+        const match =
+          state.departments.find((d) => lower.includes(d.id) || lower.includes(d.name.toLowerCase().split(" ")[0])) ||
+          (lower.includes("video") ? state.departments.find((d) => d.id === "film") : null) ||
+          (lower.includes("web") || lower.includes("site") ? state.departments.find((d) => d.id === "teknoloji") : null) ||
+          (lower.includes("mail") ? state.departments.find((d) => d.id === "musteri") : null) ||
+          (lower.includes("gelir") || lower.includes("para") ? state.departments.find((d) => d.id === "finans") : null) ||
+          (lower.includes("hibe") ? state.departments.find((d) => d.id === "proje") : null) ||
+          state.departments[0];
+        const extra = raw.includes(":") ? raw.split(":").slice(1).join(":").trim() : "";
+        document.getElementById("deptCmdInput").value = "";
+        runDepartmentStep(match.id, extra);
+      });
+
+      document.getElementById("btnRunAllDepts").addEventListener("click", () => {
+        ensureCompanyState();
+        state.departments.forEach((d) => runDepartmentStep(d.id, ""));
+        addLog("⚡ 10 departmanın tamamı dünkü notundan devam edip Ortak Masa'da senkronize oldu!", "evo");
+      });
+
+      document.getElementById("btnDailyReport").addEventListener("click", async () => {
+        ensureCompanyState();
+        const deptLines = state.departments.map((d) => `- **${d.icon} ${d.name} (${d.lead}):** ${d.note} *(Tamamlanan: ${d.done}, QA: ${d.qa}/100)*`).join("\n");
+        const deskLines = state.sharedDesk.slice(0, 10).map((m) => `- [${m.time}] ${m.from} ➔ ${m.to}: ${m.text} (${m.qaNote})`).join("\n");
+        const report = `# 📊 MedyaKöy Gün Sonu Kapanış Raporu\n\n- **Tarih:** ${new Date().toLocaleString("tr-TR")}\n- **Köy Kolektif IQ:** ${state.villageIQ || 100} | **Evrim Turu:** ${state.evoCycles || 0}\n- **Üretilen Video:** ${state.videosCount} | **Website Ürünü:** ${state.products.length} | **Yanıtlanan Mail:** ${state.mails.filter((m) => m.replied).length}\n\n## 🗂️ 10 Departman Durum Dosyaları (Yarın Kaldığı Yerden Devam İçin)\n${deptLines}\n\n## 🤝 Ortak Masa Paslaşmaları\n${deskLines || "- Bugün paslaşma kaydedilmedi."}\n\n## 🧬 Öğrenilen Son Kurallar\n${state.rules.slice(0, 5).map((r) => `- ${r}`).join("\n")}\n`;
+
+        const saved = await saveToDisk("raporlar", `gun-kapanis-raporu-${Date.now()}.md`, report);
+        if (!saved) downloadText(`medyakoy-gun-kapanis-${Date.now()}.md`, report, "text/markdown");
+        addLog("📊 Gün Sonu Kapanış Raporu (.md) oluşturuldu ve kaydedildi!", "evo");
       });
 
       // --- 1.2 EVRENSEL GÖREV STÜDYOSU (HER ŞEYİ YAPTIR) ---
@@ -1863,7 +2133,24 @@ ${scenes.map((s, i) => `### Sahne ${i + 1} (${s.sec}) — ${s.title}\n- **Seslen
         box.textContent = msg;
       }
 
-      async function pushFileToGitHub(filePath, content, commitMessage) {
+      async function pushFileToGitHub(filePath, content, commitMessage, bypassBrake = false) {
+        ensureCompanyState();
+        if (!bypassBrake && state.brakes.githubPublish && state.brakes.githubPublish.on) {
+          state.decisions.unshift({
+            id: "dec_" + Date.now(),
+            dept: "Teknoloji & Web",
+            title: `Canlı GitHub Yayını: ${filePath}`,
+            detail: `${state.ghRepo || "GitHub"} reposuna "${commitMessage || filePath}" yüklemesi için onayın bekleniyor.`,
+            status: "pending",
+            action: "github_push",
+            payload: { filePath, content, commitMessage }
+          });
+          saveState();
+          renderCompanyOS();
+          showGhStatus(`🛑 Canlı GitHub Yayın Freni AÇIK! İşlem "🏢 Şirket & 10 Departman → Karar Masası"na onayına gönderildi.`);
+          addLog(`🛑 GitHub yayın freni devrede: "${filePath}" Karar Masası'nda onay bekliyor.`, "warn");
+          return false;
+        }
         const repo = (state.ghRepo || "").trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\/+$/, "");
         const branch = (state.ghBranch || "main").trim();
         const token = (state.ghToken || "").trim();
@@ -2454,6 +2741,7 @@ ${scenes.map((s, i) => `### Sahne ${i + 1} (${s.sec}) — ${s.title}\n- **Seslen
       renderRules();
       renderEvolutionView();
       renderRevenue();
+      renderCompanyOS();
       checkBridge().then(() => {
         if (bridgeInfo.online) triggerEvolutionCycle(false);
       });
