@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * AjanEkibi — Gerçek Antigravity Otomatik İş Başlatıcı Sunucu
- * Panelden (PC veya Telefon) verilen her görevi doğrudan Antigravity'ye
- * ConversationService/CreateConversation üzerinden otomatik başlatır (kopyala-yapıştır yok!).
+ * AjanEkibi — Çift Motorlu Otonom Ajan Sunucusu
+ * Motor 1: Antigravity (ConversationService — otomatik iş başlatır ve yetenekleri yetenekler/'e damıtır)
+ * Motor 2: %100 Ücretsiz Yerel Ollama Ajan Motoru (Antigravity olmadan, 0 TL, tüm KURAL_KITABI + yetenekler/'i okuyup dosya üretir)
  */
 const http = require("http");
 const https = require("https");
@@ -11,12 +11,15 @@ const path = require("path");
 
 const PORT = 3456;
 const ROOT = __dirname;
+const SKILLS_DIR = path.join(ROOT, "yetenekler");
 const GH_RAW_ORTAK = "https://raw.githubusercontent.com/erhanbasturk54/medyakoy/main/ORTAK_MASA.md";
 const PROCESSED_FILE = path.join(ROOT, ".processed_phone_orders.json");
 
 const LS_ADDR = process.env.ANTIGRAVITY_LS_ADDRESS || "";
 const CSRF_TOKEN = process.env.ANTIGRAVITY_CSRF_TOKEN || "";
 const PROJECT_ID = process.env.ANTIGRAVITY_PROJECT_ID || "";
+
+fs.mkdirSync(SKILLS_DIR, { recursive: true });
 
 function readSafe(p) {
   return fs.existsSync(p) ? fs.readFileSync(p, "utf8") : "";
@@ -37,11 +40,84 @@ function saveProcessed(set) {
 }
 
 const processedPhoneOrders = loadProcessed();
+const localOllamaRuns = [];
+
+function listDistilledSkills() {
+  if (!fs.existsSync(SKILLS_DIR)) return [];
+  return fs
+    .readdirSync(SKILLS_DIR)
+    .filter((f) => f.endsWith(".md") && f !== "README.md")
+    .map((f) => ({ name: f, content: readSafe(path.join(SKILLS_DIR, f)) }));
+}
+
+function checkOllama() {
+  return new Promise((resolve) => {
+    const req = http.get("http://127.0.0.1:11434/api/tags", { timeout: 1200 }, (res) => {
+      let body = "";
+      res.on("data", (c) => (body += c));
+      res.on("end", () => {
+        try {
+          const parsed = JSON.parse(body);
+          const models = (parsed.models || []).map((m) => m.name);
+          resolve({ available: models.length > 0, models });
+        } catch {
+          resolve({ available: false, models: [] });
+        }
+      });
+    });
+    req.on("error", () => resolve({ available: false, models: [] }));
+    req.on("timeout", () => { req.destroy(); resolve({ available: false, models: [] }); });
+  });
+}
+
+function callOllamaChat(model, systemPrompt, userPrompt) {
+  return new Promise((resolve, reject) => {
+    const payload = JSON.stringify({
+      model,
+      stream: false,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt }
+      ]
+    });
+    const req = http.request(
+      {
+        hostname: "127.0.0.1",
+        port: 11434,
+        path: "/api/chat",
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Content-Length": Buffer.byteLength(payload)
+        },
+        timeout: 180000
+      },
+      (res) => {
+        let data = "";
+        res.on("data", (c) => (data += c));
+        res.on("end", () => {
+          try {
+            const parsed = JSON.parse(data);
+            const text = parsed?.message?.content;
+            if (!text) return reject(new Error("Boş Ollama yanıtı"));
+            resolve(text.trim());
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+    );
+    req.on("error", reject);
+    req.on("timeout", () => { req.destroy(); reject(new Error("Ollama zaman aşımı")); });
+    req.write(payload);
+    req.end();
+  });
+}
 
 function callAntigravity(method, bodyObj) {
   return new Promise((resolve, reject) => {
     if (!LS_ADDR || !CSRF_TOKEN) {
-      return reject(new Error("Antigravity oturum bilgisi yok (sunucuyu Antigravity içinden başlatın)."));
+      return reject(new Error("Antigravity bağlantısı aktif değil."));
     }
     const [host, portStr] = LS_ADDR.split(":");
     const payload = JSON.stringify(bodyObj || {});
@@ -78,7 +154,7 @@ function callAntigravity(method, bodyObj) {
   });
 }
 
-async function launchAntigravityTask(dept, command, sourceLabel = "CEO Panel") {
+function recordOrderToOrtakMasa(dept, command, sourceLabel) {
   const today = new Date().toISOString().slice(0, 10);
   const row = `| ${today} | \`${sourceLabel}\` | \`${dept}\` | 🔴 Yüksek | ${command} |\n`;
   const ortakPath = path.join(ROOT, "ORTAK_MASA.md");
@@ -88,12 +164,80 @@ async function launchAntigravityTask(dept, command, sourceLabel = "CEO Panel") {
     md = md.includes(marker) ? md.replace(marker, row + "\n" + marker) : md + "\n" + row;
     fs.writeFileSync(ortakPath, md, "utf8");
   }
+}
+
+async function runWithLocalOllama(dept, command) {
+  const ollama = await checkOllama();
+  if (!ollama.available) {
+    throw new Error("Yerel Ollama çalışmıyor. Ücretsiz kurulum: winget install Ollama.Ollama && ollama pull qwen2.5-coder:7b");
+  }
+  const preferred =
+    ollama.models.find((m) => /qwen2\.5-coder|qwen2\.5|llama3|gemma/i.test(m)) || ollama.models[0];
+
+  const runObj = {
+    id: "ollama_" + Date.now(),
+    title: `🦙 [${preferred}] ${command.slice(0, 56)}`,
+    runState: "RUN_STATE_RUNNING",
+    updateTime: new Date().toISOString()
+  };
+  localOllamaRuns.unshift(runObj);
+  if (localOllamaRuns.length > 12) localOllamaRuns.pop();
+
+  const kural = readSafe(path.join(ROOT, "KURAL_KITABI.md"));
+  const durum = readSafe(path.join(ROOT, "departmanlar", dept, "DURUM.md"));
+  const skillsText = listDistilledSkills()
+    .map((s) => `--- YETENEK: ${s.name} ---\n${s.content}`)
+    .join("\n\n")
+    .slice(0, 4500);
+
+  const systemPrompt =
+    `Sen AjanEkibi'nin %100 ücretsiz yerel AI ajanısın (${dept} departmanı). ` +
+    `Aşağıdaki şirket kural kitabını ve Antigravity'den damıtılmış yetenekleri birebir uygula. ` +
+    `Kaynaksız uydurma rakam yazma, profesyonel ve eksiksiz Türkçe çıktı üret.\n\n` +
+    `KURAL KİTABI:\n${kural.slice(0, 2200)}\n\nDAMITILMIŞ YETENEKLER:\n${skillsText}`;
+
+  const userPrompt = `Departman DURUM.md:\n${durum}\n\nCEO EMRİ:\n${command}\n\nLütfen görevi eksiksiz üret ve en sona "Öğrenilen Kural:" başlığıyla 1 cümlelik evrim notu ekle.`;
+
+  // Arka planda çalıştır ki panel anında yanıt alsın
+  callOllamaChat(preferred, systemPrompt, userPrompt)
+    .then((output) => {
+      const outDir = path.join(ROOT, "departmanlar", dept, "ciktilar");
+      fs.mkdirSync(outDir, { recursive: true });
+      const fileName = `yerel-ajan-${Date.now()}.md`;
+      fs.writeFileSync(path.join(outDir, fileName), `# 🦙 Yerel Ücretsiz Ajan Çıktısı (${preferred})\n\n**Emir:** ${command}\n\n${output}\n`, "utf8");
+
+      // DURUM.md güncelle
+      const durumPath = path.join(ROOT, "departmanlar", dept, "DURUM.md");
+      const today = new Date().toISOString().slice(0, 10);
+      fs.appendFileSync(durumPath, `\n- [${today}] 🦙 Yerel ajan (${preferred}) tamamladı: \`ciktilar/${fileName}\`\n`, "utf8");
+
+      runObj.runState = "RUN_STATE_IDLE";
+      runObj.title = `🦙 [${preferred}] ${command.slice(0, 42)} → ${fileName}`;
+      console.log(`[OLLAMA TAMAMLANDI] ${dept}/${fileName}`);
+    })
+    .catch((err) => {
+      runObj.runState = "RUN_STATE_IDLE";
+      runObj.title = `❌ [Ollama Hata] ${err.message.slice(0, 50)}`;
+      console.error("[OLLAMA HATA]", err.message);
+    });
+
+  return { engine: "ollama", model: preferred, id: runObj.id };
+}
+
+async function launchTask(dept, command, sourceLabel = "CEO Panel", engine = "auto") {
+  recordOrderToOrtakMasa(dept, command, sourceLabel);
+
+  const canAg = Boolean(LS_ADDR && CSRF_TOKEN);
+  if (engine === "ollama" || (engine === "auto" && !canAg)) {
+    return await runWithLocalOllama(dept, command);
+  }
 
   const fullPrompt =
     `${command}\n\n` +
-    `[AjanEkibi Otomatik Çalıştırma] AGENTS.md, KURAL_KITABI.md, GUVENLIK_FRENLERI.md, ORTAK_MASA.md ve ` +
+    `[AjanEkibi Otomatik Çalıştırma] AGENTS.md, KURAL_KITABI.md, GUVENLIK_FRENLERI.md, ORTAK_MASA.md, yetenekler/ ve ` +
     `departmanlar/${dept}/DURUM.md dosyalarını okuyarak bu görevi doğrudan profesyonel şekilde üret. ` +
-    `Bitince Nehir (QA) kontrolünden geçir, ilgili DURUM.md ve ORTAK_MASA.md dosyalarını güncelle.`;
+    `Bitince Nehir (QA) kontrolünden geçir, ilgili DURUM.md ve ORTAK_MASA.md dosyalarını güncelle. ` +
+    `Eğer tekrar kullanılabilir yeni bir yöntem/şablon ortaya çıktıysa yetenekler/ klasörüne ve KURAL_KITABI.md dosyasına kalıcı olarak kaydet.`;
 
   const body = {
     title: `🏢 ${command.slice(0, 64)}`,
@@ -106,12 +250,11 @@ async function launchAntigravityTask(dept, command, sourceLabel = "CEO Panel") {
   const result = await callAntigravity("CreateConversation", body);
   const conv = result.conversation || {};
   console.log(`[ANTIGRAVITY BAŞLATILDI] ${command} -> id=${conv.id || "?"}`);
-  return conv;
+  return { engine: "antigravity", id: conv.id || null };
 }
 
-// Telefondan GitHub ORTAK_MASA.md'ye gönderilen yeni emirleri her 20 sn kontrol edip otomatik başlatır
+// Telefondan GitHub ORTAK_MASA.md'ye gönderilen yeni emirleri her 20 sn kontrol eder
 function pollPhoneOrdersFromGitHub() {
-  if (!LS_ADDR || !CSRF_TOKEN) return;
   https
     .get(`${GH_RAW_ORTAK}?t=${Date.now()}`, { timeout: 8000 }, (res) => {
       if (res.statusCode !== 200) return;
@@ -130,7 +273,7 @@ function pollPhoneOrdersFromGitHub() {
           const dept = parts[2].replace(/`/g, "").trim() || "01-yonetim";
           const cmd = parts[4].trim();
           try {
-            await launchAntigravityTask(dept, cmd, "Telefon CEO");
+            await launchTask(dept, cmd, "Telefon CEO", "auto");
           } catch (err) {
             console.error("[TELEFON EMRİ HATA]", err.message);
           }
@@ -164,15 +307,16 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    let runs = [];
+    const ollama = await checkOllama();
+    let agRuns = [];
     if (LS_ADDR && CSRF_TOKEN) {
       try {
         const listRes = await callAntigravity("ListConversations", {
-          pageSize: 12,
+          pageSize: 10,
           tags: ["ajanekibi"],
           includeArchived: false
         });
-        runs = (listRes.conversations || []).map((c) => ({
+        agRuns = (listRes.conversations || []).map((c) => ({
           id: c.id,
           title: (c.annotations && c.annotations.title) || (c.state && c.state.summary) || "Ajan Görevi",
           runState: (c.state && c.state.runState) || "RUN_STATE_IDLE",
@@ -184,10 +328,12 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
     return res.end(JSON.stringify({
       antigravityConnected: Boolean(LS_ADDR && CSRF_TOKEN),
+      ollama,
+      skillsCount: listDistilledSkills().length,
       deptNotes,
       ortakMasa: readSafe(path.join(ROOT, "ORTAK_MASA.md")),
       kararMasasi: readSafe(path.join(ROOT, "KARAR_MASASI.md")),
-      runs
+      runs: [...localOllamaRuns, ...agRuns].slice(0, 12)
     }));
   }
 
@@ -196,10 +342,10 @@ const server = http.createServer(async (req, res) => {
     req.on("data", (c) => (body += c));
     req.on("end", async () => {
       try {
-        const { dept, command } = JSON.parse(body);
-        const conv = await launchAntigravityTask(dept || "01-yonetim", command || "Yönetim, devam", "CEO Panel");
+        const { dept, command, engine } = JSON.parse(body);
+        const info = await launchTask(dept || "01-yonetim", command || "Yönetim, devam", "CEO Panel", engine || "auto");
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ ok: true, launched: true, conversationId: conv.id || null }));
+        res.end(JSON.stringify({ ok: true, launched: true, ...info }));
       } catch (err) {
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
         res.end(JSON.stringify({ ok: true, launched: false, error: err.message }));
@@ -215,6 +361,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`🏢 AjanEkibi Otomatik Antigravity Paneli HAZIR: http://localhost:${PORT}`);
-  console.log(`⚡ Antigravity Otomatik Çalıştırma: ${LS_ADDR && CSRF_TOKEN ? "AKTİF (" + LS_ADDR + ")" : "PASİF"}`);
+  console.log(`🏢 AjanEkibi Çift Motorlu Panel HAZIR: http://localhost:${PORT}`);
+  console.log(`⚡ Antigravity: ${LS_ADDR && CSRF_TOKEN ? "AKTİF (" + LS_ADDR + ")" : "PASİF (Yerel Ollama yedekte)"}`);
 });
