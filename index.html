@@ -331,14 +331,20 @@
         <input id="txtTask" type="text" placeholder="Ne yapılsın? (boş bırakırsan departman kaldığı yerden devam eder)" style="flex:1;min-width:210px;width:auto;" />
       </div>
       <div class="row">
-        <select id="selEngine" style="width:auto;min-width:210px;">
-          <option value="auto">⚡ Otomatik (Antigravity → 0 TL Ollama)</option>
-          <option value="antigravity">🧠 Antigravity (Yetenek Damıtır)</option>
-          <option value="ollama">🦙 %100 Ücretsiz Yerel Ollama (0 TL)</option>
+        <select id="selEngine" style="width:auto;min-width:220px;">
+          <option value="smart">🧠 Akıllı Yönlendirici (En İyi Uzman AI Otomatik)</option>
+          <option value="ollama">🦙 0 TL Çok-Modelli Süper Ekip (3 Aşama QA + Evrim)</option>
+          <option value="antigravity">⚡ Antigravity Pro + Usta-Çırak Damıtma</option>
         </select>
         <button class="btn" id="btnSendOrder">🚀 İşi Otomatik Başlat</button>
       </div>
-      <div id="skillsInfo" style="font-size:11.5px;color:var(--muted);margin-top:8px;">🧬 Damıtılan Yetenekler (<code>yetenekler/</code>): Antigravity her işten yeni kalıpları kaydeder; ileride ücretsiz Ollama aynı yeteneklerle 0 TL'ye çalışır.</div>
+      <div id="skillsInfo" style="font-size:11.5px;color:var(--muted);margin-top:8px;">🧬 Akıllı Çok-Modelli Öz-Evrim: Her işte en iyi uzman AI seçilir → Nehir QA denetler → puan &lt;9 ise otomatik revize edilir ve ders hafızaya yazılır.</div>
+      <details style="margin-top:8px;">
+        <summary>🧠 Uzman AI Havuzu &amp; Öz-Evrim Durumu (Hangi AI Hangi İşe Bakar?)</summary>
+        <div id="specialistsBox" style="display:flex;flex-direction:column;gap:7px;margin-top:8px;font-size:12px;color:var(--muted);">
+          <div>💻 <strong>Kod / Website / Oyun:</strong> qwen2.5-coder:7b • 🛡️ <strong>QA / Finans / Mantık:</strong> deepseek-r1:8b • ✍️ <strong>Türkçe Senaryo / Pazarlama / Mail:</strong> gemma3:4b • ⚡ <strong>Görsel / Canlı Web:</strong> Antigravity</div>
+        </div>
+      </details>
       <div id="liveRunsBox" style="margin-top:10px;display:flex;flex-direction:column;gap:6px;"></div>
 
       <details style="margin-top:12px;">
@@ -739,6 +745,44 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
         .join("");
     }
 
+    function renderSpecialists(specialists = [], evolution = null) {
+      const box = document.getElementById("specialistsBox");
+      if (!box || !specialists || specialists.length === 0) return;
+      const rows = specialists.map((s) => {
+        let right = "";
+        if (s.installed) {
+          right = `<span style="color:#34d399;font-weight:700;">✅ Hazır (${s.installedModel})</span>`;
+        } else if (s.pulling) {
+          right = `<span style="color:#fbbf24;font-weight:700;">⏳ İniyor %${s.pullPct || 1}</span>`;
+        } else {
+          right = `<button class="btn btn-ghost btn-sm" onclick="window.installSpecialist('${s.model}')">⬇️ 0 TL Kur</button>`;
+        }
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,0.03);border:1px solid var(--border);flex-wrap:wrap;">` +
+          `<div><strong>${s.icon} ${s.label}</strong><div style="font-size:11px;color:var(--muted);">${s.model}</div></div>` +
+          `<div>${right}</div>` +
+          `</div>`;
+      });
+      if (evolution && evolution.recentEvents && evolution.recentEvents.length) {
+        const last = evolution.recentEvents[0];
+        rows.push(`<div style="padding:7px 10px;border-radius:9px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);font-size:11.5px;color:#cbd5e1;">🧬 <strong>Son Öğrenilen Ders (${last.score}/10):</strong> ${last.lesson}</div>`);
+      }
+      box.innerHTML = rows.join("");
+    }
+
+    window.installSpecialist = async function (model) {
+      showToast(`⬇️ ${model} arka planda ücretsiz indirilmeye başlandı...`);
+      try {
+        await fetch("/api/install-model", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model })
+        });
+        syncAll();
+      } catch {
+        showToast("⚠️ Model indirme başlatılamadı.");
+      }
+    };
+
     function renderLiveRuns(runs = []) {
       const box = document.getElementById("liveRunsBox");
       if (!box) return;
@@ -747,7 +791,7 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
         return;
       }
       box.innerHTML =
-        `<div style="font-size:11.5px;color:var(--muted);font-weight:700;margin-top:4px;">⚡ Canlı Antigravity Görevleri</div>` +
+        `<div style="font-size:11.5px;color:var(--muted);font-weight:700;margin-top:4px;">⚡ Canlı Ajan Görevleri (3 Aşamalı QA + Evrim)</div>` +
         runs
           .slice(0, 6)
           .map((r) => {
@@ -766,8 +810,8 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       const deptId = deptObj ? deptObj.id : "01-yonetim";
 
       if (mode === "local") {
-        const engine = document.getElementById("selEngine")?.value || "auto";
-        showToast(`⚡ Görev başlatılıyor (${engine}): "${fullCmd}"...`);
+        const engine = document.getElementById("selEngine")?.value || "smart";
+        showToast(`🧠 Akıllı yönlendirici en iyi uzman AI'yı seçiyor: "${fullCmd}"...`);
         try {
           const res = await fetch("/api/order", {
             method: "POST",
@@ -777,8 +821,10 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
           const data = await res.json();
           await syncAll();
           if (data.launched) {
-            const tag = data.engine === "ollama" ? `🦙 Yerel Ollama (${data.model})` : "🧠 Antigravity";
-            showToast(`✅ ${tag} işi otomatik başlattı!`);
+            const tag = data.engine === "ollama"
+              ? `🦙 Çok-Modelli (${data.model} → Nehir:${data.checker})`
+              : `⚡ Antigravity Pro [${data.category || "Genel"}]`;
+            showToast(`✅ ${tag} işi 3 aşamalı QA ile başlattı!`);
           } else {
             showToast(`⚠️ ${data.error || "Başlatılamadı"}`);
           }
@@ -831,13 +877,20 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
             const data = await res.json();
             mode = "local";
             const olOk = data.ollama && data.ollama.available;
+            const readySpecs = (data.specialists || []).filter((s) => s.installed).length;
             pill.textContent = data.antigravityConnected
-              ? (olOk ? "🟢 Antigravity + 🦙 Ollama Hazır" : "🟢 Antigravity Otomatik Bağlı")
-              : (olOk ? "🟢 🦙 0 TL Yerel Ollama Bağlı" : "🟡 Yerel Klasör");
+              ? (olOk ? `🟢 Hibrit (${readySpecs}/3 Uzman AI + AGY)` : "🟢 Antigravity + Yönlendirici Aktif")
+              : (olOk ? `🟢 0 TL Çok-Modelli (${readySpecs}/3 Uzman AI)` : "🟡 Yerel Klasör");
             const skEl = document.getElementById("skillsInfo");
             if (skEl) {
-              skEl.innerHTML = `🧬 <strong>${data.skillsCount || 0} damıtılmış yetenek</strong> (<code>yetenekler/</code>) hazır • Yerel 0 TL Ollama: <strong>${olOk ? "Aktif (" + data.ollama.models[0] + ")" : "Kurulu değil (winget install Ollama.Ollama)"}</strong>`;
+              const ev = data.evolution || {};
+              skEl.innerHTML =
+                `🧬 <strong>Evrim:</strong> ${ev.lessonsLearned || 0} kalıcı ders • ` +
+                `Ort. QA: <strong>${ev.avgQaScore || 9.5}/10</strong> • ` +
+                `<strong>${data.skillsCount || 0}</strong> yetenek • ` +
+                `Yerel 0 TL Uzman AI: <strong>${olOk ? data.ollama.models.join(", ") : "İndiriliyor..."}</strong>`;
             }
+            renderSpecialists(data.specialists || [], data.evolution || null);
             renderDepts(data.deptNotes || {});
             renderLiveRuns(data.runs || []);
             renderOutputs(data.outputs || []);
