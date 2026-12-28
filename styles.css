@@ -1347,8 +1347,24 @@ html, body {
   }
   .action-bar {
     width: 100%;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 6px;
     padding-bottom: 2px;
+  }
+  .travian-hud {
+    gap: 8px;
+    padding: 4px 10px;
+    font-size: 11px;
+    max-width: calc(100% - 20px);
+    left: 10px;
+    top: 10px;
+  }
+  .active-project-banner {
+    top: 48px;
+    left: 10px;
+    max-width: calc(100% - 20px);
+    font-size: 11px;
   }
   .workspace {
     display: flex;
