@@ -667,14 +667,27 @@
 
         <div class="card" id="leadPreviewCard" style="display:none;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-            <h3 style="margin:0;" id="leadPreviewTitle">🌐 Hazırlanan Örnek Demo Site &amp; Teklif Maili</h3>
+            <h3 style="margin:0;" id="leadPreviewTitle">🌐 Hazırlanan Profesyonel Demo Site &amp; Teklif Maili</h3>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" id="btnOpenLeadDemoTab">👁️ Demo Siteyi Tam Ekran Aç</button>
+              <a class="btn btn-ghost btn-sm" href="https://labs.google/fx/tools/flow" target="_blank" rel="noreferrer">🎨 Google Flow'u Aç</a>
               <button class="btn btn-green btn-sm" id="btnDownloadLeadDemo">⬇️ Demo (.html) İndir</button>
-              <button class="btn btn-primary btn-sm" id="btnPublishLeadDemoGh">🐙 Canlı GitHub Demo Linki Oluştur</button>
+              <button class="btn btn-secondary btn-sm" id="btnPublishLeadDemoGh">🐙 Canlı Link Üret (GitHub)</button>
             </div>
           </div>
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+              <strong style="font-size:12px;color:var(--accent);">🎨 Bu İşletme İçin Google Flow Görsel Promptları (Kopyala → Flow'da Üret → Aşağıdan Yükle)</strong>
+              <button class="btn btn-secondary btn-sm" id="btnCopyLeadFlowPrompts">📋 Promptları Kopyala</button>
+            </div>
+            <div class="output-box" id="leadFlowPromptBox" style="max-height:125px;margin-bottom:8px;"></div>
+            <label class="field" style="margin-bottom:0;">
+              Google Flow'dan İndirdiğin Görselleri Seç (Seçtiğin an aşağıdaki demo siteye otomatik yerleşir!)
+              <input type="file" id="leadFlowImages" accept="image/*" multiple />
+            </label>
+          </div>
           <div class="output-box" id="leadPitchBox" style="margin-bottom:10px;max-height:170px;"></div>
-          <iframe id="leadDemoFrame" style="width:100%;height:340px;border:1px solid var(--border-strong);border-radius:10px;background:#fff;"></iframe>
+          <iframe id="leadDemoFrame" style="width:100%;height:440px;border:1px solid var(--border-strong);border-radius:10px;background:#fff;"></iframe>
         </div>
 
         <!-- Ücretsiz Gmail Toplu / Otomatik Gönderim Köprüsü -->
@@ -718,21 +731,44 @@
             </label>
             <div class="grid-2">
               <label class="field">
-                Tasarım Teması
-                <select id="wbTheme">
-                  <option value="darkGold">Koyu Lüks &amp; Altın</option>
-                  <option value="techBlue">Modern Teknoloji Mavisi</option>
-                  <option value="emerald">Doğal Zümrüt Yeşili</option>
-                  <option value="cleanLight">Aydınlık Minimalist</option>
+                Sektör (Otomatik İçerik &amp; Google Flow Promptları İçin)
+                <select id="wbSector">
+                  <option value="agency">Dijital Ajans / Kurumsal Hizmet</option>
+                  <option value="food">Kafe, Restoran &amp; Pastane</option>
+                  <option value="beauty">Kuaför, Berber &amp; Güzellik Salonu</option>
+                  <option value="hotel">Otel, Sapanca Bungalov &amp; Tatil</option>
+                  <option value="auto">Oto Servis, Detailing &amp; Galeri</option>
+                  <option value="health">Klinik, Diş &amp; Diyetisyen</option>
+                  <option value="shop">Butik, Mobilya &amp; E-Ticaret</option>
                 </select>
               </label>
+              <label class="field">
+                Tasarım Teması
+                <select id="wbTheme">
+                  <option value="darkGold">Koyu Lüks &amp; Altın (Premium)</option>
+                  <option value="techBlue">Modern Kurumsal Lacivert</option>
+                  <option value="emerald">Doğal Zümrüt &amp; Organik</option>
+                  <option value="cleanLight">Aydınlık Editorial Minimal</option>
+                </select>
+              </label>
+            </div>
+            <div class="grid-2">
               <label class="field">
                 İletişim / WhatsApp / Sipariş Linki
                 <input type="text" id="wbCta" placeholder="https://wa.me/905..." />
               </label>
+              <label class="field">
+                Google Flow Görselleri Yükle (1–4 adet, Hero + Galeri)
+                <input type="file" id="wbFlowImages" accept="image/*" multiple />
+              </label>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-primary" id="btnBuildWebsite">🚀 Tam Website Üret &amp; Önizle</button>
+              <button class="btn btn-secondary btn-sm" id="btnGenWbFlowPrompts">✨ Google Flow Görsel Promptları Üret</button>
+              <a class="btn btn-ghost btn-sm" href="https://labs.google/fx/tools/flow" target="_blank" rel="noreferrer">🎨 Google Flow'u Aç</a>
+            </div>
+            <div class="output-box" id="wbFlowPromptBox" style="margin:8px 0;max-height:145px;display:none;"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+              <button class="btn btn-primary" id="btnBuildWebsite">🚀 Profesyonel Website Üret &amp; Önizle</button>
               <button class="btn btn-green" id="btnDownloadWebsite" disabled>⬇️ Website (.html) İndir</button>
               <button class="btn btn-secondary" id="btnPublishBuiltSiteGh" disabled>🐙 Canlı GitHub Siteme (index.html) Yayınla</button>
             </div>
@@ -771,8 +807,11 @@
 
         <!-- Canlı Website Önizleme -->
         <div class="card" id="wbPreviewCard" style="display:none;">
-          <h3>🖥️ Canlı Üretilen Website Önizlemesi</h3>
-          <iframe id="wbPreviewFrame" style="width:100%;height:380px;border:1px solid var(--border-strong);border-radius:10px;background:#fff;"></iframe>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <h3 style="margin:0;">🖥️ Canlı Üretilen Profesyonel Website Önizlemesi</h3>
+            <button class="btn btn-primary btn-sm" id="btnOpenWbTab">👁️ Tam Ekran Yeni Sekmede Aç</button>
+          </div>
+          <iframe id="wbPreviewFrame" style="width:100%;height:460px;border:1px solid var(--border-strong);border-radius:10px;background:#fff;"></iframe>
         </div>
 
         <!-- Sınırsız Herhangi Bir Görev Üretici -->
@@ -1725,9 +1764,378 @@
         addLog("📊 Gün Sonu Kapanış Raporu (.md) oluşturuldu ve kaydedildi!", "evo");
       });
 
+      // --- PROFESYONEL AJANS SEVİYESİ WEBSITE + GOOGLE FLOW GÖRSEL MOTORU ---
+      const SECTOR_PRESETS = {
+        food: {
+          label: "Kafe & Restoran",
+          tagline: "Taze Lezzetler, Sıcak Atmosfer ve Unutulmaz Sunum",
+          services: [
+            ["☕", "Özel Demleme & Menü", "Günlük taze çekirdekler, şef dokunuşlu sıcak yemekler ve el yapımı tatlılar."],
+            ["🍽️", "Hızlı Masa Rezervasyonu", "Özel günler, arkadaş buluşmaları ve aile yemekleri için tek tıkla rezervasyon."],
+            ["🛵", "Gel-Al & Paket Servis", "Sıcak ve özenli paketleme ile dakikalar içinde kapınızda veya teslime hazır."]
+          ],
+          flowPrompts: (n, c) => [
+            `1) HERO (16:9): Ultra-realistic architectural photography of an upscale modern cafe and restaurant interior named "${n}" in ${c}, warm golden ambient lighting, artisan coffee bar, natural wood and stone textures, inviting luxury atmosphere, 8k editorial photography, no text`,
+            `2) GALERİ 1: Overhead gourmet food photography of freshly brewed specialty latte art and artisanal pastry on dark marble table, warm morning sunlight rays, shallow depth of field, Michelin star styling, 8k`,
+            `3) GALERİ 2: Cinematic cozy evening dining table setting with warm candle glow, handmade ceramic plates, gourmet Mediterranean dishes, bokeh lights in background, editorial magazine quality`,
+            `4) GALERİ 3: Friendly barista pouring espresso in a stylish boutique cafe, steam rising in golden backlight, clean modern uniform, authentic warm hospitality, 8k`
+          ],
+          fallbackImgs: [
+            "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1400&q=80",
+            "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80",
+            "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=80",
+            "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80"
+          ]
+        },
+        beauty: {
+          label: "Kuaför & Güzellik",
+          tagline: "Tarzınızı Yansıtan Profesyonel Bakım ve Estetik Dokunuş",
+          services: [
+            ["✂️", "Kişiye Özel Tasarım", "Yüz hattınıza ve saç yapınıza en uygun modern kesim, renklendirme ve stil danışmanlığı."],
+            ["✨", "Cilt & Güzellik Bakımı", "Hijyenik, dermatolojik onaylı ürünlerle yenileyici bakım ve özel gün hazırlığı."],
+            ["📅", "Beklemeden Online Randevu", "WhatsApp üzerinden saniyeler içinde uzmanınızı ve saatinizi seçin."]
+          ],
+          flowPrompts: (n, c) => [
+            `1) HERO (16:9): Luxury minimalist beauty salon and hair studio interior in ${c}, soft champagne gold accents, illuminated round mirrors, marble counters, serene spa atmosphere, architectural digest photography, 8k, no text`,
+            `2) GALERİ 1: Editorial close-up of glossy healthy styled hair under soft studio rim light, modern luxury salon aesthetic, warm beige and gold color palette, 8k`,
+            `3) GALERİ 2: Clean luxury skincare treatment setup with glass serum bottles, warm folded cotton towels, botanical greenery, soft natural window light, 8k`,
+            `4) GALERİ 3: Elegant modern grooming and beauty workstation with brass fixtures and travertine stone, ultra clean luxury vibe, 8k`
+          ],
+          fallbackImgs: [
+            "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1400&q=80",
+            "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=900&q=80",
+            "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=900&q=80",
+            "https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=900&q=80"
+          ]
+        },
+        hotel: {
+          label: "Otel & Bungalov",
+          tagline: "Doğa, Konfor ve Huzurun Buluştuğu Ayrıcalıklı Konaklama",
+          services: [
+            ["🏡", "Özel Havuzlu & Jakuzili Konaklama", "Tam mahremiyet, şömine keyfi ve doğa manzaralı lüks odalar."],
+            ["🥐", "Serpme Yöresel Kahvaltı", "Her sabah taze, doğal ve özenle hazırlanan zengin kahvaltı deneyimi."],
+            ["🛎️", "Doğrudan Komisyonsuz Rezervasyon", "Aracı komisyonu olmadan en iyi fiyat garantisiyle anında tarih ayırtın."]
+          ],
+          flowPrompts: (n, c) => [
+            `1) HERO (16:9): Luxury wooden A-frame bungalow villa in ${c} surrounded by misty pine forest at golden sunset, glowing warm interior lights, private heated infinity pool with steam, architectural luxury travel photography, 8k, no text`,
+            `2) GALERİ 1: Cozy luxury cabin bedroom with floor-to-ceiling panoramic forest window, crackling fireplace, crisp white linen bedding, warm evening lighting, 8k`,
+            `3) GALERİ 2: Traditional Turkish gourmet breakfast spread on a wooden terrace overlooking tranquil nature and lake view, morning sunlight, 8k`,
+            `4) GALERİ 3: Private outdoor wooden deck jacuzzi surrounded by lush green trees and warm fairy lights at twilight, relaxing spa atmosphere, 8k`
+          ],
+          fallbackImgs: [
+            "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1400&q=80",
+            "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80",
+            "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=900&q=80",
+            "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=900&q=80"
+          ]
+        },
+        auto: {
+          label: "Oto Servis & Detailing",
+          tagline: "Aracınız İçin Güvenilir Ustalık, Şeffaf Fiyat ve Kusursuz Bakım",
+          services: [
+            ["🔧", "Periyodik Bakım & Arıza Tespit", "Son teknoloji arıza tespit cihazları ve garantili yedek parça ile hızlı çözüm."],
+            ["🚘", "Seramik Kaplama & Detailing", "Boya koruma, pasta cila ve detaylı iç kuaför ile ilk günkü parlaklık."],
+            ["⚡", "Aynı Gün Teslim & Ekspertiz", "İşlem öncesi net fiyat bilgisi, sürprizsiz teslimat."]
+          ],
+          flowPrompts: (n, c) => [
+            `1) HERO (16:9): Ultra-clean modern automotive detailing and service studio in ${c}, glossy dark sports car under hexagonal LED ceiling lights, polished epoxy floor, dramatic rim lighting, commercial photography, 8k, no text`,
+            `2) GALERİ 1: Close-up of ceramic coating water beading on freshly polished metallic car hood, mirror reflection, crisp studio lighting, 8k`,
+            `3) GALERİ 2: Precision automotive diagnostic workshop with organized tools and modern lift bay, immaculate clean technical aesthetic, 8k`,
+            `4) GALERİ 3: Luxury car leather interior detailing, spotless dashboard and stitching under soft studio light, 8k`
+          ],
+          fallbackImgs: [
+            "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=1400&q=80",
+            "https://images.unsplash.com/photo-1520340356584-f9917d1eea6f?auto=format&fit=crop&w=900&q=80",
+            "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=900&q=80",
+            "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=80"
+          ]
+        },
+        health: {
+          label: "Sağlık & Klinik",
+          tagline: "Bilimsel Yaklaşım, Steril Ortam ve Kişiye Özel Sağlık Çözümleri",
+          services: [
+            ["🩺", "Uzman Muayene & Planlama", "Kişiye özel değerlendirme, şeffaf tedavi planı ve birebir takip."],
+            ["🔬", "Modern Teknoloji & Hijyen", "Uluslararası sterilizasyon standartlarında güvenli ve konforlu klinik ortamı."],
+            ["📱", "Hızlı Online Randevu", "Bekleme süresi olmadan size en uygun gün ve saati anında oluşturun."]
+          ],
+          flowPrompts: (n, c) => [
+            `1) HERO (16:9): Ultra-modern boutique medical and wellness clinic reception in ${c}, warm oak wood slats, white marble desk, indoor olive tree, soft daylight, calming architectural photography, 8k, no text`,
+            `2) GALERİ 1: Spotless modern dental and medical examination suite with sleek white equipment and natural light, reassuring luxury atmosphere, 8k`,
+            `3) GALERİ 2: Minimalist consultation room with warm neutral tones, ergonomic chairs, clean glass accents, calm professional healthcare design, 8k`,
+            `4) GALERİ 3: Close-up of modern wellness and nutrition desk with fresh botanicals and clean glass carafe, airy editorial lighting, 8k`
+          ],
+          fallbackImgs: [
+            "https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=1400&q=80",
+            "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=900&q=80",
+            "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=900&q=80",
+            "https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?auto=format&fit=crop&w=900&q=80"
+          ]
+        },
+        shop: {
+          label: "Mağaza & Butik",
+          tagline: "Seçkin Koleksiyonlar, Kaliteli Ürünler ve Güvenli Alışveriş",
+          services: [
+            ["🛍️", "Özenle Seçilmiş Koleksiyon", "Her sezon yenilenen trend parçalar ve yüksek kalite standartları."],
+            ["🚚", "Aynı Gün Kargo & Mağaza Teslim", "İster mağazamızdan deneyerek alın, ister WhatsApp'tan hızlı sipariş verin."],
+            ["💎", "Birebir Müşteri Memnuniyeti", "Kolay değişim, şeffaf fiyat ve samimi danışmanlık."]
+          ],
+          flowPrompts: (n, c) => [
+            `1) HERO (16:9): Upscale boutique retail store interior in ${c}, minimalist warm architectural lighting, curated displays on travertine pedestals, inviting luxury shopping atmosphere, 8k, no text`,
+            `2) GALERİ 1: Editorial product flat-lay showcase on warm linen and stone surface, soft directional sunlight, refined aesthetic, 8k`,
+            `3) GALERİ 2: Stylish modern showroom display rack with neutral earth-toned curated collection, warm spotlighting, 8k`,
+            `4) GALERİ 3: Luxury gift packaging box with satin ribbon on marble counter, boutique customer experience, 8k`
+          ],
+          fallbackImgs: [
+            "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1400&q=80",
+            "https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?auto=format&fit=crop&w=900&q=80",
+            "https://images.unsplash.com/photo-1555529669-e69e7aa0ba9a?auto=format&fit=crop&w=900&q=80",
+            "https://images.unsplash.com/photo-1528698827591-e19ccd7bc23d?auto=format&fit=crop&w=900&q=80"
+          ]
+        },
+        agency: {
+          label: "Kurumsal & Dijital",
+          tagline: "Markanızı Büyüten Modern Tasarım, Strateji ve Ölçülebilir Sonuç",
+          services: [
+            ["🚀", "Uçtan Uca Profesyonel Çözüm", "İhtiyacınıza özel strateji, kusursuz uygulama ve hızlı teslimat."],
+            ["📊", "Veri & Dönüşüm Odaklılık", "Sadece güzel görünen değil, gerçek müşteri ve gelir getiren sistemler."],
+            ["🤝", "7/24 Şeffaf İletişim", "Her aşamada canlı raporlama ve birebir uzman desteği."]
+          ],
+          flowPrompts: (n, c) => [
+            `1) HERO (16:9): Sleek modern executive creative studio office in ${c}, glass walls, warm architectural brass lighting, panoramic city view at dusk, ultra sharp editorial photography, 8k, no text`,
+            `2) GALERİ 1: Minimalist modern workspace desk with sleek laptop displaying clean dark UI analytics, warm desk lamp, luxury minimal aesthetic, 8k`,
+            `3) GALERİ 2: Creative strategy meeting room with architectural concrete and warm wood table, soft natural daylight, 8k`,
+            `4) GALERİ 3: Abstract luxury 3D dark glass and golden light wave background suitable for high-end tech brand, 8k`
+          ],
+          fallbackImgs: [
+            "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1400&q=80",
+            "https://images.unsplash.com/photo-1497215842964-222b430dc094?auto=format&fit=crop&w=900&q=80",
+            "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=900&q=80",
+            "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=900&q=80"
+          ]
+        }
+      };
+
+      function detectSectorKey(rawSector) {
+        const s = String(rawSector || "").toLowerCase();
+        if (SECTOR_PRESETS[s]) return s;
+        if (/cafe|rest|food|bak|kahve|yemek|pasta|lokanta/.test(s)) return "food";
+        if (/hair|beaut|kuafor|kuaför|berber|guzel|güzellik|cosmet/.test(s)) return "beauty";
+        if (/hotel|otel|bungalov|chalet|motel|guest|hostel|turizm/.test(s)) return "hotel";
+        if (/car|oto|auto|tyre|wash|galeri|servis/.test(s)) return "auto";
+        if (/clinic|dent|doctor|pharm|vet|saglik|sağlık|diş|eczane|diyet/.test(s)) return "health";
+        if (/shop|store|cloth|furn|butik|magaza|mağaza|market|mobilya/.test(s)) return "shop";
+        return "agency";
+      }
+
+      // Google Flow'dan yüklenen görselleri tarayıcıda sıkıştırıp tek-dosya HTML içine gömer
+      function readImagesAsDataUrls(fileList) {
+        const files = Array.from(fileList || []).slice(0, 4);
+        return Promise.all(
+          files.map(
+            (file) =>
+              new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                  const img = new Image();
+                  img.onload = () => {
+                    const maxW = 1280;
+                    const scale = Math.min(1, maxW / img.width);
+                    const c = document.createElement("canvas");
+                    c.width = Math.round(img.width * scale);
+                    c.height = Math.round(img.height * scale);
+                    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+                    resolve(c.toDataURL("image/jpeg", 0.84));
+                  };
+                  img.onerror = () => resolve(reader.result);
+                  img.src = reader.result;
+                };
+                reader.onerror = () => resolve("");
+                reader.readAsDataURL(file);
+              })
+          )
+        ).then((arr) => arr.filter(Boolean));
+      }
+
+      function openHtmlInNewTab(html) {
+        const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        window.open(url, "_blank");
+      }
+
+      function buildAgencyWebsiteHtml({ name, desc, city, address, phone, email, sectorKey, theme, ctaHref, customImages }) {
+        const preset = SECTOR_PRESETS[detectSectorKey(sectorKey)] || SECTOR_PRESETS.agency;
+        const palettes = {
+          darkGold: { bg: "#080c15", surface: "#111827", border: "rgba(255,255,255,0.1)", text: "#f8fafc", muted: "#94a3b8", accent: "#f59e0b", accent2: "#ea580c", ctaText: "#111827" },
+          techBlue: { bg: "#06101f", surface: "#0e1f3b", border: "rgba(148,163,184,0.18)", text: "#f0f9ff", muted: "#93c5fd", accent: "#38bdf8", accent2: "#2563eb", ctaText: "#082f49" },
+          emerald: { bg: "#041410", surface: "#0a241d", border: "rgba(110,231,183,0.16)", text: "#ecfdf5", muted: "#a7f3d0", accent: "#10b981", accent2: "#059669", ctaText: "#022c22" },
+          cleanLight: { bg: "#f8fafc", surface: "#ffffff", border: "rgba(15,23,42,0.1)", text: "#0f172a", muted: "#475569", accent: "#d97706", accent2: "#b45309", ctaText: "#ffffff" }
+        };
+        const p = palettes[theme] || palettes.darkGold;
+        const imgs = [0, 1, 2, 3].map((i) => (customImages && customImages[i]) || preset.fallbackImgs[i]);
+        const safeCity = city || "Sakarya";
+        const safeAddr = address || safeCity;
+        const safeDesc = desc || preset.tagline;
+        const waNum = cleanPhoneForWa(phone);
+        const finalCta = ctaHref || (waNum ? `https://wa.me/${waNum}` : email ? `mailto:${email}` : "#iletisim");
+        const mapLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name + " " + safeCity)}`;
+
+        return `<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>${name} — ${preset.label} | ${safeCity}</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:${p.bg};color:${p.text};line-height:1.65;overflow-x:hidden}
+    .nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:${theme === "cleanLight" ? "rgba(255,255,255,0.85)" : "rgba(8,12,21,0.78)"};border-bottom:1px solid ${p.border}}
+    .nav-in{max-width:1140px;margin:0 auto;padding:15px 22px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+    .logo{font-size:20px;font-weight:900;letter-spacing:-0.02em;display:flex;align-items:center;gap:8px;color:${p.text};text-decoration:none}
+    .logo-dot{width:10px;height:10px;border-radius:50%;background:${p.accent};box-shadow:0 0 12px ${p.accent}}
+    .nav-links{display:flex;gap:22px;align-items:center}
+    .nav-links a{color:${p.muted};text-decoration:none;font-weight:600;font-size:14px;transition:color .2s}
+    .nav-links a:hover{color:${p.accent}}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,${p.accent},${p.accent2});color:${p.ctaText};padding:13px 26px;border-radius:12px;font-weight:800;font-size:14.5px;text-decoration:none;box-shadow:0 10px 28px rgba(245,158,11,0.28);transition:transform .2s,filter .2s}
+    .btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+    .btn-outline{background:rgba(255,255,255,0.08);color:#fff;border:1px solid rgba(255,255,255,0.28);box-shadow:none;backdrop-filter:blur(8px)}
+    .hero{position:relative;min-height:82vh;display:flex;align-items:center;background:url('${imgs[0]}') center/cover no-repeat}
+    .hero::after{content:'';position:absolute;inset:0;background:linear-gradient(120deg,rgba(6,10,18,0.88) 0%,rgba(6,10,18,0.68) 55%,rgba(6,10,18,0.42) 100%)}
+    .hero-in{position:relative;z-index:2;max-width:1140px;margin:0 auto;padding:84px 22px;width:100%}
+    .pill{display:inline-flex;align-items:center;gap:6px;background:rgba(245,158,11,0.18);border:1px solid rgba(245,158,11,0.45);color:#fde68a;padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:700;margin-bottom:18px}
+    .hero h1{font-size:clamp(34px,5.2vw,60px);line-height:1.1;font-weight:900;color:#fff;max-width:760px;margin-bottom:18px;letter-spacing:-0.02em}
+    .hero p{font-size:clamp(16px,1.8vw,19px);color:#e2e8f0;max-width:620px;margin-bottom:30px}
+    .hero-btns{display:flex;gap:12px;flex-wrap:wrap}
+    .trust{max-width:1140px;margin:-44px auto 48px;padding:0 22px;position:relative;z-index:5}
+    .trust-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;background:${p.surface};border:1px solid ${p.border};border-radius:18px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,0.28)}
+    .trust-item{text-align:center}
+    .trust-item strong{display:block;font-size:24px;color:${p.accent};font-weight:900}
+    .trust-item span{font-size:12.5px;color:${p.muted}}
+    .sec{max-width:1140px;margin:0 auto;padding:56px 22px}
+    .sec-head{text-align:center;max-width:660px;margin:0 auto 38px}
+    .sec-head small{color:${p.accent};font-weight:800;text-transform:uppercase;letter-spacing:0.12em;font-size:12px}
+    .sec-head h2{font-size:clamp(26px,3.2vw,38px);margin:8px 0 10px;letter-spacing:-0.02em}
+    .sec-head p{color:${p.muted}}
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+    .card{background:${p.surface};border:1px solid ${p.border};border-radius:18px;padding:28px;transition:transform .2s,border-color .2s}
+    .card:hover{transform:translateY(-4px);border-color:${p.accent}}
+    .ico{width:50px;height:50px;border-radius:14px;background:rgba(245,158,11,0.14);display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:16px}
+    .card h3{font-size:18px;margin-bottom:8px}
+    .card p{color:${p.muted};font-size:14.5px}
+    .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    .gal-card{border-radius:18px;overflow:hidden;border:1px solid ${p.border};aspect-ratio:4/3;background:${p.surface}}
+    .gal-card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+    .gal-card:hover img{transform:scale(1.06)}
+    .stars{color:#fbbf24;font-size:15px;margin-bottom:10px}
+    .cta-panel{background:linear-gradient(135deg,${p.surface},${p.bg});border:1px solid ${p.border};border-radius:24px;padding:44px 28px;display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:center}
+    .info-line{display:flex;align-items:center;gap:10px;margin-bottom:12px;color:${p.muted};font-size:14.5px}
+    .wa-float{position:fixed;right:20px;bottom:20px;z-index:80;background:#22c55e;color:#fff;font-weight:800;padding:12px 18px;border-radius:999px;text-decoration:none;box-shadow:0 10px 28px rgba(34,197,94,0.42);display:flex;align-items:center;gap:8px;font-size:14px}
+    footer{border-top:1px solid ${p.border};text-align:center;padding:28px 20px;color:${p.muted};font-size:13px;margin-top:30px}
+    @media(max-width:820px){.nav-links{display:none}.trust-grid{grid-template-columns:repeat(2,1fr)}.grid-3,.gallery,.cta-panel{grid-template-columns:1fr}.hero{min-height:72vh}}
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="nav-in">
+      <a class="logo" href="#"><span class="logo-dot"></span>${name}</a>
+      <div class="nav-links">
+        <a href="#hizmetler">Hizmetler</a>
+        <a href="#galeri">Galeri</a>
+        <a href="#yorumlar">Yorumlar</a>
+        <a href="#iletisim">İletişim</a>
+      </div>
+      <a class="btn" style="padding:9px 18px;font-size:13px;" href="${finalCta}" target="_blank">Hemen İletişime Geç</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-in">
+      <span class="pill">📍 ${safeCity} • ${preset.label}</span>
+      <h1>${name} ile Farkı İlk Anda Hissedin</h1>
+      <p>${safeDesc}</p>
+      <div class="hero-btns">
+        <a class="btn" href="${finalCta}" target="_blank">🚀 Randevu / Teklif Al</a>
+        <a class="btn btn-outline" href="#hizmetler">Hizmetleri İncele ↓</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="trust">
+    <div class="trust-grid">
+      <div class="trust-item"><strong>4.9 ★</strong><span>Müşteri Memnuniyeti</span></div>
+      <div class="trust-item"><strong>%100</strong><span>Kalite &amp; Özen Garantisi</span></div>
+      <div class="trust-item"><strong>${safeCity}</strong><span>Bölgenin Güvenilen Adresi</span></div>
+      <div class="trust-item"><strong>Hızlı</strong><span>Aynı Gün Geri Dönüş</span></div>
+    </div>
+  </div>
+
+  <section class="sec" id="hizmetler">
+    <div class="sec-head">
+      <small>HİZMETLERİMİZ</small>
+      <h2>Neden ${name}?</h2>
+      <p>Her ayrıntıda yüksek kalite, modern yaklaşım ve güler yüzlü hizmet anlayışıyla yanınızdayız.</p>
+    </div>
+    <div class="grid-3">
+      ${preset.services.map(([ico, t, d]) => `<div class="card"><div class="ico">${ico}</div><h3>${t}</h3><p>${d}</p></div>`).join("")}
+    </div>
+  </section>
+
+  <section class="sec" id="galeri">
+    <div class="sec-head">
+      <small>ATMOSFER &amp; ÇALIŞMALAR</small>
+      <h2>Görsel Vitrinimiz</h2>
+      <p>${name} kalitesini ve modern dünyasını yakından keşfedin.</p>
+    </div>
+    <div class="gallery">
+      <div class="gal-card"><img src="${imgs[1]}" alt="${name} Galeri 1" /></div>
+      <div class="gal-card"><img src="${imgs[2]}" alt="${name} Galeri 2" /></div>
+      <div class="gal-card"><img src="${imgs[3]}" alt="${name} Galeri 3" /></div>
+    </div>
+  </section>
+
+  <section class="sec" id="yorumlar">
+    <div class="sec-head">
+      <small>MÜŞTERİ DENEYİMİ</small>
+      <h2>Bizi Tercih Edenler Ne Diyor?</h2>
+    </div>
+    <div class="grid-3">
+      <div class="card"><div class="stars">★★★★★</div><p>"${safeCity} içinde gerçekten işini bu kadar özenli yapan nadir yerlerden. İlgi ve kalite kusursuzdu."</p><div style="margin-top:12px;font-weight:700;font-size:13px;">— Ahmet K.</div></div>
+      <div class="card"><div class="stars">★★★★★</div><p>"İlk kez geldik ve çok memnun kaldık. İletişimleri çok hızlı, her detay düşünülmüş."</p><div style="margin-top:12px;font-weight:700;font-size:13px;">— Zeynep M.</div></div>
+      <div class="card"><div class="stars">★★★★★</div><p>"Güler yüz, temizlik ve kalite bir arada. Gönül rahatlığıyla herkese tavsiye ederim."</p><div style="margin-top:12px;font-weight:700;font-size:13px;">— Emre T.</div></div>
+    </div>
+  </section>
+
+  <section class="sec" id="iletisim">
+    <div class="cta-panel">
+      <div>
+        <small style="color:${p.accent};font-weight:800;letter-spacing:0.1em;">BİZE ULAŞIN</small>
+        <h2 style="font-size:32px;margin:8px 0 12px;">Hemen İletişime Geçin</h2>
+        <p style="color:${p.muted};margin-bottom:20px;">Sorularınız, randevu veya özel talepleriniz için tek tıkla bize ulaşabilirsiniz.</p>
+        <div class="hero-btns">
+          <a class="btn" href="${finalCta}" target="_blank">💬 Şimdi Mesaj Gönder</a>
+          <a class="btn btn-outline" style="color:${p.text};border-color:${p.border};" href="${mapLink}" target="_blank">📍 Haritada Yol Tarifi Al</a>
+        </div>
+      </div>
+      <div class="card" style="margin:0;">
+        <div class="info-line">📍 <strong>Adres:</strong> ${safeAddr}</div>
+        ${phone ? `<div class="info-line">📞 <strong>Telefon:</strong> ${phone}</div>` : ""}
+        ${email ? `<div class="info-line">📧 <strong>E-Posta:</strong> ${email}</div>` : ""}
+        <div class="info-line">🕒 <strong>Çalışma Saatleri:</strong> Haftanın 7 Günü • 09:00 - 21:00</div>
+      </div>
+    </div>
+  </section>
+
+  <a class="wa-float" href="${finalCta}" target="_blank">💬 Hızlı İletişim</a>
+
+  <footer>© ${new Date().getFullYear()} ${name} • ${safeCity} — Profesyonel Web Vitrini</footer>
+</body>
+</html>`;
+      }
+
       // --- 1.15 MÜŞTERİ & LEAD AVCISI (OPENSTREETMAP + LİSTE ANALİZ + DEMO SİTE + TEKLİF MAİLİ) ---
       let leadFilter = "nosite";
       let activeLeadDemo = null;
+      let activeLeadFlowImages = [];
 
       function cleanPhoneForWa(raw) {
         if (!raw) return "";
@@ -1747,13 +2155,19 @@
           .slice(0, 42) || "demo-site";
       }
 
-      function buildLeadDemoHtml(lead) {
-        const city = lead.city || "Sakarya";
-        const addr = lead.address || city;
-        const phone = lead.phone || "";
-        const wa = cleanPhoneForWa(phone);
-        const ctaHref = wa ? `https://wa.me/${wa}` : lead.email ? `mailto:${lead.email}` : "#iletisim";
-        return `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${lead.name} | ${city}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,-apple-system,sans-serif;background:#0b101b;color:#f8fafc;line-height:1.6}header{max-width:1020px;margin:0 auto;padding:20px 22px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.08)}header strong{font-size:20px;color:#f59e0b}.btn{display:inline-block;background:linear-gradient(135deg,#f59e0b,#d97706);color:#111827;padding:12px 24px;border-radius:10px;font-weight:800;text-decoration:none}.hero{max-width:820px;margin:0 auto;padding:64px 22px 44px;text-align:center}.badge{display:inline-block;background:rgba(245,158,11,.16);color:#fbbf24;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;margin-bottom:12px}.hero h1{font-size:40px;line-height:1.15;margin-bottom:14px}.hero p{color:#94a3b8;font-size:17px;margin-bottom:26px}.grid{max-width:1020px;margin:0 auto;padding:18px 22px 54px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.card{background:#131b2c;padding:24px;border-radius:14px;border:1px solid rgba(255,255,255,.1)}.card h3{color:#f59e0b;margin-bottom:8px}.card p{color:#94a3b8;font-size:14px}footer{text-align:center;padding:26px;color:#64748b;font-size:13px;border-top:1px solid rgba(255,255,255,.08)}</style></head><body><header><strong>${lead.name}</strong><a class="btn" href="${ctaHref}" target="_blank">İletişime Geç</a></header><section class="hero"><span class="badge">📍 ${city} • ${lead.sector || "Yerel İşletme"}</span><h1>${lead.name}</h1><p>${city} bölgesinde kaliteli hizmet, güler yüz ve modern deneyim. Müşterilerimizin bize Google ve mobilden saniyeler içinde ulaşması için tasarlanan yeni web vitrinimiz.</p><a class="btn" href="${ctaHref}" target="_blank">📞 Hemen Ulaşın / Randevu Alın</a></section><section class="grid"><div class="card"><h3>⭐ Güvenilir Hizmet</h3><p>${lead.name} olarak müşteri memnuniyetini her zaman ilk sırada tutuyoruz.</p></div><div class="card"><h3>📍 Kolay Konum</h3><p>Adres: ${addr}</p></div><div class="card"><h3>📱 Hızlı İletişim</h3><p>${phone ? "Telefon: " + phone : "Tek tıkla online iletişim ve hızlı geri dönüş."}</p></div></section><footer>© ${new Date().getFullYear()} ${lead.name} — Örnek Demo Tasarım</footer></body></html>`;
+      function buildLeadDemoHtml(lead, customImages = []) {
+        return buildAgencyWebsiteHtml({
+          name: lead.name,
+          desc: "",
+          city: lead.city || "Sakarya",
+          address: lead.address || lead.city || "Sakarya",
+          phone: lead.phone || "",
+          email: lead.email || "",
+          sectorKey: lead.sector || "agency",
+          theme: "darkGold",
+          ctaHref: "",
+          customImages
+        });
       }
 
       function buildLeadPitchEmail(lead, demoUrl = "") {
@@ -1768,18 +2182,41 @@
         };
       }
 
-      function openLeadDemoAndPitch(lead) {
-        const html = buildLeadDemoHtml(lead);
+      function openLeadDemoAndPitch(lead, customImages = activeLeadFlowImages) {
+        const html = buildLeadDemoHtml(lead, customImages);
         const pitch = buildLeadPitchEmail(lead, lead.demoUrl || "");
         activeLeadDemo = { lead, html, pitch };
 
+        const preset = SECTOR_PRESETS[detectSectorKey(lead.sector)];
+        const prompts = preset.flowPrompts(lead.name, lead.city || "Sakarya").join("\n\n");
+
         document.getElementById("leadPreviewCard").style.display = "block";
-        document.getElementById("leadPreviewTitle").textContent = `🌐 ${lead.name} — Örnek Demo Site & Teklif Maili`;
+        document.getElementById("leadPreviewTitle").textContent = `🌐 ${lead.name} — Profesyonel Demo Site & Teklif Maili`;
+        document.getElementById("leadFlowPromptBox").textContent = prompts;
         document.getElementById("leadPitchBox").textContent = `Konu: ${pitch.subject}\n\n${pitch.body}`;
         document.getElementById("leadDemoFrame").srcdoc = html;
         document.getElementById("leadPreviewCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
-        addLog(`🌐 "${lead.name}" için özel demo website + teklif maili hazırlandı!`, "evo");
+        addLog(`🌐 "${lead.name}" için ajans seviyesi demo website + Google Flow promptları hazırlandı!`, "evo");
       }
+
+      document.getElementById("btnOpenLeadDemoTab").addEventListener("click", () => {
+        if (activeLeadDemo) openHtmlInNewTab(activeLeadDemo.html);
+      });
+
+      document.getElementById("btnCopyLeadFlowPrompts").addEventListener("click", () => {
+        const txt = document.getElementById("leadFlowPromptBox").textContent;
+        navigator.clipboard?.writeText(txt);
+        document.getElementById("btnCopyLeadFlowPrompts").textContent = "✅ Kopyalandı!";
+        setTimeout(() => (document.getElementById("btnCopyLeadFlowPrompts").textContent = "📋 Promptları Kopyala"), 2000);
+      });
+
+      document.getElementById("leadFlowImages").addEventListener("change", async (e) => {
+        activeLeadFlowImages = await readImagesAsDataUrls(e.target.files);
+        if (activeLeadDemo && activeLeadFlowImages.length > 0) {
+          openLeadDemoAndPitch(activeLeadDemo.lead, activeLeadFlowImages);
+          addLog(`🎨 ${activeLeadFlowImages.length} adet Google Flow görseli "${activeLeadDemo.lead.name}" demo sitesine yerleştirildi!`, "evo");
+        }
+      });
 
       function getFilteredLeads() {
         const all = state.leads || [];
@@ -2067,21 +2504,42 @@
       let lastBuiltLogoSvg = "";
       let lastUniversalMd = "";
 
+      document.getElementById("btnGenWbFlowPrompts").addEventListener("click", () => {
+        const name = document.getElementById("wbName").value.trim() || "MedyaKöy Stüdyo";
+        const sec = document.getElementById("wbSector").value;
+        const preset = SECTOR_PRESETS[detectSectorKey(sec)];
+        const box = document.getElementById("wbFlowPromptBox");
+        box.style.display = "block";
+        box.textContent = preset.flowPrompts(name, "Sakarya").join("\n\n");
+        navigator.clipboard?.writeText(box.textContent);
+        addLog(`🎨 "${name}" için 4 adet Google Flow görsel promptu üretildi ve panoya kopyalandı!`, "evo");
+      });
+
+      document.getElementById("btnOpenWbTab").addEventListener("click", () => {
+        if (lastBuiltWebsiteHtml) openHtmlInNewTab(lastBuiltWebsiteHtml);
+      });
+
       document.getElementById("btnBuildWebsite").addEventListener("click", async () => {
         const name = document.getElementById("wbName").value.trim() || "MedyaKöy Stüdyo";
-        const desc = document.getElementById("wbDesc").value.trim() || "İşletmenizi büyüten modern tasarım, yapay zeka otomasyonu ve dijital büyüme çözümleri.";
+        const desc = document.getElementById("wbDesc").value.trim();
         const theme = document.getElementById("wbTheme").value;
-        const cta = document.getElementById("wbCta").value.trim() || "#iletisim";
+        const sec = document.getElementById("wbSector").value;
+        const cta = document.getElementById("wbCta").value.trim();
+        const flowFiles = document.getElementById("wbFlowImages").files;
+        const customImages = await readImagesAsDataUrls(flowFiles);
 
-        const palettes = {
-          darkGold: { bg: "#090d16", card: "#131b2c", text: "#f8fafc", muted: "#94a3b8", accent: "#f59e0b", ctaText: "#111827" },
-          techBlue: { bg: "#06101f", card: "#0f213d", text: "#f0f9ff", muted: "#93c5fd", accent: "#38bdf8", ctaText: "#082f49" },
-          emerald: { bg: "#041712", card: "#0b2b22", text: "#ecfdf5", muted: "#6ee7b7", accent: "#10b981", ctaText: "#052e16" },
-          cleanLight: { bg: "#f8fafc", card: "#ffffff", text: "#0f172a", muted: "#475569", accent: "#2563eb", ctaText: "#ffffff" }
-        };
-        const p = palettes[theme] || palettes.darkGold;
-
-        const html = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${name}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,-apple-system,sans-serif;background:${p.bg};color:${p.text};line-height:1.6}header{max-width:1080px;margin:0 auto;padding:22px 24px;display:flex;justify-content:space-between;align-items:center}header strong{font-size:20px;color:${p.accent}}.btn{display:inline-block;background:${p.accent};color:${p.ctaText};padding:12px 24px;border-radius:10px;font-weight:800;text-decoration:none}.hero{max-width:860px;margin:0 auto;padding:64px 24px 48px;text-align:center}.hero h1{font-size:44px;line-height:1.15;margin-bottom:16px}.hero p{font-size:18px;color:${p.muted};margin-bottom:28px}.grid{max-width:1080px;margin:0 auto;padding:20px 24px 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}.card{background:${p.card};padding:26px;border-radius:16px;border:1px solid rgba(148,163,184,0.2)}.card h3{margin-bottom:8px;color:${p.accent}}.card p{color:${p.muted};font-size:14.5px}.cta-box{max-width:960px;margin:0 auto 60px;padding:40px 24px;background:${p.card};border-radius:20px;text-align:center;border:1px solid rgba(148,163,184,0.25)}footer{text-align:center;padding:24px;color:${p.muted};font-size:13px;border-top:1px solid rgba(148,163,184,0.15)}</style></head><body><header><strong>${name}</strong><a class="btn" href="${cta}" target="_blank">Hemen İletişime Geç</a></header><section class="hero"><h1>${name} ile Fark Yaratın</h1><p>${desc}</p><a class="btn" href="${cta}" target="_blank">🚀 Ücretsiz Teklif / Bilgi Al</a></section><section class="grid"><div class="card"><h3>⚡ Hızlı &amp; Sonuç Odaklı</h3><p>Süreçlerinizi hızlandıran, ölçülebilir sonuç üreten modern yaklaşım.</p></div><div class="card"><h3>🎯 Size Özel Çözüm</h3><p>Her marka ve hedef için sıfırdan tasarlanan özgün strateji ve uygulama.</p></div><div class="card"><h3>🛡️ 7/24 Güven &amp; Destek</h3><p>Şeffaf iletişim, kesintisiz performans ve sürdürülebilir büyüme desteği.</p></div></section><section class="cta-box" id="iletisim"><h2 style="margin-bottom:10px;">Projenizi Bugün Başlatalım</h2><p style="color:${p.muted};margin-bottom:20px;">${name} ekibiyle hemen bağlantı kurun, size özel yol haritanızı çıkaralım.</p><a class="btn" href="${cta}" target="_blank">💬 Şimdi Mesaj Gönder</a></section><footer>© ${new Date().getFullYear()} ${name} — MedyaKöy 12 Ajan Ekibi Tarafından Üretildi</footer></body></html>`;
+        const html = buildAgencyWebsiteHtml({
+          name,
+          desc,
+          city: "Sakarya",
+          address: "Sakarya",
+          phone: "",
+          email: "",
+          sectorKey: sec,
+          theme,
+          ctaHref: cta,
+          customImages
+        });
 
         lastBuiltWebsiteHtml = html;
         const card = document.getElementById("wbPreviewCard");
@@ -2092,8 +2550,8 @@
         document.getElementById("btnPublishBuiltSiteGh").disabled = false;
 
         await saveToDisk("urunler", `website-${name}.html`, html);
-        addLog(`🌐 Tam Website üretildi ve önizlemeye alındı: "${name}"`, "evo");
-        evolve(["zeynep", "oguz", "arda"], `"${name}" için tam responsive website şablonu üretildi.`);
+        addLog(`🌐 Profesyonel Website üretildi${customImages.length ? ` (${customImages.length} Google Flow görseli gömüldü)` : ""}: "${name}"`, "evo");
+        evolve(["zeynep", "oguz", "arda"], `"${name}" için ajans seviyesi profesyonel website ve Google Flow görsel paketi üretildi.`);
       });
 
       document.getElementById("btnDownloadWebsite").addEventListener("click", () => {
