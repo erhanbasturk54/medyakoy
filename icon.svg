@@ -1,19 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#1e293b"/>
-      <stop offset="100%" stop-color="#0f172a"/>
-    </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#fbbf24"/>
-      <stop offset="100%" stop-color="#d97706"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="110" fill="url(#bg)"/>
-  <circle cx="256" cy="268" r="165" fill="#d6be8c" stroke="#8d7c63" stroke-width="22"/>
-  <polygon points="150,260 256,155 362,260" fill="#b91c1c" stroke="#451a03" stroke-width="10"/>
-  <rect x="176" y="255" width="160" height="105" rx="10" fill="#fef3c7" stroke="#5c3d22" stroke-width="10"/>
-  <rect x="234" y="292" width="44" height="68" rx="12" fill="#5c3417"/>
-  <circle cx="348" cy="172" r="38" fill="url(#gold)" stroke="#451a03" stroke-width="8"/>
-  <text x="348" y="185" text-anchor="middle" font-family="sans-serif" font-size="38" font-weight="900" fill="#1c1917">12</text>
+  <rect width="512" height="512" rx="112" fill="#0b0f17"/>
+  <rect x="64" y="64" width="384" height="384" rx="76" fill="#131926" stroke="#f59e0b" stroke-width="18"/>
+  <text x="256" y="300" text-anchor="middle" font-family="system-ui,sans-serif" font-size="185" font-weight="900" fill="#f59e0b">10</text>
 </svg>
