@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f59e0b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <title>AjanEkibi — Basit CEO Paneli</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131926;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --green: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      padding: 16px 14px 48px;
+    }
+    .wrap { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 19px; font-weight: 800; }
+    header small { color: var(--muted); display: block; font-size: 12px; }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 15px;
+    }
+    .card h2 { font-size: 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    select, input {
+      background: var(--bg); color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px; padding: 10px 12px;
+      font-family: inherit; font-size: 16px; outline: none;
+    }
+    select:focus, input:focus { border-color: var(--accent); }
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 15px;
+      font-weight: 700; font-size: 13px; cursor: pointer;
+      background: var(--accent); color: #111827;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      text-decoration: none;
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06); color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-sm { padding: 7px 11px; font-size: 12px; }
+    .grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+    }
+    .dept {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+      display: flex; flex-direction: column; gap: 7px;
+      min-width: 0;
+    }
+    .dept-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .dept-note { font-size: 12px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+    pre {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; font-size: 12px;
+      white-space: pre-wrap; overflow-wrap: anywhere;
+      max-height: 240px; overflow-y: auto; color: #cbd5e1;
+      font-family: 'Cascadia Code', Consolas, monospace;
+    }
+    details summary { cursor: pointer; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #10b981; color: #052e16; font-weight: 800;
+      padding: 10px 18px; border-radius: 999px; display: none;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); z-index: 99;
+      max-width: 92vw; text-align: center;
+    }
+    @media (max-width: 680px) {
+      .grid { grid-template-columns: 1fr; }
+      .row > * { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>🏢 AjanEkibi — CEO Paneli</h1>
+        <small>Antigravity 10 Departman • Telefondan &amp; Bilgisayardan Tek Ekran</small>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span class="pill" id="modePill">Yükleniyor...</span>
+        <button class="btn btn-ghost btn-sm" id="btnRefresh">🔄 Yenile</button>
+        <button class="btn btn-ghost btn-sm" id="btnDayEnd">📊 Gün Sonu</button>
+      </div>
+    </header>
+
+    <!-- 1. TEK SATIR GÖREV VER -->
+    <section class="card">
+      <h2>⚡ 1. Ajanlara İş Ver</h2>
+      <div class="row" style="margin-bottom:8px;">
+        <select id="selDept" style="min-width:210px;">
+          <option value="Sakarya">🔍 Araştırma &amp; Lead (Kaan)</option>
+          <option value="Tasarım">🎨 Tasarım &amp; Görsel (Zeynep)</option>
+          <option value="Web">💻 Teknoloji &amp; Web (Oğuz)</option>
+          <option value="Film">🎬 Film &amp; Video (Mert &amp; Selin)</option>
+          <option value="Pazarlama">📱 Pazarlama &amp; Sosyal (Elif &amp; Arda)</option>
+          <option value="Finans">💰 Finans &amp; Gelir (Burak)</option>
+          <option value="Müşteri">📧 Müşteri &amp; E-Posta (Ceren)</option>
+          <option value="QA">🛡️ Hukuk &amp; QA Denetim (Nehir)</option>
+          <option value="Proje">📋 Proje &amp; B2B (Defne &amp; Burak)</option>
+          <option value="Yönetim">👑 Yönetim (Defne)</option>
+        </select>
+        <input id="txtTask" type="text" placeholder="Ne yapılsın? (boş bırakırsan departman kaldığı yerden devam eder)" style="flex:1;min-width:210px;" />
+      </div>
+      <div class="row">
+        <button class="btn" id="btnSendOrder">🚀 İş Emrini Gönder &amp; Kopyala</button>
+      </div>
+      <details style="margin-top:10px;">
+        <summary>🔑 Telefondan Direkt Dosyaya Yaz (Opsiyonel GitHub Bağlantısı)</summary>
+        <div class="row" style="margin-top:8px;">
+          <input id="ghToken" type="password" placeholder="GitHub Token (sadece bu telefonda saklanır)" style="flex:1;min-width:200px;" />
+          <button class="btn btn-green btn-sm" id="btnSaveToken">💾 Kaydet</button>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Token Al</a>
+        </div>
+      </details>
+    </section>
+
+    <!-- 2. 10 DEPARTMAN MASASI -->
+    <section class="card">
+      <h2>🗂️ 2. 10 Departman Masası</h2>
+      <div class="grid" id="deptGrid"></div>
+    </section>
+
+    <!-- 3. ORTAK MASA & KARAR MASASI -->
+    <section class="card">
+      <h2>🤝 3. Ortak Masa &amp; ✅ Karar Masası</h2>
+      <pre id="sharedBox">Canlı şirket dosyaları yükleniyor...</pre>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const GH_REPO = "erhanbasturk54/medyakoy";
+    const TOKEN_KEY = "ajanekibi_gh_token_v1";
+
+    const DEPTS = [
+      { id: "01-yonetim", cmd: "Yönetim", name: "👑 Yönetim", lead: "Defne", summary: "Öncelikler, koordinasyon ve gün sonu raporu." },
+      { id: "02-arastirma-lead", cmd: "Sakarya", name: "🔍 Araştırma & Lead", lead: "Kaan", summary: "Sakarya websitesiz gerçek firmalar & pazar araştırması." },
+      { id: "03-tasarim-gorsel", cmd: "Tasarım", name: "🎨 Tasarım & Görsel", lead: "Zeynep", summary: "Gerçek AI görseller, SVG logo & Google Flow promptları." },
+      { id: "04-teknoloji-web", cmd: "Web", name: "💻 Teknoloji & Web", lead: "Oğuz", summary: "Ajans kalitesi profesyonel web sitesi, demo & GitHub Pages." },
+      { id: "05-film-video", cmd: "Film", name: "🎬 Film & Video", lead: "Mert & Selin", summary: "Özgün video senaryo, sahne planı ve FFmpeg MP4 üretimi." },
+      { id: "06-pazarlama-sosyal", cmd: "Pazarlama", name: "📱 Pazarlama & Sosyal", lead: "Elif & Arda", summary: "SEO, viral Shorts/Reels kancaları & 7 günlük kampanya." },
+      { id: "07-finans-gelir", cmd: "Finans", name: "💰 Finans & Gelir", lead: "Burak", summary: "3 kademeli fiyat paketleri, teklifler & gelir takibi." },
+      { id: "08-musteri-eposta", cmd: "Müşteri", name: "📧 Müşteri & E-Posta", lead: "Ceren", summary: "Demo linkli teklif mailleri & WhatsApp mesajları." },
+      { id: "09-hukuk-qa", cmd: "QA", name: "🛡️ Hukuk & QA", lead: "Nehir", summary: "Çift kontrol: tutarlılık, kaynaksız rakam yasağı & kalite." },
+      { id: "10-proje-b2b", cmd: "Proje", name: "📋 Proje & B2B", lead: "Defne & Burak", summary: "Hibe/proje yazımı & kurumlara ajan kurulum paketi." }
+    ];
+
+    let mode = "offline"; // 'local' | 'github' | 'offline'
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => (t.style.display = "none"), 2800);
+    }
+
+    function utf8ToB64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach((b) => (bin += String.fromCharCode(b)));
+      return btoa(bin);
+    }
+
+    function b64ToUtf8(b64) {
+      const bin = atob(b64.replace(/\s/g, ""));
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
+
+    function extractNextStep(md) {
+      const idx = md.indexOf("## Sıradaki");
+      const chunk = idx >= 0 ? md.slice(idx).replace(/^##.*\n/, "") : md;
+      return chunk.trim().slice(0, 210);
+    }
+
+    async function writeOrderToGitHub(deptId, fullCmd) {
+      const token = (localStorage.getItem(TOKEN_KEY) || "").trim();
+      if (!token) return false;
+      const headers = {
+        Authorization: "Bearer " + token,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json"
+      };
+      const res = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/ORTAK_MASA.md?ref=main`, { headers });
+      if (!res.ok) return false;
+      const file = await res.json();
+      let md = b64ToUtf8(file.content);
+      const today = new Date().toISOString().slice(0, 10);
+      const row = `| ${today} | \`Telefon CEO\` | \`${deptId}\` | 🔴 Yüksek | ${fullCmd} |\n`;
+      const marker = "## ✅ Tamamlanan Paslar";
+      md = md.includes(marker) ? md.replace(marker, row + "\n" + marker) : md + "\n" + row;
+
+      const put = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/ORTAK_MASA.md`, {
+        method: "PUT",
+        headers,
+        body: JSON.stringify({ message: `CEO Telefon Emri: ${fullCmd}`, content: utf8ToB64(md), sha: file.sha, branch: "main" })
+      });
+      return put.ok;
+    }
+
+    async function dispatchCommand(cmd, task) {
+      const fullCmd = task ? `${cmd}, devam: ${task}` : `${cmd}, devam`;
+      try { await navigator.clipboard.writeText(fullCmd); } catch {}
+      const deptObj = DEPTS.find((d) => d.cmd === cmd);
+      const deptId = deptObj ? deptObj.id : "01-yonetim";
+
+      if (mode === "local") {
+        await fetch("/api/order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dept: deptId, command: fullCmd })
+        }).catch(() => {});
+        await syncAll();
+        showToast(`✅ Ortak Masa'ya yazıldı & kopyalandı: "${fullCmd}"`);
+        return;
+      }
+
+      if (localStorage.getItem(TOKEN_KEY)) {
+        const ok = await writeOrderToGitHub(deptId, fullCmd);
+        if (ok) {
+          await syncAll();
+          showToast(`✅ Telefondan GitHub Ortak Masa'ya işlendi: "${fullCmd}"`);
+          return;
+        }
+      }
+      showToast(`📋 Komut kopyalandı: "${fullCmd}" — Antigravity sohbetine yapıştır!`);
+    }
+
+    function renderDepts(liveNotes = {}) {
+      const grid = document.getElementById("deptGrid");
+      grid.innerHTML = "";
+      DEPTS.forEach((d) => {
+        const div = document.createElement("div");
+        div.className = "dept";
+        div.innerHTML = `
+          <div class="dept-top">
+            <strong>${d.name}</strong>
+            <button class="btn btn-sm">▶️ ${d.cmd}, devam</button>
+          </div>
+          <div style="font-size:11.5px;color:var(--accent);">Koordinatör: ${d.lead}</div>
+          <div class="dept-note">${liveNotes[d.id] || d.summary}</div>
+        `;
+        div.querySelector("button").addEventListener("click", () => dispatchCommand(d.cmd, ""));
+        grid.appendChild(div);
+      });
+    }
+
+    async function syncAll() {
+      const pill = document.getElementById("modePill");
+      // 1. Önce yerel panel-sunucu.js dene
+      if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+        try {
+          const res = await fetch("/api/state", { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            mode = "local";
+            pill.textContent = "🟢 Yerel Klasör Canlı";
+            renderDepts(data.deptNotes || {});
+            document.getElementById("sharedBox").textContent =
+              (data.ortakMasa || "").trim() + "\n\n---\n\n" + (data.kararMasasi || "").trim();
+            return;
+          }
+        } catch {}
+      }
+
+      // 2. Telefondan / GitHub Pages üzerinden canlı oku
+      try {
+        const rawBase = `https://raw.githubusercontent.com/${GH_REPO}/main`;
+        const ts = "?t=" + Date.now();
+        const [omRes, kmRes] = await Promise.all([
+          fetch(`${rawBase}/ORTAK_MASA.md${ts}`),
+          fetch(`${rawBase}/KARAR_MASASI.md${ts}`)
+        ]);
+        if (omRes.ok) {
+          mode = "github";
+          const hasTok = Boolean(localStorage.getItem(TOKEN_KEY));
+          pill.textContent = hasTok ? "🟢 Telefon Canlı (Yazma Açık)" : "🟢 Telefon Canlı (Okuma)";
+          const ortakMasa = await omRes.text();
+          const kararMasasi = kmRes.ok ? await kmRes.text() : "";
+          document.getElementById("sharedBox").textContent = ortakMasa.trim() + "\n\n---\n\n" + kararMasasi.trim();
+
+          const notes = {};
+          await Promise.all(
+            DEPTS.map(async (d) => {
+              try {
+                const r = await fetch(`${rawBase}/departmanlar/${d.id}/DURUM.md${ts}`);
+                if (r.ok) notes[d.id] = extractNextStep(await r.text());
+              } catch {}
+            })
+          );
+          renderDepts(notes);
+          return;
+        }
+      } catch {}
+
+      mode = "offline";
+      pill.textContent = "📋 Komut Modu";
+      renderDepts();
+    }
+
+    document.getElementById("ghToken").value = localStorage.getItem(TOKEN_KEY) || "";
+    document.getElementById("btnSaveToken").addEventListener("click", () => {
+      localStorage.setItem(TOKEN_KEY, document.getElementById("ghToken").value.trim());
+      syncAll();
+      showToast("✅ GitHub yazma anahtarı bu cihaza kaydedildi!");
+    });
+    document.getElementById("btnSendOrder").addEventListener("click", () => {
+      const cmd = document.getElementById("selDept").value;
+      const task = document.getElementById("txtTask").value.trim();
+      document.getElementById("txtTask").value = "";
+      dispatchCommand(cmd, task);
+    });
+    document.getElementById("btnDayEnd").addEventListener("click", () => dispatchCommand("Gün sonu", ""));
+    document.getElementById("btnRefresh").addEventListener("click", syncAll);
+
+    syncAll();
+  </script>
+</body>
+</html>
