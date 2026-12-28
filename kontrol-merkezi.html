@@ -454,6 +454,7 @@
       <div class="nav-label">Görev Modülleri</div>
       <button class="nav-btn active" data-view="dashboard">📊 Genel Bakış &amp; Hızlı Emir</button>
       <button class="nav-btn" data-view="company">🏢 Şirket &amp; 10 Departman <span class="nav-count" id="cntDecisions">0</span></button>
+      <button class="nav-btn" data-view="leads">🎯 Müşteri Avcısı (Analiz) <span class="nav-count" id="cntLeads">0</span></button>
       <button class="nav-btn" data-view="universal">🚀 Her Şeyi Yaptır <span class="nav-count" id="cntUni">∞</span></button>
       <button class="nav-btn" data-view="revenue">💰 Gelir Makinesi <span class="nav-count" id="cntRevenue">0 TL</span></button>
       <button class="nav-btn" data-view="video">🎬 Video Tara &amp; Özgünleştir <span class="nav-count" id="cntVideo">0</span></button>
@@ -564,6 +565,115 @@
         <div class="card">
           <h3>🤝 Ortak Masa (Departmanlar Arası Şirket İçi Paslaşma)</h3>
           <div class="output-box" id="sharedDeskBox" style="max-height:220px;">Henüz paslaşma yok. Herhangi bir departmanda "▶️ Devam" dediğinde iş bitince otomatik sıradaki departmana paslanır.</div>
+        </div>
+      </section>
+
+      <!-- 1.15 MÜŞTERİ & LEAD AVCISI (ŞEHİR ANALİZİ → DEMO SİTE → TEKLİF MAİLİ) -->
+      <section class="view" id="view-leads">
+        <div class="view-header">
+          <div>
+            <h2>🎯 Müşteri &amp; Lead Avcısı (Şehir Bazlı Gerçek Firma Analizi)</h2>
+            <p>Örn. Sakarya'daki gerçek işletmeleri %100 ücretsiz OpenStreetMap verisinden tarar; <strong>websitesi olmayanları</strong> ve <strong>maili/telefonu olanları</strong> ayırır, her biri için özel örnek website + fiyat teklif maili hazırlar.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-secondary" id="btnExportLeadsCsv">⬇️ Filtreli Listeyi (.csv) İndir</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Canlı Şehir Taraması -->
+          <div class="card">
+            <h3>🔍 1. Şehir &amp; Sektör Canlı Taraması (%100 Ücretsiz)</h3>
+            <div class="grid-2">
+              <label class="field">
+                Şehir / İlçe
+                <input type="text" id="leadCity" value="Sakarya" placeholder="Örn: Sakarya, Serdivan, Bursa, İzmit..." />
+              </label>
+              <label class="field">
+                Sektör
+                <select id="leadSector">
+                  <option value="all">Tüm İşletmeler (Kafe, Restoran, Kuaför, Mağaza, Otel...)</option>
+                  <option value="food">Kafe, Restoran &amp; Pastane</option>
+                  <option value="beauty">Kuaför, Berber &amp; Güzellik Salonu</option>
+                  <option value="hotel">Otel, Bungalov &amp; Konaklama</option>
+                  <option value="auto">Oto Servis, Yıkama &amp; Galeri</option>
+                  <option value="health">Klinik, Diş, Eczane &amp; Diyetisyen</option>
+                  <option value="shop">Butik, Mobilya &amp; Perakende Mağaza</option>
+                </select>
+              </label>
+            </div>
+            <div class="grid-2">
+              <label class="field">
+                Teklif Fiyatın (TL)
+                <input type="number" id="leadOfferPrice" value="5500" />
+              </label>
+              <label class="field">
+                Senin Adın / Ajans Adın
+                <input type="text" id="leadSenderName" value="Erhan — MedyaKöy Dijital" />
+              </label>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button class="btn btn-primary" id="btnScanLeads">🔎 Gerçek İşletmeleri Tara &amp; Analiz Et</button>
+            </div>
+            <div id="leadScanStatus" style="font-size:12px;color:var(--muted);margin-top:8px;">Hazır — Şehir ve sektör seçip taramayı başlat.</div>
+          </div>
+
+          <!-- Manuel / CSV Liste Analizi -->
+          <div class="card">
+            <h3>📥 2. Kendi Listeni Yapıştır &amp; Ayıkla (Opsiyonel)</h3>
+            <p style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">
+              Elindeki herhangi bir firma listesini (her satır: <code>Firma Adı ; Website ; Mail ; Telefon</code>) yapıştır; sistem websitesi olmayan ve maili olanları otomatik ayırsın.
+            </p>
+            <textarea id="leadPasteInput" rows="4" placeholder="Serdivan Kahve Evi ;  ; info@serdivankahve.com ; 05321112233&#10;Adapazarı Oto Bakım ; https://ornek.com ; bilgi@oto.com ; 05334445566&#10;Sapanca Göl Bungalov ;  ; rezervasyon@golbungalov.com ; 05447778899"></textarea>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              <button class="btn btn-secondary" id="btnParseLeads">⚡ Listeyi Analiz Et &amp; Tabloya Ekle</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Özet Kartları + Filtreler -->
+        <div class="grid-4">
+          <div class="stat-card"><div class="val" id="ldTotal">0</div><div class="lbl">Taranan Toplam Firma</div></div>
+          <div class="stat-card"><div class="val" id="ldNoSite" style="color:#fbbf24;">0</div><div class="lbl">Websitesi Olmayan (Hedef)</div></div>
+          <div class="stat-card"><div class="val" id="ldHasMail" style="color:#34d399;">0</div><div class="lbl">Maili Olan (Teklife Hazır)</div></div>
+          <div class="stat-card"><div class="val" id="ldHasPhone" style="color:#38bdf8;">0</div><div class="lbl">Telefonu / WhatsApp Olan</div></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h3 style="margin:0;">📋 Analiz Edilen İşletmeler &amp; Tek Tık Demo + Teklif</h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" data-lfilter="nosite">❌ Sadece Websitesi Olmayanlar</button>
+              <button class="btn btn-green btn-sm" data-lfilter="nosite_mail">📧 Site Yok + Maili Var</button>
+              <button class="btn btn-secondary btn-sm" data-lfilter="nosite_phone">💬 Site Yok + Telefonu Var</button>
+              <button class="btn btn-ghost btn-sm" data-lfilter="all">Tümü</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>İşletme &amp; Konum</th>
+                  <th>Website</th>
+                  <th>E-Posta / Telefon</th>
+                  <th>Tek Tık Aksiyon (Demo Site + Teklif)</th>
+                </tr>
+              </thead>
+              <tbody id="leadsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" id="leadPreviewCard" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <h3 style="margin:0;" id="leadPreviewTitle">🌐 Hazırlanan Örnek Demo Site &amp; Teklif Maili</h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-green btn-sm" id="btnDownloadLeadDemo">⬇️ Demo (.html) İndir</button>
+              <button class="btn btn-primary btn-sm" id="btnPublishLeadDemoGh">🐙 Canlı GitHub Demo Linki Oluştur</button>
+            </div>
+          </div>
+          <div class="output-box" id="leadPitchBox" style="margin-bottom:10px;max-height:170px;"></div>
+          <iframe id="leadDemoFrame" style="width:100%;height:340px;border:1px solid var(--border-strong);border-radius:10px;background:#fff;"></iframe>
         </div>
       </section>
 
@@ -1160,6 +1270,7 @@
           makerChecker: { label: "Çift Kontrol (Üretici → Nehir QA)", on: true }
         },
         decisions: [],
+        leads: [],
         autoEvolve: true,
         evoCycles: 0,
         villageIQ: 100,
@@ -1594,6 +1705,260 @@
         const saved = await saveToDisk("raporlar", `gun-kapanis-raporu-${Date.now()}.md`, report);
         if (!saved) downloadText(`medyakoy-gun-kapanis-${Date.now()}.md`, report, "text/markdown");
         addLog("📊 Gün Sonu Kapanış Raporu (.md) oluşturuldu ve kaydedildi!", "evo");
+      });
+
+      // --- 1.15 MÜŞTERİ & LEAD AVCISI (OPENSTREETMAP + LİSTE ANALİZ + DEMO SİTE + TEKLİF MAİLİ) ---
+      let leadFilter = "nosite";
+      let activeLeadDemo = null;
+
+      function cleanPhoneForWa(raw) {
+        if (!raw) return "";
+        let digits = String(raw).replace(/\D/g, "");
+        if (digits.startsWith("0")) digits = "90" + digits.slice(1);
+        else if (digits.length === 10 && digits.startsWith("5")) digits = "90" + digits;
+        return digits.length >= 11 ? digits : "";
+      }
+
+      function slugify(str) {
+        return String(str || "isletme")
+          .toLowerCase()
+          .replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s")
+          .replace(/ı/g, "i").replace(/ö/g, "o").replace(/ç/g, "c")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 42) || "demo-site";
+      }
+
+      function buildLeadDemoHtml(lead) {
+        const city = lead.city || "Sakarya";
+        const addr = lead.address || city;
+        const phone = lead.phone || "";
+        const wa = cleanPhoneForWa(phone);
+        const ctaHref = wa ? `https://wa.me/${wa}` : lead.email ? `mailto:${lead.email}` : "#iletisim";
+        return `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${lead.name} | ${city}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,-apple-system,sans-serif;background:#0b101b;color:#f8fafc;line-height:1.6}header{max-width:1020px;margin:0 auto;padding:20px 22px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.08)}header strong{font-size:20px;color:#f59e0b}.btn{display:inline-block;background:linear-gradient(135deg,#f59e0b,#d97706);color:#111827;padding:12px 24px;border-radius:10px;font-weight:800;text-decoration:none}.hero{max-width:820px;margin:0 auto;padding:64px 22px 44px;text-align:center}.badge{display:inline-block;background:rgba(245,158,11,.16);color:#fbbf24;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;margin-bottom:12px}.hero h1{font-size:40px;line-height:1.15;margin-bottom:14px}.hero p{color:#94a3b8;font-size:17px;margin-bottom:26px}.grid{max-width:1020px;margin:0 auto;padding:18px 22px 54px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.card{background:#131b2c;padding:24px;border-radius:14px;border:1px solid rgba(255,255,255,.1)}.card h3{color:#f59e0b;margin-bottom:8px}.card p{color:#94a3b8;font-size:14px}footer{text-align:center;padding:26px;color:#64748b;font-size:13px;border-top:1px solid rgba(255,255,255,.08)}</style></head><body><header><strong>${lead.name}</strong><a class="btn" href="${ctaHref}" target="_blank">İletişime Geç</a></header><section class="hero"><span class="badge">📍 ${city} • ${lead.sector || "Yerel İşletme"}</span><h1>${lead.name}</h1><p>${city} bölgesinde kaliteli hizmet, güler yüz ve modern deneyim. Müşterilerimizin bize Google ve mobilden saniyeler içinde ulaşması için tasarlanan yeni web vitrinimiz.</p><a class="btn" href="${ctaHref}" target="_blank">📞 Hemen Ulaşın / Randevu Alın</a></section><section class="grid"><div class="card"><h3>⭐ Güvenilir Hizmet</h3><p>${lead.name} olarak müşteri memnuniyetini her zaman ilk sırada tutuyoruz.</p></div><div class="card"><h3>📍 Kolay Konum</h3><p>Adres: ${addr}</p></div><div class="card"><h3>📱 Hızlı İletişim</h3><p>${phone ? "Telefon: " + phone : "Tek tıkla online iletişim ve hızlı geri dönüş."}</p></div></section><footer>© ${new Date().getFullYear()} ${lead.name} — Örnek Demo Tasarım</footer></body></html>`;
+      }
+
+      function buildLeadPitchEmail(lead, demoUrl = "") {
+        const price = Number(document.getElementById("leadOfferPrice")?.value) || 5500;
+        const sender = (document.getElementById("leadSenderName")?.value || "MedyaKöy Dijital").trim();
+        const demoLine = demoUrl
+          ? `\n👉 Sizin için hazırladığımız canlı örnek site demosu: ${demoUrl}\n`
+          : `\n👉 İşletmenize özel hazırladığımız modern örnek web sitesi tasarımını ekte/bir sonraki adımda paylaşabiliriz.\n`;
+        return {
+          subject: `${lead.name} için Ücretsiz Örnek Web Sitesi Hazırladık`,
+          body: `Merhaba ${lead.name} Ekibi,\n\n${lead.city || "Sakarya"} bölgesindeki işletmeleri incelerken ${lead.name}'in şu an aktif bir web sitesi olmadığını fark ettik. Google aramalarında yeni müşterilerin sizi kolayca bulabilmesi için işletmenize özel modern, mobil uyumlu bir örnek web sitesi hazırladık.${demoLine}\n📦 Anahtar Teslim Paketimiz:\n- Size özel modern & mobil uyumlu web sitesi\n- Google Haritalar & temel SEO kurulumu\n- Tek tıkla WhatsApp / Arama / Konum entegrasyonu\n- Toplam Fiyat: ${price.toLocaleString("tr-TR")} TL (Ekstra aylık gizli ücret yok)\n\nDemo tasarımı beğenirseniz 24 saat içinde kendi alan adınıza bağlayıp yayına alabiliriz. Uygun olduğunuzda kısa bir dönüş yapmanız yeterli.\n\nSaygılarımızla,\n${sender}`
+        };
+      }
+
+      function openLeadDemoAndPitch(lead) {
+        const html = buildLeadDemoHtml(lead);
+        const pitch = buildLeadPitchEmail(lead, lead.demoUrl || "");
+        activeLeadDemo = { lead, html, pitch };
+
+        document.getElementById("leadPreviewCard").style.display = "block";
+        document.getElementById("leadPreviewTitle").textContent = `🌐 ${lead.name} — Örnek Demo Site & Teklif Maili`;
+        document.getElementById("leadPitchBox").textContent = `Konu: ${pitch.subject}\n\n${pitch.body}`;
+        document.getElementById("leadDemoFrame").srcdoc = html;
+        document.getElementById("leadPreviewCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        addLog(`🌐 "${lead.name}" için özel demo website + teklif maili hazırlandı!`, "evo");
+      }
+
+      function getFilteredLeads() {
+        const all = state.leads || [];
+        if (leadFilter === "nosite") return all.filter((l) => !l.website);
+        if (leadFilter === "nosite_mail") return all.filter((l) => !l.website && l.email);
+        if (leadFilter === "nosite_phone") return all.filter((l) => !l.website && l.phone);
+        return all;
+      }
+
+      function renderLeads() {
+        const all = state.leads || [];
+        const noSite = all.filter((l) => !l.website);
+        const hasMail = noSite.filter((l) => l.email);
+        const hasPhone = noSite.filter((l) => l.phone);
+
+        document.getElementById("ldTotal").textContent = all.length;
+        document.getElementById("ldNoSite").textContent = noSite.length;
+        document.getElementById("ldHasMail").textContent = hasMail.length;
+        document.getElementById("ldHasPhone").textContent = hasPhone.length;
+        const cntEl = document.getElementById("cntLeads");
+        if (cntEl) cntEl.textContent = noSite.length;
+
+        const list = getFilteredLeads();
+        const tbody = document.getElementById("leadsTableBody");
+        if (!tbody) return;
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);text-align:center;">Bu filtrede henüz firma yok. Yukarıdan "🔎 Gerçek İşletmeleri Tara" butonuna tıkla veya kendi listeni yapıştır.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = "";
+        list.slice(0, 80).forEach((lead) => {
+          const tr = document.createElement("tr");
+          const pitch = buildLeadPitchEmail(lead, lead.demoUrl || "");
+          const mailto = lead.email
+            ? `mailto:${encodeURIComponent(lead.email)}?subject=${encodeURIComponent(pitch.subject)}&body=${encodeURIComponent(pitch.body)}`
+            : "";
+          const waNum = cleanPhoneForWa(lead.phone);
+          const waHref = waNum
+            ? `https://wa.me/${waNum}?text=${encodeURIComponent(pitch.body)}`
+            : "";
+
+          tr.innerHTML = `
+            <td>
+              <strong>${lead.name}</strong>
+              <div style="font-size:11px;color:var(--muted);">${lead.sector || "İşletme"} • ${lead.address || lead.city || ""}</div>
+            </td>
+            <td>${lead.website ? `<span class="tag tag-done">✅ Var</span>` : `<span class="tag tag-urgent">❌ Site Yok</span>`}</td>
+            <td style="font-size:11.5px;">
+              ${lead.email ? `<div style="color:#34d399;">📧 ${lead.email}</div>` : `<div style="color:var(--dim);">Mail kayıtlı değil</div>`}
+              ${lead.phone ? `<div style="color:#38bdf8;">📞 ${lead.phone}</div>` : ""}
+            </td>
+            <td style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" data-demo>🌐 Demo Yap</button>
+              ${mailto ? `<a class="btn btn-green btn-sm" href="${mailto}">✉️ Mail Teklifi</a>` : ""}
+              ${waHref ? `<a class="btn btn-secondary btn-sm" href="${waHref}" target="_blank">💬 WhatsApp</a>` : ""}
+            </td>
+          `;
+          tr.querySelector("[data-demo]").addEventListener("click", () => openLeadDemoAndPitch(lead));
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.querySelectorAll("[data-lfilter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          leadFilter = btn.dataset.lfilter;
+          renderLeads();
+        });
+      });
+
+      document.getElementById("btnScanLeads").addEventListener("click", async () => {
+        const city = document.getElementById("leadCity").value.trim() || "Sakarya";
+        const sector = document.getElementById("leadSector").value;
+        const statusEl = document.getElementById("leadScanStatus");
+        statusEl.textContent = `🔍 ${city} bölgesindeki gerçek işletmeler OpenStreetMap üzerinden taranıyor (5-15 sn sürebilir)...`;
+
+        const sectorFilters = {
+          all: 'nwr["name"]["amenity"~"restaurant|cafe|fast_food|clinic|dentist|pharmacy|car_wash"](area.a); nwr["name"]["shop"](area.a); nwr["name"]["tourism"~"hotel|guest_house|chalet"](area.a);',
+          food: 'nwr["name"]["amenity"~"restaurant|cafe|fast_food|bakery"](area.a);',
+          beauty: 'nwr["name"]["shop"~"hairdresser|beauty|cosmetics"](area.a);',
+          hotel: 'nwr["name"]["tourism"~"hotel|motel|guest_house|chalet|hostel"](area.a);',
+          auto: 'nwr["name"]["shop"~"car|car_repair|tyres"](area.a); nwr["name"]["amenity"="car_wash"](area.a);',
+          health: 'nwr["name"]["amenity"~"clinic|dentist|doctors|pharmacy|veterinary"](area.a);',
+          shop: 'nwr["name"]["shop"~"clothes|furniture|electronics|jewelry|bakery|supermarket"](area.a);'
+        };
+
+        const query = `[out:json][timeout:25];area["name"~"${city}",i]["boundary"="administrative"]->.a;(${sectorFilters[sector] || sectorFilters.all});out center 120;`;
+        const endpoints = [
+          "https://overpass-api.de/api/interpreter",
+          "https://overpass.kumi.systems/api/interpreter"
+        ];
+
+        let elements = null;
+        for (const ep of endpoints) {
+          try {
+            const res = await fetch(ep, {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: "data=" + encodeURIComponent(query)
+            });
+            if (res.ok) {
+              const data = await res.json();
+              if (data && Array.isArray(data.elements)) {
+                elements = data.elements;
+                break;
+              }
+            }
+          } catch {}
+        }
+
+        if (!elements) {
+          statusEl.textContent = "⚠️ OpenStreetMap sunucusu şu an yoğun; birkaç saniye sonra tekrar deneyebilir veya sağdaki kutudan kendi listeni yapıştırabilirsin.";
+          return;
+        }
+
+        const seen = new Set();
+        const found = [];
+        for (const el of elements) {
+          const t = el.tags || {};
+          const name = (t.name || "").trim();
+          if (!name || seen.has(name.toLowerCase())) continue;
+          seen.add(name.toLowerCase());
+          found.push({
+            id: "ld_" + el.id,
+            name,
+            city,
+            sector: t.shop || t.amenity || t.tourism || "İşletme",
+            address: [t["addr:street"], t["addr:district"] || t["addr:suburb"]].filter(Boolean).join(", ") || city,
+            website: (t.website || t["contact:website"] || t.url || "").trim(),
+            email: (t.email || t["contact:email"] || "").trim(),
+            phone: (t.phone || t["contact:phone"] || t["contact:mobile"] || "").trim(),
+            demoUrl: ""
+          });
+        }
+
+        state.leads = found;
+        saveState();
+        renderLeads();
+        const noSiteCount = found.filter((x) => !x.website).length;
+        const mailCount = found.filter((x) => !x.website && x.email).length;
+        statusEl.textContent = `✅ ${city} taraması bitti: ${found.length} gerçek işletme bulundu — ${noSiteCount} tanesinin websitesi YOK (${mailCount} tanesinin e-postası kayıtlı).`;
+        addLog(`🎯 ${city} analizi tamamlandı: ${noSiteCount} websitesiz hedef firma bulundu!`, "evo");
+        evolve(["kaan", "burak"], `${city} yerel işletme taramasından ${noSiteCount} potansiyel web sitesi müşterisi çıkarıldı.`);
+      });
+
+      document.getElementById("btnParseLeads").addEventListener("click", () => {
+        const raw = document.getElementById("leadPasteInput").value.trim();
+        if (!raw) return;
+        const city = document.getElementById("leadCity").value.trim() || "Sakarya";
+        const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        const added = [];
+        lines.forEach((line, i) => {
+          const parts = line.split(/[;,\t]/).map((p) => p.trim());
+          if (!parts[0]) return;
+          added.push({
+            id: "ld_m_" + Date.now() + "_" + i,
+            name: parts[0],
+            city,
+            sector: "Özel Liste",
+            address: city,
+            website: parts[1] || "",
+            email: parts[2] || "",
+            phone: parts[3] || "",
+            demoUrl: ""
+          });
+        });
+        state.leads = [...added, ...(state.leads || [])];
+        saveState();
+        renderLeads();
+        addLog(`📥 ${added.length} firma özel listeden analiz edildi ve filtrelendi!`, "evo");
+      });
+
+      document.getElementById("btnDownloadLeadDemo").addEventListener("click", () => {
+        if (!activeLeadDemo) return;
+        downloadText(`demo-${slugify(activeLeadDemo.lead.name)}.html`, activeLeadDemo.html, "text/html");
+      });
+
+      document.getElementById("btnPublishLeadDemoGh").addEventListener("click", async () => {
+        if (!activeLeadDemo) return;
+        const slug = slugify(activeLeadDemo.lead.name);
+        const filePath = `demos/${slug}.html`;
+        const ok = await pushFileToGitHub(filePath, activeLeadDemo.html, `Demo site: ${activeLeadDemo.lead.name}`);
+        if (ok && state.ghRepo) {
+          const [owner, repo] = state.ghRepo.split("/");
+          const liveUrl = `https://${owner}.github.io/${repo}/${filePath}`;
+          activeLeadDemo.lead.demoUrl = liveUrl;
+          saveState();
+          openLeadDemoAndPitch(activeLeadDemo.lead);
+          renderLeads();
+          addLog(`🚀 Canlı Demo Linki Hazır: ${liveUrl}`, "evo");
+        }
+      });
+
+      document.getElementById("btnExportLeadsCsv").addEventListener("click", () => {
+        const rows = [["Firma", "Sektor", "Adres", "Website", "Email", "Telefon"]];
+        getFilteredLeads().forEach((l) => rows.push([l.name, l.sector, l.address, l.website, l.email, l.phone]));
+        const csv = rows.map((r) => r.map((c) => `"${String(c || "").replace(/"/g, '""')}"`).join(",")).join("\n");
+        downloadText(`medyakoy-lead-listesi.csv`, csv, "text/csv");
       });
 
       // --- 1.2 EVRENSEL GÖREV STÜDYOSU (HER ŞEYİ YAPTIR) ---
@@ -2742,6 +3107,7 @@ ${scenes.map((s, i) => `### Sahne ${i + 1} (${s.sec}) — ${s.title}\n- **Seslen
       renderEvolutionView();
       renderRevenue();
       renderCompanyOS();
+      renderLeads();
       checkBridge().then(() => {
         if (bridgeInfo.online) triggerEvolutionCycle(false);
       });
