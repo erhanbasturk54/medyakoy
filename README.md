@@ -1,19 +1,29 @@
-# 🏡 MedyaKöy — %100 Ücretsiz, Tam Otonom & Kendini Geliştiren 12 Ajan Köyü
+# 🏢 AjanEkibi — Pure Antigravity 10 Departmanlı AI Ajan Şirketi
 
-Herhangi bir yapay zekaya para ödemeden çalışan, senden onay beklemeden işleri uçtan uca yöneten ve bitirdiği her işten yeni kurallar öğrenerek sürekli kendini geliştiren **12 kişilik İçerik & Medya Ajan Köyü**.
+> *"Yapay zekâyı kullanmıyorum. Yapay zekâ ajanlarını yönetiyorum."*
 
-## 🚀 Nasıl Çalıştırılır?
-- **`index.html`** dosyasına çift tıklayıp tarayıcında açman yeterli — **sıfır ücret, sıfır kurulum, sıfır API anahtarı!**
+Bu klasör, **Antigravity** üzerinde çalışan gerçek bir **10 departmanlı dijital şirket** altyapısıdır.
 
-## 🤖 3 Temel Özellik
-1. **%100 Ücretsiz Yapay Zeka:**
-   - Varsayılan **Yerel Evrimsel Beyin** tarayıcıda tamamen ücretsiz ve çevrimdışı çalışır.
-   - İstersen sağ üstteki **🧠 Yerel Beyin** menüsünden bilgisayarındaki ücretsiz **Ollama** (`localhost:11434`, örn. `llama3.2`, `qwen2.5`) modelini tek kuruş ödemeden bağlayabilirsin.
-2. **Sürekli Kendini Geliştiren Ajanlar (`🧬 Evrim` Sekmesi):**
-   - Her ajan iş tamamladıkça **XP kazanır, seviye atlar (`Lv.1 → Lv.2+`)** ve kalıcı yetenekler açar.
-   - Her yayın sonunda köy kendi performansını analiz edip **Köy Kural Kitabı**na yeni bir kural ekler; öğrenilen kurallar ve seviyeler üretim hızını ve kalite skorunu kalıcı olarak artırır.
-   - Tüm evrim ve hafıza tarayıcıda (`localStorage`) otomatik saklanır; istersen JSON olarak yedekleyebilirsin.
-3. **Onay Almadan Tam Otonom Yönetim (`🤖 Otonom: AÇIK`):**
-   - Ajanlar iş kuyruğu bittiğinde kendi başlarına yeni trend konu seçip projeyi başlatır, 6 aşamadan geçirip tamamlar.
-   - Tamamlanan her iş için **📦 Otonom Tamamlanan Çıktılar** bölümünde indirilebilir gerçek **Markdown (`.md`) İçerik Üretim Paketi** hazırlarlar.
-   - Ayrıca herhangi bir ajana sohbetten `"kural:"` veya `"her zaman..."` diyerek yeni bir kural öğretebilirsin; sonraki tüm işlerde otomatik uygularlar.
+## ⚡ CEO Hızlı Komutları (Antigravity Sohbetine Yazman Yeterli)
+| Komut | Ne Yapar? |
+|---|---|
+| **`Araştırma, devam`** veya **`Sakarya, devam`** | Kaan (`02-arastirma-lead`) dünkü notu okur, Sakarya'daki websitesiz gerçek firmaları analiz eder ve `Web` masasına paslar. |
+| **`Tasarım, devam`** | Zeynep (`03-tasarim-gorsel`) marka kimliği, gerçek AI görseller (`image-generator`) ve Google Flow promptları üretir. |
+| **`Web, devam`** | Oğuz (`04-teknoloji-web`) ajans kalitesinde profesyonel web sitesi/demo kodlar, `Nehir (QA)` kontrolünden geçirir. |
+| **`Film, devam`** | Mert, Selin & Emre (`05-film-video`) %100 özgün video senaryosu, sahne planı ve video çıktısı hazırlar. |
+| **`Pazarlama, devam`** | Elif & Arda (`06-pazarlama-sosyal`) SEO başlıkları, viral Shorts/Reels kancaları ve 7 günlük kampanya çıkarır. |
+| **`Finans, devam`** veya **`Gelir, devam`** | Burak (`07-finans-gelir`) fiyat paketleri, B2B sponsorluk teklifleri ve gelir takibini yönetir. |
+| **`Müşteri, devam`** veya **`Mail, devam`** | Ceren (`08-musteri-eposta`) kişiselleştirilmiş teklif mailleri ve WhatsApp mesajları hazırlar. |
+| **`QA, devam`** | Nehir (`09-hukuk-qa`) son çıktıları tutarlılık, kaynaksız rakam yasağı ve kalite açısından denetler. |
+| **`Proje, devam`** veya **`B2B, devam`** | Defne & Burak (`10-proje-b2b`) hibe/proje metinleri ve kurumlara ajan kurulum teklifleri yazar. |
+| **`Gün sonu`** | Defne (`01-yonetim`) tüm 10 departmanı tarar ve `raporlar/gun-kapanis-YYYY-MM-DD.md` kapanış raporunu yazar. |
+
+## 📂 Şirket Dosyaları
+- [`AGENTS.md`](AGENTS.md) — Şirket Anayasası & Çalışma Protokolü
+- [`KURAL_KITABI.md`](KURAL_KITABI.md) — Tüm ajanların uyduğu ve sürekli gelişen ortak kural kitabı
+- [`GUVENLIK_FRENLERI.md`](GUVENLIK_FRENLERI.md) — 7 Otomatik Güvenlik Freni (İmza Yetkisi)
+- [`ORTAK_MASA.md`](ORTAK_MASA.md) — Departmanlar arası paslaşma panosu
+- [`KARAR_MASASI.md`](KARAR_MASASI.md) — "Neye evet diyorum?" onay kutusu
+- `departmanlar/` — Her biri kendi `DURUM.md`, `IS_LISTESI.md` ve `ciktilar/` klasörüne sahip 10 departman
+- `sablonlar/` — Çift Kontrol QA listesi ve iş emri şablonları
+- `raporlar/` — Gün sonu kapanış raporları
