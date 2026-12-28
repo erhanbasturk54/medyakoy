@@ -204,40 +204,54 @@
       cursor: grab;
     }
     #travianCanvas:active { cursor: grabbing; }
+    .village-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
     .village-hud {
-      position: absolute;
-      top: 8px;
-      left: 8px;
-      background: rgba(29, 19, 10, 0.88);
-      border: 1px solid rgba(245, 158, 11, 0.6);
-      border-radius: 999px;
-      padding: 4px 11px;
-      font-size: 11px;
+      background: rgba(29, 19, 10, 0.92);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
       color: #fef3c7;
       display: flex;
+      align-items: center;
+      flex-wrap: wrap;
       gap: 10px;
-      pointer-events: none;
-      backdrop-filter: blur(4px);
-      z-index: 4;
+    }
+    .res-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .res-ico {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      display: block;
     }
     .village-ctrls {
-      position: absolute;
-      top: 8px;
-      right: 8px;
       display: flex;
-      gap: 5px;
-      z-index: 5;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
     }
     .vbtn {
-      background: rgba(29, 19, 10, 0.88);
+      background: rgba(29, 19, 10, 0.92);
       color: #fef3c7;
       border: 1px solid rgba(245, 158, 11, 0.55);
       border-radius: 8px;
-      padding: 4px 8px;
-      font-size: 11.5px;
+      padding: 6px 10px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
-      backdrop-filter: blur(4px);
+      min-height: 32px;
     }
     .vbtn:hover { background: rgba(245, 158, 11, 0.28); }
     .village-labels {
@@ -445,14 +459,24 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
         <button class="btn btn-ghost btn-sm" id="btnToggleVillage">👁️ Gizle / Göster</button>
       </h2>
       <div id="villageBox">
-        <div class="village-wrap" id="villageWrap">
-          <canvas id="travianCanvas"></canvas>
-          <div class="village-labels" id="villageLabels"></div>
+        <div class="village-toolbar">
           <div class="village-hud">
-            <span>🪵 <b id="vWood">420</b></span>
-            <span>🧱 <b id="vClay">310</b></span>
-            <span>⛏️ <b id="vIron">265</b></span>
-            <span>🌾 <b id="vCrop">580</b></span>
+            <span class="res-item" title="Odun">
+              <svg class="res-ico" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="5" rx="2.5" fill="#7c4a21" stroke="#3f210b" stroke-width="1.4"/><circle cx="5.5" cy="15.5" r="2.2" fill="#e6c08a" stroke="#4a2810" stroke-width="1"/><rect x="5" y="8" width="16" height="5" rx="2.5" fill="#8f5829" stroke="#3f210b" stroke-width="1.4"/><circle cx="7.5" cy="10.5" r="2.2" fill="#ecd0a0" stroke="#4a2810" stroke-width="1"/><rect x="7" y="3.5" width="13" height="4.8" rx="2.4" fill="#6b3e1b" stroke="#3f210b" stroke-width="1.4"/><circle cx="9.3" cy="5.9" r="2.1" fill="#e6c08a" stroke="#4a2810" stroke-width="1"/></svg>
+              <b id="vWood">420</b>
+            </span>
+            <span class="res-item" title="Tuğla">
+              <svg class="res-ico" viewBox="0 0 24 24"><rect x="2.5" y="14" width="9" height="5.5" rx="1" fill="#c2522d" stroke="#5b1f0c" stroke-width="1.3"/><rect x="12.5" y="14" width="9" height="5.5" rx="1" fill="#b44624" stroke="#5b1f0c" stroke-width="1.3"/><rect x="7.5" y="7.5" width="9.5" height="5.5" rx="1" fill="#d9643a" stroke="#5b1f0c" stroke-width="1.3"/><path d="M9 9.5h6" stroke="#f6a27c" stroke-width="1.2" stroke-linecap="round"/></svg>
+              <b id="vClay">310</b>
+            </span>
+            <span class="res-item" title="Demir">
+              <svg class="res-ico" viewBox="0 0 24 24"><polygon points="4,18 7,10 17,10 20,18" fill="#64748b" stroke="#1e293b" stroke-width="1.4"/><polygon points="7,10 12,5 17,10" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.3"/><polygon points="12,5 17,10 14,17 9,17" fill="#94a3b8" opacity="0.65"/><path d="M8.5 11.5l3-4" stroke="#f8fafc" stroke-width="1.3" stroke-linecap="round"/></svg>
+              <b id="vIron">265</b>
+            </span>
+            <span class="res-item" title="Tahıl">
+              <svg class="res-ico" viewBox="0 0 24 24"><path d="M12 21V6" stroke="#b45309" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="9" cy="14" rx="2.4" ry="1.4" transform="rotate(-35 9 14)" fill="#f59e0b" stroke="#78350f" stroke-width="0.9"/><ellipse cx="15" cy="14" rx="2.4" ry="1.4" transform="rotate(35 15 14)" fill="#fbbf24" stroke="#78350f" stroke-width="0.9"/><ellipse cx="9" cy="10" rx="2.3" ry="1.3" transform="rotate(-35 9 10)" fill="#fbbf24" stroke="#78350f" stroke-width="0.9"/><ellipse cx="15" cy="10" rx="2.3" ry="1.3" transform="rotate(35 15 10)" fill="#f59e0b" stroke="#78350f" stroke-width="0.9"/><ellipse cx="12" cy="5.5" rx="1.6" ry="2.6" fill="#fde047" stroke="#78350f" stroke-width="0.9"/></svg>
+              <b id="vCrop">580</b>
+            </span>
           </div>
           <div class="village-ctrls">
             <button type="button" class="vbtn" id="btnVDayNight" title="Gündüz / Gece">☀️</button>
@@ -460,6 +484,10 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
             <button type="button" class="vbtn" id="btnVZoomIn" title="Yakınlaş">➕</button>
             <button type="button" class="vbtn" id="btnVZoomOut" title="Uzaklaş">➖</button>
           </div>
+        </div>
+        <div class="village-wrap" id="villageWrap">
+          <canvas id="travianCanvas"></canvas>
+          <div class="village-labels" id="villageLabels"></div>
         </div>
         <div class="village-tip">💡 Sürükleyerek 3D köyün etrafında dön; herhangi bir binaya veya ajana tıkladığında üstteki "Ajanlara İş Ver" kutusu otomatik o departmana seçilir.</div>
       </div>
@@ -1483,57 +1511,166 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       bannerFlag.castShadow = true;
       scene.add(bannerFlag);
 
-      // 4. Sur Dışı Travian Hammadde Alanları (3D Orman, Kil Ocağı, Demir Madeni, Buğday Tarlası + Dönen Değirmen!)
-      const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x2d6a36, roughness: 0.88 });
-      const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x3b8142, roughness: 0.88 });
+      // 4. Sur Dışı Gerçekçi Travian Hammadde Alanları (Oduncu Kütükleri, Kil Ocağı + Tuğlalar, Demir Madeni Tüneli + Vagon, Buğday & Saman Balyaları)
+      const barkTex = makeTex(128, 128, (g, w, h) => {
+        g.fillStyle = "#5b361a"; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 65; i++) {
+          g.fillStyle = i % 2 ? "#3d220e" : "#754723";
+          g.fillRect(Math.random() * w, 0, 2 + Math.random() * 4, h);
+        }
+      });
+      const logEndTex = makeTex(128, 128, (g, w, h) => {
+        g.fillStyle = "#5b361a"; g.fillRect(0, 0, w, h);
+        g.fillStyle = "#e3c18c"; g.beginPath(); g.arc(64, 64, 56, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = "#b5864c"; g.lineWidth = 3;
+        [46, 36, 25, 15, 7].forEach((r) => { g.beginPath(); g.arc(64, 64, r, 0, Math.PI * 2); g.stroke(); });
+      });
+      const ironRockTex = makeTex(256, 256, (g, w, h) => {
+        g.fillStyle = "#3f4754"; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 180; i++) {
+          g.fillStyle = i % 3 === 0 ? "#282e38" : i % 3 === 1 ? "#596475" : "#8fa1b8";
+          g.fillRect(Math.random() * w, Math.random() * h, 14, 10);
+        }
+        // Parlayan metalik demir cevheri damarları
+        g.strokeStyle = "#cbd5e1"; g.lineWidth = 4;
+        for (let i = 0; i < 9; i++) {
+          const sx = Math.random() * w, sy = Math.random() * h;
+          g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 28, sy + 16); g.lineTo(sx + 48, sy + 6); g.stroke();
+        }
+      });
+      const clayPitTex = makeTex(256, 256, (g, w, h) => {
+        g.fillStyle = "#b54d2b"; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 220; i++) {
+          g.fillStyle = i % 2 ? "#943a1e" : "#cf663e";
+          g.fillRect(Math.random() * w, Math.random() * h, 16, 6);
+        }
+      });
+
+      const barkMat = new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.92 });
+      const logEndMat = new THREE.MeshStandardMaterial({ map: logEndTex, roughness: 0.85 });
+      const logMats = [barkMat, logEndMat, logEndMat];
+      const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x265e2e, roughness: 0.88 });
+      const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x357a3e, roughness: 0.88 });
+      const leafMat3 = new THREE.MeshStandardMaterial({ color: 0x458f48, roughness: 0.85 });
+
       function addPineTree(x, z, scale = 1) {
         const g = new THREE.Group();
         g.position.set(x, 0, z);
-        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * scale, 0.24 * scale, 1.2 * scale, 6), timberMat);
-        tr.position.y = 0.6 * scale; tr.castShadow = true; g.add(tr);
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.27 * scale, 1.3 * scale, 8), barkMat);
+        tr.position.y = 0.65 * scale; tr.castShadow = true; g.add(tr);
         [0, 1, 2].forEach((lvl) => {
           const c = new THREE.Mesh(
-            new THREE.ConeGeometry((1.25 - lvl * 0.28) * scale, 1.45 * scale, 7),
-            lvl % 2 === 0 ? leafMat1 : leafMat2
+            new THREE.ConeGeometry((1.35 - lvl * 0.3) * scale, 1.5 * scale, 8),
+            lvl === 0 ? leafMat1 : lvl === 1 ? leafMat2 : leafMat3
           );
-          c.position.y = (1.55 + lvl * 0.78) * scale;
+          c.position.y = (1.6 + lvl * 0.82) * scale;
           c.castShadow = true; g.add(c);
         });
         scene.add(g);
       }
 
-      // 🪵 Orman Koruları (Kuzey-Batı & Kuzey-Doğu)
-      [[-19, -12], [-22, -7], [-16, -16], [19, -12], [22, -6], [15, -17], [-24, 2], [24, 3]].forEach(([cx, cz]) => {
-        for (let i = 0; i < 5; i++) {
-          addPineTree(cx + Math.cos(i * 1.3) * 2.4, cz + Math.sin(i * 1.7) * 2.2, 0.85 + (i % 3) * 0.22);
-        }
-      });
-
-      // 🧱 Kil Ocakları (Batı)
-      const clayMat = new THREE.MeshStandardMaterial({ color: 0xb95331, roughness: 0.92 });
-      [[-20, 8], [-16, 14]].forEach(([cx, cz]) => {
-        const pit = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.8, 0.35, 12), clayMat);
-        pit.position.set(cx, 0.16, cz); pit.receiveShadow = true; scene.add(pit);
-        const terrace = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.5, 0.55, 10), new THREE.MeshStandardMaterial({ color: 0xcf6a42, roughness: 0.9 }));
-        terrace.position.set(cx + 0.5, 0.45, cz - 0.3); terrace.castShadow = true; scene.add(terrace);
-      });
-
-      // ⛏️ Demir Madenleri (Doğu & Kuzey)
-      const rockMat = new THREE.MeshStandardMaterial({ color: 0x576170, roughness: 0.85, metalness: 0.15 });
-      [[20, 9], [0, -21], [23, -1]].forEach(([cx, cz]) => {
+      // Gerçekçi Oduncu Kampı (Kesilmiş Kütük Yığınları + Ağaç Kökü & Balta + Çam Korusu)
+      function addLumberCamp(cx, cz) {
         for (let i = 0; i < 4; i++) {
-          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.2 + (i % 2) * 0.7, 0), rockMat);
-          rock.position.set(cx + (i - 1.5) * 1.1, 0.9 + (i % 2) * 0.4, cz + ((i % 2) - 0.5) * 1.3);
-          rock.rotation.set(i, i * 0.7, 0);
-          rock.castShadow = true; scene.add(rock);
+          addPineTree(cx + Math.cos(i * 1.6) * 2.5, cz + Math.sin(i * 1.9) * 2.3, 0.9 + (i % 3) * 0.2);
         }
+        // 6'lı piramit kütük istifi (kabuk + yıllık halka kesitli!)
+        const stack = new THREE.Group();
+        stack.position.set(cx, 0, cz);
+        stack.rotation.y = Math.atan2(-cx, -cz);
+        const logGeo = new THREE.CylinderGeometry(0.24, 0.24, 2.1, 10);
+        logGeo.rotateZ(Math.PI / 2);
+        [[-0.5, 0.24], [0, 0.24], [0.5, 0.24], [-0.25, 0.64], [0.25, 0.64], [0, 1.04]].forEach(([lz, ly]) => {
+          const log = new THREE.Mesh(logGeo, logMats);
+          log.position.set(0, ly, lz);
+          log.castShadow = true; log.receiveShadow = true;
+          stack.add(log);
+        });
+        // Kesik ağaç kütüğü + gümüş balta
+        const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.45, 0.55, 10), logMats);
+        stump.position.set(1.6, 0.27, 0.6); stump.castShadow = true; stack.add(stump);
+        const axeHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.85, 6), timberMat);
+        axeHandle.position.set(1.72, 0.72, 0.6); axeHandle.rotation.z = -0.45; stack.add(axeHandle);
+        const axeBlade = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.2, 0.05), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.25 }));
+        axeBlade.position.set(1.58, 0.62, 0.6); stack.add(axeBlade);
+        scene.add(stack);
+      }
+
+      // 🪵 Oduncu Kampları (Kuzey-Batı & Kuzey-Doğu)
+      [[-19, -12], [-22, -5], [-15, -17], [19, -12], [22, -5], [15, -17]].forEach(([cx, cz]) => addLumberCamp(cx, cz));
+
+      // 🧱 Gerçekçi Kil Ocakları (Basamaklı Kil Çukuru + Pişmiş Tuğla Paletleri + Tahta Rampa)
+      const clayMat = new THREE.MeshStandardMaterial({ map: clayPitTex, roughness: 0.92 });
+      const brickMat = new THREE.MeshStandardMaterial({ color: 0xc94f2a, roughness: 0.78 });
+      [[-20, 8], [-16, 14]].forEach(([cx, cz]) => {
+        const g = new THREE.Group();
+        g.position.set(cx, 0, cz);
+        const pit = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4.0, 0.32, 14), clayMat);
+        pit.position.y = 0.16; pit.receiveShadow = true; g.add(pit);
+        const terrace = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 0.52, 12), clayMat);
+        terrace.position.set(-0.6, 0.42, -0.4); terrace.castShadow = true; terrace.receiveShadow = true; g.add(terrace);
+        // İstiflenmiş kırmızı tuğla blokları
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            const br = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.24, 0.28), brickMat);
+            br.position.set(1.1 + c * 0.56, 0.44 + r * 0.26, 0.8);
+            br.castShadow = true; g.add(br);
+          }
+        }
+        // Ahşap taşıma rampası
+        const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.1, 2.2), timberMat);
+        ramp.position.set(0.5, 0.48, -0.3); ramp.rotation.z = -0.25; ramp.castShadow = true; g.add(ramp);
+        scene.add(g);
       });
 
-      // 🌾 Altın Buğday Tarlaları (Güney) + Dönen 3D Travian Değirmeni!
+      // ⛏️ Gerçekçi Demir Madenleri (Metalik Cevherli Kaya Dağı + Ahşap Direkli Maden Tüneli + Raylar + Cevher Vagonu!)
+      const ironRockMat = new THREE.MeshStandardMaterial({ map: ironRockTex, roughness: 0.72, metalness: 0.35 });
+      const ironOreMat = new THREE.MeshStandardMaterial({ color: 0xb8c7d9, metalness: 0.88, roughness: 0.22 });
+      const railMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8, roughness: 0.3 });
+      [[20, 9], [0, -21], [23, -1]].forEach(([cx, cz]) => {
+        const mg = new THREE.Group();
+        mg.position.set(cx, 0, cz);
+        mg.rotation.y = Math.atan2(-cx, -cz);
+        // Kaya dağı kütleleri
+        [[-1.3, 1.2, -0.4, 1.5], [0, 1.75, -1.1, 1.9], [1.3, 1.15, -0.4, 1.45], [-0.4, 0.9, -1.8, 1.3]].forEach(([rx, ry, rz, rad]) => {
+          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 1), ironRockMat);
+          rock.position.set(rx, ry, rz); rock.rotation.set(rx, ry, rz);
+          rock.castShadow = true; rock.receiveShadow = true; mg.add(rock);
+        });
+        // Maden tüneli karanlık girişi + kalın ahşap kiriş çerçevesi
+        const cave = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.55, 0.6), new THREE.MeshBasicMaterial({ color: 0x090d14 }));
+        cave.position.set(0, 0.82, 0.65); mg.add(cave);
+        const postL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.75, 0.28), barkMat);
+        postL.position.set(-0.75, 0.88, 0.92); postL.castShadow = true; mg.add(postL);
+        const postR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.75, 0.28), barkMat);
+        postR.position.set(0.75, 0.88, 0.92); postR.castShadow = true; mg.add(postR);
+        const beamTop = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.28, 0.36), barkMat);
+        beamTop.position.set(0, 1.78, 0.92); beamTop.castShadow = true; mg.add(beamTop);
+        // Çelik maden rayları + demir cevheri dolu vagon
+        [-0.32, 0.32].forEach((rx) => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 2.8), railMat);
+          rail.position.set(rx, 0.05, 2.2); mg.add(rail);
+        });
+        const cart = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.52, 1.05), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.45 }));
+        cart.position.set(0, 0.42, 2.45); cart.castShadow = true; mg.add(cart);
+        // Vagon içi parlayan ham demir parçaları
+        [[-0.18, 0.72, 2.3], [0.16, 0.76, 2.45], [0, 0.74, 2.65]].forEach(([ox, oy, oz]) => {
+          const ore = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), ironOreMat);
+          ore.position.set(ox, oy, oz); ore.castShadow = true; mg.add(ore);
+        });
+        scene.add(mg);
+      });
+
+      // 🌾 Altın Buğday Tarlaları + Saman Balyaları + Ahşap Çitler + Dönen 3D Travian Değirmeni!
       const wheatMat = new THREE.MeshStandardMaterial({ map: wheatTex, roughness: 0.9 });
+      const hayMat = new THREE.MeshStandardMaterial({ color: 0xeab308, map: wheatTex, roughness: 0.95 });
       [[-12, 20], [-5.5, 22], [6, 22], [12.5, 19.5]].forEach(([cx, cz]) => {
         const field = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.7, 0.25, 14), wheatMat);
         field.position.set(cx, 0.12, cz); field.receiveShadow = true; scene.add(field);
+        // Saman balyası
+        const bale = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.75, 10), hayMat);
+        bale.rotation.z = Math.PI / 2;
+        bale.position.set(cx + 1.2, 0.55, cz - 0.6); bale.castShadow = true; scene.add(bale);
       });
 
       // 3D Dönen Değirmen (Güney-Batı tarla kenarında)
