@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f59e0b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <title>MedyaKöy — Tam Otonom & Kendini Geliştiren 12 Ajan Köyü</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Üst Kontrol Çubuğu -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">🏡</div>
+        <div>
+          <h1>MedyaKöy <span class="free-tag">%100 Ücretsiz</span></h1>
+          <span class="subtitle">Tam Otonom &amp; Kendini Geliştiren 12 Ajan</span>
+        </div>
+      </div>
+
+      <div class="clock-controls">
+        <div class="clock-pill" id="clockDisplay">
+          <span class="day-icon" id="dayIcon">☀️</span>
+          <span id="dayText">Gün 1</span>
+          <span class="sep">•</span>
+          <span id="timeText">09:00</span>
+        </div>
+        <div class="speed-group">
+          <button class="btn-icon" id="btnPause" title="Duraklat / Devam Et (Boşluk)">⏸️</button>
+          <button class="btn-speed active" data-speed="1">1x</button>
+          <button class="btn-speed" data-speed="2">2x</button>
+          <button class="btn-speed" data-speed="4">4x</button>
+          <button class="btn-speed" data-speed="8">8x</button>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <a class="btn btn-primary" href="kontrol-merkezi.html" style="text-decoration:none;">🎛️ Kontrol Merkezi</a>
+        <button class="btn btn-autopilot active" id="btnAutopilot" title="Ajanlar senden onay almadan yeni iş bulur, üretir, yayınlar ve kendini geliştirir">
+          🤖 Otonom: <span id="autopilotState">AÇIK</span>
+        </button>
+        <button class="btn btn-primary" id="btnNewProject">✨ İş Ekle</button>
+        <button class="btn btn-secondary" id="btnMeeting" title="Tüm ajanları köy meydanına topla">📣 Toplantı</button>
+        <button class="btn btn-secondary" id="btnTrend" title="Köyde son dakika viral trend başlat">🔥 Trend</button>
+        <button class="btn btn-secondary" id="btnCoffee" title="Herkese kahve molası ver">☕ Mola</button>
+        <button class="btn btn-ghost" id="btnSettings" title="Ücretsiz Yerel Beyin / Ollama Ayarları">🧠 <span id="aiModeBadge">Yerel Beyin</span></button>
+      </div>
+    </header>
+
+    <!-- Ana İçerik Alanı -->
+    <main class="workspace">
+      <!-- Sol Panel: 12 Ajan, Üretim Hattı, Evrim & Çıktılar -->
+      <aside class="sidebar-left">
+        <div class="panel-tabs three-tabs">
+          <button class="tab-btn active" data-tab="agents">👥 Ajanlar</button>
+          <button class="tab-btn" data-tab="pipeline">🎬 İşler</button>
+          <button class="tab-btn" data-tab="evolution">🧬 Evrim</button>
+        </div>
+
+        <div class="tab-content active" id="tab-agents">
+          <div class="agent-list" id="agentList"></div>
+        </div>
+
+        <div class="tab-content" id="tab-pipeline">
+          <div class="pipeline-summary" id="pipelineSummary"></div>
+          <div class="section-mini-title">Aktif &amp; Sıradaki İşler</div>
+          <div class="project-list" id="projectList"></div>
+          <div class="section-mini-title" style="margin-top:12px;">📦 Otonom Tamamlanan Çıktılar</div>
+          <div class="deliverable-list" id="deliverableList"></div>
+        </div>
+
+        <div class="tab-content" id="tab-evolution">
+          <div class="evo-summary" id="evoSummary"></div>
+          <div class="section-mini-title">📖 Köyün Kendi Öğrendiği Kurallar</div>
+          <ul class="playbook-list" id="playbookList"></ul>
+          <div class="evo-footer">
+            <button class="btn btn-secondary btn-sm" id="btnExportSave">💾 Hafızayı İndir</button>
+            <button class="btn btn-ghost btn-sm" id="btnResetSave">♻️ Sıfırla</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Orta Alan: 2D İnteraktif Köy Haritası -->
+      <section class="stage">
+        <canvas id="villageCanvas"></canvas>
+
+        <!-- Harita Üstü Hızlı Kontroller -->
+        <div class="map-controls">
+          <button class="map-btn" id="btnZoomIn" title="Yakınlaştır">＋</button>
+          <button class="map-btn" id="btnZoomOut" title="Uzaklaştır">－</button>
+          <button class="map-btn" id="btnResetCam" title="Haritayı Ortala">⌖</button>
+          <button class="map-btn" id="btnToggleLabels" title="Bina Etiketlerini Göster/Gizle">🏷️</button>
+        </div>
+
+        <!-- Aktif Proje & Otonom Durum Şeridi -->
+        <div class="active-project-banner" id="activeProjectBanner">
+          <span class="pulse-dot"></span>
+          <span id="bannerProjectTitle">Aktif Proje yükleniyor...</span>
+          <span class="banner-stage" id="bannerProjectStage">Araştırma</span>
+        </div>
+
+        <!-- Harita İpucu -->
+        <div class="map-hint">
+          Otonom modda ajanlar onay beklemeden iş üretir, yayınlar ve her işten yeni kural öğrenir • Sürükle: Gezin
+        </div>
+      </section>
+
+      <!-- Sağ Panel: Seçili Ajan Detayı + Sohbet + Canlı Akış -->
+      <aside class="sidebar-right">
+        <div class="inspector-card" id="inspectorCard">
+          <div class="inspector-empty" id="inspectorEmpty">
+            <div class="empty-emoji">🧭</div>
+            <h3>Bir Ajan Seç</h3>
+            <p>Haritadaki veya soldaki listedeki herhangi bir ajana tıklayarak seviyesini, öğrendiği yetenekleri, görevini ve anılarını görebilirsin.</p>
+          </div>
+
+          <div class="inspector-body hidden" id="inspectorBody">
+            <div class="inspector-header">
+              <div class="inspector-avatar" id="inspAvatar"></div>
+              <div class="inspector-title">
+                <div class="inspector-name-row">
+                  <h2 id="inspName">Defne <span class="lv-badge" id="inspLevel">Lv.1</span></h2>
+                  <button class="btn-follow" id="btnFollowAgent" title="Kamerayı bu ajana kilitle">🎯 Takip Et</button>
+                </div>
+                <div class="inspector-role" id="inspRole">Genel Yayın Yönetmeni</div>
+                <div class="inspector-loc" id="inspLoc">📍 Yayın Evi</div>
+              </div>
+            </div>
+
+            <!-- XP ve Seviye Barı -->
+            <div class="xp-box">
+              <div class="stat-label">
+                <span>🧬 Evrim Seviyesi &amp; XP</span>
+                <span id="inspXpText">0 / 100 XP</span>
+              </div>
+              <div class="stat-bar"><div class="stat-fill xp" id="inspXpBar"></div></div>
+              <div class="skills-unlocked" id="inspSkills"></div>
+            </div>
+
+            <div class="stats-grid">
+              <div class="stat-item">
+                <div class="stat-label"><span>⚡ Enerji</span><span id="statEnergyVal">85%</span></div>
+                <div class="stat-bar"><div class="stat-fill energy" id="statEnergyBar"></div></div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label"><span>😊 Moral</span><span id="statMoodVal">90%</span></div>
+                <div class="stat-bar"><div class="stat-fill mood" id="statMoodBar"></div></div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label"><span>🎯 Odak</span><span id="statFocusVal">78%</span></div>
+                <div class="stat-bar"><div class="stat-fill focus" id="statFocusBar"></div></div>
+              </div>
+            </div>
+
+            <div class="thought-box">
+              <div class="box-label">💭 Şu Anki Düşüncesi &amp; Otonom Görevi</div>
+              <p id="inspActivity">—</p>
+            </div>
+
+            <div class="traits-row" id="inspTraits"></div>
+
+            <!-- Ajanla Doğrudan Sohbet -->
+            <div class="chat-section">
+              <div class="box-label">💬 Ajanla Konuş (İstersen Müdahale Et)</div>
+              <div class="chat-messages" id="chatMessages"></div>
+              <form class="chat-form" id="chatForm">
+                <input type="text" id="chatInput" placeholder="Mesaj, hedef veya yeni kural yaz..." autocomplete="off" />
+                <button type="submit" class="btn-send">Gönder</button>
+              </form>
+            </div>
+
+            <!-- Anılar -->
+            <div class="memory-section">
+              <div class="box-label">🧠 Son Anılar &amp; Kararlar</div>
+              <ul class="memory-list" id="inspMemories"></ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Canlı Köy Akışı -->
+        <div class="feed-card">
+          <div class="feed-header">
+            <span>📡 Canlı Otonom Akış</span>
+            <select id="feedFilter">
+              <option value="all">Tümü</option>
+              <option value="evolution">🧬 Evrim &amp; Öğrenme</option>
+              <option value="task">🎬 Üretim</option>
+              <option value="dialogue">💬 Sohbetler</option>
+              <option value="event">⚡ Otonom Kararlar</option>
+            </select>
+          </div>
+          <div class="feed-list" id="feedList"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Yeni İçerik Emri Modalı -->
+  <div class="modal-backdrop hidden" id="projectModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>✨ Köyün İş Kuyruğuna Görev Ekle</h3>
+        <button class="modal-close" data-close="projectModal">✕</button>
+      </div>
+      <form id="projectForm" class="modal-body">
+        <p class="modal-desc">
+          Otonom mod açıkken ajanlar kendi işlerini kendileri bulup yönetir. İstersen buradan öncelikli bir konu ekleyebilirsin; gerisini onay beklemeden hallederler.
+        </p>
+        <label>
+          İçerik / İş Konusu
+          <input type="text" id="projTitle" placeholder="Örn: Osmanlı'nın Bilinmeyen 3 Deniz Zaferi" required />
+        </label>
+        <label>
+          Format
+          <select id="projFormat">
+            <option value="YouTube Uzun Video">YouTube Uzun Video (12-18 dk)</option>
+            <option value="Shorts / Reels Serisi">Shorts / Reels Serisi (60 sn)</option>
+            <option value="Belgesel Mini Bölüm">Belgesel Mini Bölüm</option>
+            <option value="Podcast & Klip Paketi">Podcast &amp; Klip Paketi</option>
+          </select>
+        </label>
+        <label>
+          Özel Hedef (İsteğe Bağlı)
+          <textarea id="projNote" rows="2" placeholder="Örn: İlk 3 saniye şaşırtıcı bir soru ile başlasın..."></textarea>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="projectModal">İptal</button>
+          <button type="submit" class="btn btn-primary">🚀 Kuyruğa Ekle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Ücretsiz AI & Ollama Ayarları Modalı -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🧠 %100 Ücretsiz Yapay Zeka Ayarları</h3>
+        <button class="modal-close" data-close="settingsModal">✕</button>
+      </div>
+      <form id="settingsForm" class="modal-body">
+        <p class="modal-desc">
+          <strong>Hiçbir yapay zekaya para ödemen gerekmez!</strong><br />
+          1) <strong>Yerel Evrimsel Beyin (Varsayılan):</strong> Tarayıcıda sıfır maliyetle, kurulumsuz ve çevrimdışı çalışır; ajanlar öğrendiği kurallarla sürekli gelişir.<br />
+          2) <strong>Ücretsiz Yerel Ollama:</strong> Bilgisayarında ücretsiz <a href="https://ollama.com" target="_blank" rel="noreferrer" style="color:#f59e0b">Ollama</a> çalışıyorsa (örn. <code>llama3.2</code>, <code>qwen2.5</code>), sıfır ücretle gerçek yerel LLM bağlayabilirsin.
+        </p>
+        <label>
+          Ücretsiz Zeka Motoru
+          <select id="aiProvider">
+            <option value="local">Yerel Evrimsel Beyin (%100 Ücretsiz, Kurulumsuz)</option>
+            <option value="ollama">Ollama — Bilgisayardaki Ücretsiz Yerel LLM (localhost:11434)</option>
+          </select>
+        </label>
+        <div id="ollamaFields" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <label>
+            Ollama Sunucu Adresi
+            <input type="text" id="ollamaUrl" value="http://localhost:11434" placeholder="http://localhost:11434" />
+          </label>
+          <label>
+            Ücretsiz Model Adı
+            <input type="text" id="ollamaModel" value="llama3.2" placeholder="llama3.2, qwen2.5, gemma3..." />
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="aiAutoDialogue" />
+            <span>Ajanlar arası otonom sohbetlerde de Ollama kullan</span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="settingsModal">Kapat</button>
+          <button type="submit" class="btn btn-primary">💾 Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Tamamlanan İş Çıktısı (Deliverable) Görüntüleme Modalı -->
+  <div class="modal-backdrop hidden" id="deliverableModal">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3 id="delivModalTitle">📦 Otonom Üretim Paketi</h3>
+        <button class="modal-close" data-close="deliverableModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <pre class="deliverable-preview" id="delivModalContent"></pre>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="deliverableModal">Kapat</button>
+          <button type="button" class="btn btn-primary" id="btnDownloadDeliv">⬇️ Markdown (.md) İndir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/llm.js"></script>
+  <script src="js/simulation.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>

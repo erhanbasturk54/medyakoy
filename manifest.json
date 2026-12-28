@@ -1,0 +1,18 @@
+{
+  "name": "MedyaKöy — 12 Ajanlı Otonom Köy & Kontrol Merkezi",
+  "short_name": "MedyaKöy",
+  "description": "%100 ücretsiz, 7/24 telefondan yönetilebilen, sürekli kendini geliştiren 12 kişilik Travian tarzı ajan köyü ve gelir makinesi.",
+  "start_url": "./kontrol-merkezi.html",
+  "display": "standalone",
+  "background_color": "#0b101b",
+  "theme_color": "#f59e0b",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

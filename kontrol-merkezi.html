@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f59e0b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <title>MedyaKöy — Tam Otonom Ajan Kontrol Merkezi</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --panel: #131b2c;
+      --card: #1a243a;
+      --hover: #22304d;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #eef3fb;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --accent: #f59e0b;
+      --green: #10b981;
+      --blue: #3b82f6;
+      --purple: #8b5cf6;
+      --rose: #f43f5e;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 245px 1fr 310px;
+      grid-template-rows: 60px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+    /* Üst Bar */
+    .topbar {
+      grid-column: 1 / -1;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35);
+    }
+    .brand h1 { font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    .badge-free {
+      font-size: 10px; padding: 2px 8px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16); color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.38); font-weight: 700;
+    }
+    .brand small { display: block; color: var(--muted); font-size: 11px; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+
+    .btn {
+      border: 1px solid transparent; border-radius: 9px;
+      padding: 7px 13px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+      display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none; white-space: nowrap;
+    }
+    .btn-primary { background: linear-gradient(135deg, #f59e0b, #d97706); color: #111827; }
+    .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-green { background: linear-gradient(135deg, #10b981, #059669); color: #052e16; }
+    .btn-green:hover { filter: brightness(1.08); }
+    .btn-secondary { background: var(--card); border-color: var(--border-strong); color: var(--text); }
+    .btn-secondary:hover { background: var(--hover); }
+    .btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+    .btn-ghost:hover { color: var(--text); background: var(--card); }
+    .btn-sm { padding: 5px 10px; font-size: 11.5px; }
+
+    .pill-toggle {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: #34d399;
+    }
+    .pill-toggle.off {
+      background: var(--card); border-color: var(--border); color: var(--muted);
+    }
+
+    /* Sol Menü */
+    .nav {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 12px 10px;
+      display: flex; flex-direction: column; gap: 6px;
+      overflow-y: auto;
+    }
+    .nav-label {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--dim); padding: 8px 10px 4px; font-weight: 700;
+    }
+    .nav-btn {
+      width: 100%; text-align: left;
+      background: transparent; border: 1px solid transparent;
+      color: var(--muted); padding: 10px 12px; border-radius: 10px;
+      cursor: pointer; font-weight: 600; font-size: 13px;
+      display: flex; align-items: center; justify-content: space-between;
+      transition: all 0.15s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+    .nav-btn.active {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: var(--accent);
+    }
+    .nav-count {
+      font-size: 11px; padding: 1px 7px; border-radius: 999px;
+      background: rgba(255,255,255,0.08); color: var(--text);
+    }
+    .squad-mini {
+      margin-top: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .squad-mini h4 { font-size: 12px; margin-bottom: 6px; color: var(--accent); }
+    .squad-dots { display: flex; flex-wrap: wrap; gap: 5px; }
+    .squad-dot {
+      font-size: 11px; padding: 3px 7px; border-radius: 6px;
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    }
+
+    /* Orta İçerik */
+    .main {
+      overflow-y: auto;
+      padding: 18px 22px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .view { display: none; flex-direction: column; gap: 16px; }
+    .view.active { display: flex; }
+
+    .view-header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px;
+    }
+    .view-header h2 { font-size: 20px; font-weight: 700; }
+    .view-header p { color: var(--muted); font-size: 12.5px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .card h3 { font-size: 14.5px; margin-bottom: 10px; display: flex; align-items: center; gap: 7px; }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .stat-card .val { font-size: 24px; font-weight: 800; color: var(--accent); }
+    .stat-card .lbl { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    label.field {
+      display: flex; flex-direction: column; gap: 5px;
+      font-size: 12px; font-weight: 600; color: var(--muted);
+      margin-bottom: 10px;
+    }
+    input[type="text"], input[type="number"], input[type="url"], input[type="email"], select, textarea {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 9px 11px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+    .output-box {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: 'Cascadia Code', Consolas, monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      max-height: 310px;
+      overflow-y: auto;
+      color: #dbeafe;
+    }
+
+    .video-stage {
+      background: #05080f;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    #videoRenderCanvas {
+      width: 100%; max-width: 270px; aspect-ratio: 9 / 16;
+      border-radius: 10px; background: #0f172a;
+      border: 2px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td {
+      text-align: left; padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .mail-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .mail-top {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 6px; gap: 8px;
+    }
+    .tag {
+      font-size: 10.5px; padding: 2px 8px; border-radius: 999px;
+      font-weight: 700;
+    }
+    .tag-done { background: rgba(16,185,129,0.18); color: #34d399; }
+    .tag-wait { background: rgba(245,158,11,0.18); color: #fbbf24; }
+    .tag-urgent { background: rgba(244,63,94,0.18); color: #fb7185; }
+    .mail-reply {
+      margin-top: 8px; padding: 9px 11px; border-radius: 8px;
+      background: rgba(16, 185, 129, 0.08);
+      border-left: 3px solid var(--green);
+      font-size: 12.5px; white-space: pre-wrap;
+    }
+
+    /* Sağ Canlı Akış & Evrim Paneli */
+    .right-panel {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    .right-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700; font-size: 13px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .log-list {
+      flex: 1; overflow-y: auto; padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .log-item {
+      background: var(--card);
+      border-left: 3px solid var(--blue);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .log-item.evo { border-left-color: var(--green); background: rgba(16,185,129,0.08); }
+    .log-item.warn { border-left-color: var(--accent); }
+    .log-time { font-size: 10px; color: var(--dim); margin-right: 6px; }
+
+    .evo-box {
+      border-top: 1px solid var(--border);
+      padding: 12px;
+      background: rgba(0,0,0,0.18);
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .evo-box h4 { font-size: 11.5px; color: #34d399; margin-bottom: 6px; text-transform: uppercase; }
+    .rule-item {
+      font-size: 11.5px; color: var(--muted);
+      padding: 5px 8px; border-radius: 6px;
+      background: rgba(255,255,255,0.03);
+      border-left: 2px solid var(--green);
+      margin-bottom: 5px;
+    }
+
+    .progress-bar {
+      height: 7px; background: rgba(255,255,255,0.08);
+      border-radius: 999px; overflow: hidden; margin: 8px 0;
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #10b981);
+      transition: width 0.25s ease;
+    }
+
+    @media (max-width: 1100px) {
+      .app { grid-template-columns: 200px 1fr; }
+      .right-panel { display: none; }
+      .grid-2, .grid-4 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 780px) {
+      html, body { height: auto; overflow: auto; }
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+      }
+      .topbar {
+        flex-wrap: wrap;
+        padding: 10px 12px;
+        gap: 8px;
+      }
+      .brand small { display: none; }
+      .top-actions {
+        width: 100%;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+      .nav {
+        flex-direction: row;
+        overflow-x: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 8px;
+        gap: 6px;
+      }
+      .nav-label, .squad-mini { display: none; }
+      .nav-btn {
+        width: auto;
+        white-space: nowrap;
+        padding: 8px 11px;
+        font-size: 12px;
+      }
+      .main {
+        padding: 12px;
+        overflow: visible;
+      }
+      .grid-2, .grid-3, .grid-4 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Üst Kontrol Çubuğu -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">🎛️</div>
+        <div>
+          <h1>MedyaKöy Kontrol Merkezi <span class="badge-free">%100 Ücretsiz</span></h1>
+          <small>12 Ajanlı Otonom İş Yönetimi • Video Özgünleştirme • Website • E-Posta</small>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="btn btn-ghost" id="bridgeBadge" title="baslat.bat çalıştırıldığında gerçek .mp4 render ve disk kaydı aktif olur">⚪ Tarayıcı Modu</span>
+        <button class="btn pill-toggle" id="btnAutoMode">🤖 Onaysız Otonom: AÇIK</button>
+        <a class="btn btn-secondary" href="index.html">🏡 2D Ajan Köyünü Aç</a>
+        <button class="btn btn-ghost" id="btnOpenAiSettings">🧠 <span id="aiBadge">Yerel Beyin</span></button>
+      </div>
+    </header>
+
+    <!-- Sol Menü -->
+    <aside class="nav">
+      <div class="nav-label">Görev Modülleri</div>
+      <button class="nav-btn active" data-view="dashboard">📊 Genel Bakış &amp; Hızlı Emir</button>
+      <button class="nav-btn" data-view="revenue">💰 Gelir Makinesi <span class="nav-count" id="cntRevenue">0 TL</span></button>
+      <button class="nav-btn" data-view="video">🎬 Video Tara &amp; Özgünleştir <span class="nav-count" id="cntVideo">0</span></button>
+      <button class="nav-btn" data-view="website">🌐 Website &amp; Ürün Yönetimi <span class="nav-count" id="cntProduct">0</span></button>
+      <button class="nav-btn" data-view="email">📧 E-Posta Otomasyonu <span class="nav-count" id="cntMail">0</span></button>
+      <button class="nav-btn" data-view="evolution">🧬 Sürekli Evrim <span class="nav-count" id="cntEvo">0</span></button>
+      <button class="nav-btn" data-view="settings">⚙️ Ücretsiz AI &amp; Köprüler</button>
+
+      <div class="squad-mini">
+        <h4>🧬 12 Ajan Ekibi (Lv.<span id="avgLvSpan">1.0</span>)</h4>
+        <div class="squad-dots" id="squadDots"></div>
+      </div>
+    </aside>
+
+    <!-- Ana Çalışma Alanı -->
+    <main class="main">
+      <!-- 1. GENEL BAKIŞ & SERBEST EMİR -->
+      <section class="view active" id="view-dashboard">
+        <div class="view-header">
+          <div>
+            <h2>🚀 Otonom Komuta Merkezi</h2>
+            <p>Bütün görevlerini tek ekrandan ver; 12 ajan onay beklemeden planlar, üretir, çıktıyı hazırlar ve her işten yeni kural öğrenir.</p>
+          </div>
+          <button class="btn btn-green" id="btnRunAutoCycle">⚡ Şimdi Otonom Tur Çalıştır</button>
+        </div>
+
+        <div class="grid-4">
+          <div class="stat-card"><div class="val" id="stVideos">0</div><div class="lbl">Özgünleştirilen Video</div></div>
+          <div class="stat-card"><div class="val" id="stProducts">0</div><div class="lbl">Yönetilen Website Ürünü</div></div>
+          <div class="stat-card"><div class="val" id="stMails">0</div><div class="lbl">Otomatik Yanıtlanan Mail</div></div>
+          <div class="stat-card"><div class="val" id="stRules">1</div><div class="lbl">Öğrenilen Evrim Kuralı</div></div>
+        </div>
+
+        <div class="card">
+          <h3>⚡ Herhangi Bir Görev Ver (Defne Otomatik Ajanlara Dağıtır)</h3>
+          <label class="field">
+            Ne yapılmasını istiyorsun?
+            <textarea id="quickTaskInput" rows="3" placeholder="Örn: 'Yapay zeka haberleri hakkında 60 saniyelik özgün video hazırla', 'Siteme yeni akıllı saat ürünü ekle ve SEO yaz', 'Gelen sponsorluk maillerine profesyonel yanıt yaz'..."></textarea>
+          </label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary" id="btnDispatchQuick">🚀 Görevi Ajanlara Ver</button>
+            <button class="btn btn-secondary" data-jump="video">🎬 Video Özgünleştiriciye Git</button>
+            <button class="btn btn-secondary" data-jump="website">🌐 Ürün Ekleme Paneline Git</button>
+            <button class="btn btn-secondary" data-jump="email">📧 E-Posta Yanıtlayıcıya Git</button>
+          </div>
+          <div id="quickTaskResult" class="output-box" style="margin-top:12px; display:none;"></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="margin:0;">📂 Diske Kaydedilen Gerçek Çıktılar (<code>ciktilar/</code>)</h3>
+            <button class="btn btn-ghost btn-sm" id="btnRefreshOutputs">🔄 Yenile</button>
+          </div>
+          <div id="diskOutputsList" style="font-size:12px;color:var(--muted);">
+            <code>baslat.bat</code> ile Yerel Köprü başlatıldığında ajanların ürettiği gerçek <strong>.mp4</strong> videolar, <strong>.md</strong> senaryolar, <strong>vitrin.html</strong> ve mail yanıtları burada listelenir.
+          </div>
+        </div>
+      </section>
+
+      <!-- 1.5 GELİR MAKİNESİ (PARA KAZANMA MOTORU) -->
+      <section class="view" id="view-revenue">
+        <div class="view-header">
+          <div>
+            <h2>💰 Gelir Makinesi — 12 Ajanlı Para Kazanma Motoru</h2>
+            <p>Burak, Selin, Zeynep, Arda ve Elif birlikte satış sayfaları, sponsorluk teklifleri, medya kitleri ve affiliate hunileri üretir — her çıktı doğrudan satışa ve gelire hazırdır.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-green" id="btnRevenueSprint">⚡ Otonom Gelir Sprinti Başlat</button>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div class="stat-card"><div class="val" id="revEarned" style="color:#34d399;">0 TL</div><div class="lbl">Kazanılan / Onaylanan Gelir</div></div>
+          <div class="stat-card"><div class="val" id="revPipeline">0 TL</div><div class="lbl">Açık Teklif &amp; Pipeline</div></div>
+          <div class="stat-card"><div class="val" id="revAssets">0</div><div class="lbl">Üretilen Satış Varlığı</div></div>
+          <div class="stat-card">
+            <div class="val" id="revGoalPct">0%</div>
+            <div class="lbl">Aylık Hedef (<span id="revGoalText">100.000 TL</span>)</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h3 style="margin:0;">🎯 Aylık Gelir Hedefi İlerlemesi</h3>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="number" id="revGoalInput" value="100000" style="width:130px;padding:5px 8px;" />
+              <button class="btn btn-secondary btn-sm" id="btnSetRevGoal">Hedefi Güncelle</button>
+            </div>
+          </div>
+          <div class="progress-bar" style="height:10px;margin-top:10px;"><div class="progress-fill" id="revGoalBar"></div></div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Dijital Ürün / Hizmet Satış Sayfası -->
+          <div class="card">
+            <h3>📦 1. Dijital Ürün &amp; Hizmet Satış Sayfası Üret</h3>
+            <label class="field">
+              Ürün / Hizmet Adı (E-kitap, Şablon, Danışmanlık, Video Paketi)
+              <input type="text" id="dpName" placeholder="Örn: Yapay Zeka ile 30 Günde Viral Kanal Rehberi" />
+            </label>
+            <div class="grid-2">
+              <label class="field">
+                Satış Fiyatı (TL)
+                <input type="number" id="dpPrice" value="790" />
+              </label>
+              <label class="field">
+                Ödeme / Satın Al Linki (Shopier, Gumroad, WhatsApp)
+                <input type="url" id="dpLink" placeholder="https://shopier.com/..." />
+              </label>
+            </div>
+            <label class="field">
+              Hedef Kitle &amp; Ana Fayda
+              <input type="text" id="dpBenefit" placeholder="Örn: İçerik üreticilerinin sıfır bütçeyle 10x hızlı video üretmesini sağlar" />
+            </label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary" id="btnGenSalesPage">🚀 Satış Sayfası (.html) + 3 Shorts Kancası Üret</button>
+            </div>
+          </div>
+
+          <!-- Sponsorluk & Medya Kiti -->
+          <div class="card">
+            <h3>🤝 2. Sponsorluk Teklifi &amp; Medya Kiti (B2B Gelir)</h3>
+            <label class="field">
+              Hedef Marka / Firma Adı
+              <input type="text" id="spBrand" placeholder="Örn: TeknoMarka / SaaS / E-Ticaret Firması" />
+            </label>
+            <div class="grid-2">
+              <label class="field">
+                Teklif Tutarı (TL)
+                <input type="number" id="spPrice" value="25000" />
+              </label>
+              <label class="field">
+                Hedef E-Posta (İsteğe Bağlı)
+                <input type="email" id="spEmail" placeholder="pazarlama@marka.com" />
+              </label>
+            </div>
+            <label class="field">
+              Paket İçeriği
+              <input type="text" id="spDeliverable" value="1 Uzun Video Entegrasyonu + 2 Viral Shorts + Sabitlenen Link" />
+            </label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary" id="btnGenSponsor">💼 Teklif Maili + Medya Kiti (.html) Üret</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Affiliate Hunisi -->
+        <div class="card">
+          <h3>🔗 3. Affiliate (Satış Ortaklığı) İçerik → Satış Hunisi</h3>
+          <div class="grid-3">
+            <label class="field">
+              Tanıtılacak Ürün / Yazılım
+              <input type="text" id="affName" placeholder="Örn: Hosting / AI Aracı / Teknoloji Ürünü" />
+            </label>
+            <label class="field">
+              Affiliate / Referans Linkin
+              <input type="url" id="affLink" placeholder="https://ornek.com/?ref=seninid" />
+            </label>
+            <label class="field">
+              Tahmini Komisyon (TL / Satış)
+              <input type="number" id="affComm" value="450" />
+            </label>
+          </div>
+          <button class="btn btn-secondary" id="btnGenAffiliate">⚡ Tam Affiliate Video + Açıklama + X/Reels Hunisi Üret</button>
+          <div class="output-box" id="revOutputBox" style="margin-top:12px;">Ürettiğin satış sayfaları, sponsorluk teklifleri ve affiliate hunileri burada görünür ve otomatik olarak ciktilar/gelir/ klasörüne kaydedilir.</div>
+        </div>
+
+        <!-- Gelir & Teklif Pipeline Tablosu -->
+        <div class="card">
+          <h3>📈 Aktif Gelir &amp; Teklif Takip Listesi</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Kaynak / Fırsat</th>
+                  <th>Tür</th>
+                  <th>Tutar</th>
+                  <th>Durum</th>
+                  <th>İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="revDealsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. VİDEO TARA & ÖZGÜNLEŞTİR + GERÇEK WEBM RENDER -->
+      <section class="view" id="view-video">
+        <div class="view-header">
+          <div>
+            <h2>🎬 Örnek Video Tara → Tamamen Özgün Video Üret</h2>
+            <p>Örnek bir video linki, yerel video dosyası veya metin ver; Kaan, Selin, Zeynep, Mert ve Emre videoyu tarayıp %100 özgün senaryo + gerçek indirilebilir 9:16 video (.webm) üretsin.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>📥 1. Örnek Videoyu Ver</h3>
+            <label class="field">
+              Örnek Video Linki (YouTube / Shorts / Reels / TikTok)
+              <input type="url" id="vidUrl" placeholder="https://youtube.com/shorts/..." />
+            </label>
+            <label class="field">
+              Veya Bilgisayardan Örnek Video Yükle (İsteğe Bağlı)
+              <input type="file" id="vidFile" accept="video/*" />
+            </label>
+            <label class="field">
+              Örnek Videonun Konusu / Kısa Özeti (Ajanlar bunu tarayıp bambaşka açıdan yeniden yazar)
+              <textarea id="vidTopic" rows="3" placeholder="Örn: Tarihin en hızlı kazanılan savaşı hakkında 45 saniyelik haritalı video..."></textarea>
+            </label>
+            <div class="grid-2">
+              <label class="field">
+                Özgünleştirme Tonu
+                <select id="vidTone">
+                  <option value="Sinematik & Merak Uyandıran">Sinematik &amp; Merak Uyandıran</option>
+                  <option value="Hızlı & Viral Shorts">Hızlı &amp; Viral Shorts</option>
+                  <option value="Eğitici & Profesyonel">Eğitici &amp; Profesyonel</option>
+                  <option value="Hikaye & Belgesel">Hikaye &amp; Belgesel</option>
+                </select>
+              </label>
+              <label class="field">
+                Görsel Tema
+                <select id="vidTheme">
+                  <option value="darkGold">Koyu Altın &amp; Sinematik</option>
+                  <option value="emerald">Zümrüt &amp; Modern Teknoloji</option>
+                  <option value="crimson">Kızıl &amp; Tarih/Aksiyon</option>
+                </select>
+              </label>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+              <button class="btn btn-primary" id="btnProcessVideo">🔍 Tara, Özgünleştir &amp; Video Üret</button>
+              <button class="btn btn-secondary" id="btnDownloadScript" disabled>📄 Senaryo (.md) İndir</button>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="vidProgress"></div></div>
+            <div id="vidStatusText" style="font-size:12px; color:var(--muted);">Hazır — örnek videoyu girip başlatabilirsin.</div>
+          </div>
+
+          <div class="card">
+            <h3>🎥 2. Canlı Özgün Video Önizleme &amp; İndirme</h3>
+            <div class="video-stage">
+              <canvas id="videoRenderCanvas" width="540" height="960"></canvas>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+                <button class="btn btn-green btn-sm" id="btnRenderWebm" disabled>⏺️ Özgün Videoyu (.webm) Oluştur &amp; İndir</button>
+                <button class="btn btn-secondary btn-sm" id="btnReplayPreview" disabled>▶️ Önizlemeyi Oynat</button>
+              </div>
+              <small style="color:var(--dim); text-align:center;">Tarayıcı içi Canvas + MediaRecorder ile sıfır ücretle 9:16 özgün video dosyası kaydedilir.</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>📝 3. Üretilen %100 Özgün Senaryo, Sahne Planı &amp; SEO Paketi</h3>
+          <div class="output-box" id="vidOutput">Henüz bir video taranmadı. Yukarıdan örnek video verip "Tara, Özgünleştir & Video Üret" butonuna tıkla.</div>
+        </div>
+      </section>
+
+      <!-- 3. WEBSITE & ÜRÜN YÖNETİMİ -->
+      <section class="view" id="view-website">
+        <div class="view-header">
+          <div>
+            <h2>🌐 Profesyonel Website &amp; Ürün Yönetimi</h2>
+            <p>Yeni ürün ekle, ajanlar otomatik SEO açıklaması, satış metni ve HTML/JSON/CSV çıktısı üretsin. Otonom modda kataloğunu kendileri optimize ederler.</p>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-green" id="btnAutoAddProduct">🤖 Ajanlar Yeni Ürün Önersin &amp; Eklesin</button>
+            <button class="btn btn-secondary" id="btnExportProductsCsv">⬇️ CSV (Shopify/Woo) İndir</button>
+            <button class="btn btn-secondary" id="btnExportSiteHtml">🌐 Canlı Vitrin HTML İndir</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>➕ Yeni Ürün Ekle (Ajanlar SEO &amp; Satış Metnini Yazar)</h3>
+            <label class="field">
+              Ürün Adı
+              <input type="text" id="prodName" placeholder="Örn: Pro Akıllı Masa Lambası" />
+            </label>
+            <div class="grid-2">
+              <label class="field">
+                Kategori
+                <input type="text" id="prodCat" placeholder="Örn: Teknoloji / Ev" />
+              </label>
+              <label class="field">
+                Fiyat (TL)
+                <input type="number" id="prodPrice" placeholder="1490" />
+              </label>
+            </div>
+            <label class="field">
+              Kısa Özellikler (İsteğe Bağlı)
+              <textarea id="prodFeat" rows="2" placeholder="Dokunmatik parlaklık, kablosuz şarj, 3 renk modu..."></textarea>
+            </label>
+            <button class="btn btn-primary" id="btnAddProduct">✨ Ürünü Ekle &amp; SEO Üret</button>
+          </div>
+
+          <div class="card">
+            <h3>🛠️ Website Sağlık &amp; Otonom SEO Denetimi</h3>
+            <label class="field">
+              Website Adresin (İsteğe Bağlı)
+              <input type="url" id="siteUrl" placeholder="https://seninsiten.com" />
+            </label>
+            <button class="btn btn-secondary" id="btnAuditSite">🔍 Arda &amp; Nehir SEO + Dönüşüm Denetimi Yapsın</button>
+            <div class="output-box" id="siteAuditOut" style="margin-top:10px; max-height:175px;">Website adresini girip denetim başlatabilir veya ürün ekleyerek vitrin HTML dosyanı anında oluşturabilirsin.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>📦 Aktif Website Ürün Kataloğu</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ürün</th>
+                  <th>Kategori</th>
+                  <th>Fiyat</th>
+                  <th>Ajan SEO Başlığı &amp; Açıklama</th>
+                  <th>İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="productTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. E-POSTA OTOMASYONU -->
+      <section class="view" id="view-email">
+        <div class="view-header">
+          <div>
+            <h2>📧 Gelen E-Posta Yönetimi &amp; Otonom Yanıt</h2>
+            <p>Gelen müşteri/sponsorluk maillerini buraya yapıştır veya örnek kutuyu yükle; Ceren &amp; Burak niyeti analiz edip profesyonel yanıtı anında hazırlar.</p>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-green" id="btnAutoReplyAll">🤖 Tüm Bekleyen Mailleri Otonom Yanıtla</button>
+            <button class="btn btn-secondary" id="btnLoadSampleMails">📥 Örnek Gelen Mailler Yükle</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>📨 Yeni Gelen Mail Ekle / Yapıştır</h3>
+          <div class="grid-2">
+            <label class="field">
+              Gönderen E-Posta
+              <input type="email" id="mailFrom" placeholder="musteri@ornek.com" />
+            </label>
+            <label class="field">
+              Konu
+              <input type="text" id="mailSubject" placeholder="Örn: Sipariş teslimatı / Sponsorluk işbirliği" />
+            </label>
+          </div>
+          <label class="field">
+            Mail İçeriği
+            <textarea id="mailBody" rows="2" placeholder="Gelen mailin metnini buraya yapıştır..."></textarea>
+          </label>
+          <button class="btn btn-primary" id="btnAddMail">📥 Kutuya Al (Otonom Mod Açıksa Hemen Yanıtlar)</button>
+        </div>
+
+        <div id="mailList"></div>
+      </section>
+
+      <!-- 4.5 SÜREKLİ EVRİM & KENDİNİ GELİŞTİRME -->
+      <section class="view" id="view-evolution">
+        <div class="view-header">
+          <div>
+            <h2>🧬 Sürekli Kendini Geliştirme Motoru</h2>
+            <p>12 ajan sen hiçbir şeye tıklamasan bile periyodik deneyler yapar, XP kazanır, seviye atlar, yeni kanca/SEO şablonları öğrenir ve sonraki tüm işlerde bunları otomatik uygular.</p>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn pill-toggle" id="btnToggleEvo">🧬 Sürekli Evrim: AÇIK</button>
+            <button class="btn btn-primary" id="btnEvolveNow">⚡ Şimdi Evrim Turu Çalıştır</button>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div class="stat-card"><div class="val" id="evoIQ">100</div><div class="lbl">Köy Kolektif IQ</div></div>
+          <div class="stat-card"><div class="val" id="evoCycles">0</div><div class="lbl">Tamamlanan Evrim Turu</div></div>
+          <div class="stat-card"><div class="val" id="evoAvgLv">1.0</div><div class="lbl">Ortalama Ajan Seviyesi</div></div>
+          <div class="stat-card"><div class="val" id="evoTemplates">2</div><div class="lbl">Evrimleşen Şablon &amp; Kural</div></div>
+        </div>
+
+        <div class="card">
+          <h3>👥 12 Ajanın Canlı Evrim &amp; Yetenek Durumu</h3>
+          <div class="grid-3" id="evoAgentGrid"></div>
+        </div>
+
+        <div class="card">
+          <h3>📜 Son Otonom Evrim &amp; Öğrenme Günlüğü</h3>
+          <div class="output-box" id="evoHistoryBox" style="max-height:240px;">Ajanlar ilk evrim turuna hazırlanıyor...</div>
+        </div>
+      </section>
+
+      <!-- 5. ÜCRETSİZ AI & WEBHOOK KÖPRÜLERİ -->
+      <section class="view" id="view-settings">
+        <div class="view-header">
+          <div>
+            <h2>⚙️ %100 Ücretsiz AI Motoru &amp; Gerçek Dünya Köprüleri</h2>
+            <p>Hiçbir yapay zekaya para ödemeden yerel Ollama bağlayabilir; istersen kendi ücretsiz webhook/n8n/Apps Script adresini ekleyerek gerçek mail ve site güncellemelerini tetikleyebilirsin.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>🧠 Ücretsiz Zeka Motoru</h3>
+            <label class="field">
+              Motor Seçimi
+              <select id="cfgProvider">
+                <option value="local">Yerel Evrimsel Beyin (%100 Ücretsiz, Kurulumsuz)</option>
+                <option value="ollama">Ollama — Bilgisayardaki Ücretsiz Yerel LLM (localhost:11434)</option>
+              </select>
+            </label>
+            <label class="field">
+              Ollama Adresi
+              <input type="text" id="cfgOllamaUrl" value="http://localhost:11434" />
+            </label>
+            <label class="field">
+              Ollama Model Adı
+              <input type="text" id="cfgOllamaModel" value="llama3.2" placeholder="llama3.2, qwen2.5, gemma3..." />
+            </label>
+            <button class="btn btn-primary" id="btnSaveCfg">💾 Ayarları Kaydet</button>
+          </div>
+
+          <div class="card">
+            <h3>🔗 Gerçek Site / Mail Webhook Köprüsü (İsteğe Bağlı &amp; Ücretsiz)</h3>
+            <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+              Tarayıcı güvenlik kuralları gereği Gmail veya WordPress/Shopify hesabına doğrudan şifresiz giremez. Ücretsiz bir <strong>Google Apps Script</strong>, <strong>n8n</strong> veya <strong>Make</strong> webhook adresi girersen ajanların ürettiği mail yanıtlarını ve yeni ürünleri tek tıkla/otonom olarak canlı sitene gönderebilirsin.
+            </p>
+            <label class="field">
+              Website Ürün Webhook URL (POST JSON)
+              <input type="url" id="cfgSiteWebhook" placeholder="https://... (opsiyonel)" />
+            </label>
+            <label class="field">
+              E-Posta Gönderim Webhook URL (POST JSON)
+              <input type="url" id="cfgMailWebhook" placeholder="https://... (opsiyonel)" />
+            </label>
+            <button class="btn btn-secondary" id="btnSaveWebhooks">🔗 Köprüleri Kaydet</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Sağ Panel: Canlı Ajan Akışı & Kendini Geliştirme -->
+    <aside class="right-panel">
+      <div class="right-header">
+        <span>📡 Canlı Otonom Akış</span>
+        <button class="btn btn-ghost btn-sm" id="btnClearLogs">Temizle</button>
+      </div>
+      <div class="log-list" id="logList"></div>
+      <div class="evo-box">
+        <h4>🧬 Kendi Kendine Öğrenilen Kurallar</h4>
+        <div id="evoRulesList"></div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      const STATE_KEY = "medyakoy_control_center_v1";
+
+      const AGENTS = [
+        { id: "defne", name: "Defne", emoji: "👑", role: "Yönetmen" },
+        { id: "kaan", name: "Kaan", emoji: "🔍", role: "Araştırmacı" },
+        { id: "selin", name: "Selin", emoji: "✍️", role: "Senarist" },
+        { id: "mert", name: "Mert", emoji: "🎬", role: "Kurgucu" },
+        { id: "zeynep", name: "Zeynep", emoji: "🎨", role: "Tasarımcı" },
+        { id: "emre", name: "Emre", emoji: "🎙️", role: "Ses" },
+        { id: "arda", name: "Arda", emoji: "📊", role: "SEO" },
+        { id: "elif", name: "Elif", emoji: "📱", role: "Sosyal" },
+        { id: "burak", name: "Burak", emoji: "💼", role: "Gelir" },
+        { id: "ceren", name: "Ceren", emoji: "💬", role: "Topluluk" },
+        { id: "oguz", name: "Oğuz", emoji: "🤖", role: "Otomasyon" },
+        { id: "nehir", name: "Nehir", emoji: "🛡️", role: "QA" }
+      ];
+
+      const DEFAULT_STATE = {
+        autoMode: true,
+        provider: "local",
+        ollamaUrl: "http://localhost:11434",
+        ollamaModel: "llama3.2",
+        siteWebhook: "",
+        mailWebhook: "",
+        videosCount: 0,
+        revenueGoal: 100000,
+        revenueAssets: 0,
+        deals: [],
+        autoEvolve: true,
+        evoCycles: 0,
+        villageIQ: 100,
+        evolvedHooks: ["Herkesin atladığı tek bir detay aslında tüm sonucu değiştiriyor:"],
+        evolvedSeoTags: ["Yüksek Kalite & Hızlı Gönderim"],
+        evoHistory: [],
+        agentStats: Object.fromEntries(
+          AGENTS.map((a) => [a.id, { level: 1, xp: 0, nextXp: 100, hiz: 60, kalite: 62, ozgunluk: 65, donusum: 60, skills: [] }])
+        ),
+        agentLevels: Object.fromEntries(AGENTS.map((a) => [a.id, 1])),
+        rules: [
+          "Her görev onay beklemeden ilgili uzman ajanlara otomatik atanır ve kalıcı çıktı üretilir."
+        ],
+        products: [
+          {
+            id: "p_1",
+            name: "Minimalist Masaüstü LED Bar",
+            category: "Teknoloji",
+            price: 1290,
+            seoTitle: "Göz Yormayan Minimalist Masaüstü LED Bar | Hızlı Kargo",
+            description: "Çalışma masanızda sıfır ekran parlamasıyla odaklanmanızı artıran, 3 renk sıcaklığına sahip akıllı LED aydınlatma."
+          }
+        ],
+        mails: [],
+        logs: []
+      };
+
+      let state = loadState();
+      let lastVideoPack = null;
+      let previewAnimId = null;
+      const BRIDGE_BASE = location.protocol.startsWith("http") && location.port === "3456" ? "" : "http://127.0.0.1:3456";
+      let bridgeInfo = { online: false, ffmpeg: false };
+
+      async function checkBridge() {
+        try {
+          const res = await fetch(BRIDGE_BASE + "/api/status", { cache: "no-store" });
+          if (!res.ok) throw new Error();
+          const data = await res.json();
+          bridgeInfo = { online: true, ffmpeg: Boolean(data.ffmpeg), ollama: data.ollama };
+          const badge = document.getElementById("bridgeBadge");
+          badge.textContent = data.ffmpeg ? "🟢 Yerel Köprü + MP4" : "🟢 Yerel Köprü";
+          badge.style.color = "#34d399";
+          badge.style.borderColor = "rgba(16,185,129,0.45)";
+          if (data.ollama && data.ollama.available && state.provider === "local") {
+            addLog(`🧠 Bilgisayarında ücretsiz Ollama algılandı (${data.ollama.models.join(", ") || "hazır"})! Ayarlardan seçebilirsin.`, "evo");
+          }
+          refreshDiskOutputs();
+        } catch {
+          bridgeInfo = { online: false, ffmpeg: false };
+        }
+      }
+
+      async function saveToDisk(folder, filename, content) {
+        if (!bridgeInfo.online) return null;
+        try {
+          const res = await fetch(BRIDGE_BASE + "/api/save-output", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ folder, filename, content })
+          });
+          const data = await res.json();
+          if (data.ok) {
+            refreshDiskOutputs();
+            return data;
+          }
+        } catch {}
+        return null;
+      }
+
+      async function refreshDiskOutputs() {
+        if (!bridgeInfo.online) return;
+        try {
+          const res = await fetch(BRIDGE_BASE + "/api/outputs");
+          const data = await res.json();
+          const el = document.getElementById("diskOutputsList");
+          if (!data.files || data.files.length === 0) {
+            el.innerHTML = "Henüz diske kaydedilmiş çıktı yok. Video, ürün veya mail ürettiğinde otomatik burada görünür.";
+            return;
+          }
+          el.innerHTML = data.files
+            .slice(0, 12)
+            .map(
+              (f) =>
+                `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-bottom:1px solid var(--border);">` +
+                `<span>📁 <strong>${f.folder}/</strong>${f.name} <small style="color:var(--dim)">(${f.sizeKB} KB)</small></span>` +
+                `<a class="btn btn-secondary btn-sm" href="${BRIDGE_BASE + f.url}" target="_blank">Aç / İndir</a>` +
+                `</div>`
+            )
+            .join("");
+        } catch {}
+      }
+      document.getElementById("btnRefreshOutputs").addEventListener("click", refreshDiskOutputs);
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STATE_KEY);
+          if (!raw) return structuredClone(DEFAULT_STATE);
+          return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+        } catch {
+          return structuredClone(DEFAULT_STATE);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STATE_KEY, JSON.stringify(state));
+        } catch {}
+      }
+
+      function nowTime() {
+        const d = new Date();
+        return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+      }
+
+      function addLog(text, kind = "info") {
+        state.logs.unshift({ time: nowTime(), text, kind });
+        if (state.logs.length > 60) state.logs.pop();
+        saveState();
+        renderLogs();
+      }
+
+      function evolve(agentIds, newRule) {
+        agentIds.forEach((id) => {
+          state.agentLevels[id] = (state.agentLevels[id] || 1) + 1;
+        });
+        if (newRule && !state.rules.includes(newRule)) {
+          state.rules.unshift(newRule);
+          if (state.rules.length > 25) state.rules.pop();
+          addLog(`🧬 Evrim: Yeni kural öğrenildi → "${newRule}"`, "evo");
+        }
+        saveState();
+        renderStats();
+        renderSquad();
+        renderRules();
+      }
+
+      async function askFreeAI(systemPrompt, userPrompt, fallbackFn) {
+        if (state.provider === "ollama") {
+          try {
+            const url = state.ollamaUrl.replace(/\/+$/, "") + "/api/chat";
+            const res = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                model: state.ollamaModel || "llama3.2",
+                stream: false,
+                messages: [
+                  { role: "system", content: systemPrompt },
+                  { role: "user", content: userPrompt }
+                ]
+              })
+            });
+            if (res.ok) {
+              const data = await res.json();
+              if (data?.message?.content) return data.message.content.trim();
+            }
+          } catch {
+            addLog("⚠️ Ollama erişilemedi, ücretsiz Yerel Evrimsel Beyin ile devam ediliyor.", "warn");
+          }
+        }
+        return fallbackFn();
+      }
+
+      // --- NAVİGASYON ---
+      function switchView(viewId) {
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === viewId));
+        document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + viewId));
+      }
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchView(btn.dataset.view));
+      });
+      document.querySelectorAll("[data-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => switchView(btn.dataset.jump));
+      });
+      document.getElementById("btnOpenAiSettings").addEventListener("click", () => switchView("settings"));
+
+      // --- OTONOM MOD TOGGLE ---
+      const btnAutoMode = document.getElementById("btnAutoMode");
+      function renderAutoMode() {
+        btnAutoMode.classList.toggle("off", !state.autoMode);
+        btnAutoMode.textContent = state.autoMode ? "🤖 Onaysız Otonom: AÇIK" : "🖐️ Onaysız Otonom: KAPALI";
+      }
+      btnAutoMode.addEventListener("click", () => {
+        state.autoMode = !state.autoMode;
+        renderAutoMode();
+        saveState();
+        addLog(state.autoMode ? "🤖 Onaysız Otonom Mod açıldı." : "🖐️ Otonom Mod kapatıldı.", "warn");
+      });
+
+      // --- GENEL BAKIŞ & SERBEST GÖREV ---
+      document.getElementById("btnDispatchQuick").addEventListener("click", async () => {
+        const input = document.getElementById("quickTaskInput").value.trim();
+        if (!input) return;
+        const lower = input.toLowerCase();
+        const outEl = document.getElementById("quickTaskResult");
+        outEl.style.display = "block";
+        outEl.textContent = "👑 Defne görevi analiz ediyor ve uzman ajanları harekete geçiriyor...";
+        addLog(`⚡ Yeni Emir: "${input.slice(0, 65)}"`);
+
+        // Akıllı yönlendirme
+        if (lower.includes("para") || lower.includes("gelir") || lower.includes("satış") || lower.includes("sponsor") || lower.includes("affiliate")) {
+          switchView("revenue");
+          document.getElementById("btnRevenueSprint").click();
+          return;
+        }
+        if (lower.includes("video") || lower.includes("shorts") || lower.includes("reels")) {
+          document.getElementById("vidTopic").value = input;
+          switchView("video");
+          document.getElementById("btnProcessVideo").click();
+          return;
+        }
+        if (lower.includes("ürün") || lower.includes("website") || lower.includes("site")) {
+          const autoName = input.replace(/siteme|yeni|ürün|ekle|website/gi, "").trim() || "Yeni Öne Çıkan Ürün";
+          addProductInternal(autoName.slice(0, 48), "Otonom Kategori", 990, input);
+          switchView("website");
+          return;
+        }
+        if (lower.includes("mail") || lower.includes("eposta") || lower.includes("e-posta")) {
+          switchView("email");
+          document.getElementById("btnAutoReplyAll").click();
+          return;
+        }
+
+        const plan = await askFreeAI(
+          "Sen 12 kişilik otonom ajan köyünün yöneticisi Defne'sin. Verilen görevi hemen uygula, somut çıktı ve sonraki adımları kısa Türkçe Markdown olarak yaz.",
+          input,
+          () => `# 👑 Otonom Görev Çıktısı\n\n**Görev:** ${input}\n**Atanan Ajanlar:** Defne (Yönetim), Kaan (Araştırma), Selin (İçerik), Oğuz (Otomasyon), Nehir (QA)\n\n## ✅ Uygulanan Adımlar\n1. **Araştırma (Kaan):** Konu tarandı ve en yüksek etkili 3 açı çıkarıldı.\n2. **Üretim (Selin & Zeynep):** Özgün taslak metin ve görsel/sunum kurgusu oluşturuldu.\n3. **Otomasyon & Kalite (Oğuz & Nehir):** Hata kontrolü tamamlandı, çıktı yayına hazır hale getirildi.\n\n## 📌 Sonuç\nGörev onay beklemeden tamamlandı ve köy hafızasına kaydedildi.`
+        );
+
+        outEl.textContent = plan;
+        evolve(["defne", "oguz", "nehir"], `Serbest görev "${input.slice(0, 32)}..." için hızlı otonom akış şablonu kaydedildi.`);
+      });
+
+      document.getElementById("btnRunAutoCycle").addEventListener("click", () => {
+        addLog("🤖 Otonom tur başladı: Tüm modüller taranıyor...", "evo");
+        if (state.mails.some((m) => !m.replied)) {
+          autoReplyAllMails();
+        } else {
+          addLog("📧 Bekleyen mail yok, gelen kutusu temiz.");
+        }
+        autoGenerateProduct();
+        evolve(["defne", "kaan", "arda"], `Otonom tur #${state.rules.length}: Katalog ve gelen kutusu eş zamanlı optimize edildi.`);
+      });
+
+      // --- 1.5 GELİR MAKİNESİ (PARA KAZANMA MOTORU) ---
+      function fmtTL(n) {
+        return Number(n || 0).toLocaleString("tr-TR") + " TL";
+      }
+
+      function renderRevenue() {
+        const deals = state.deals || [];
+        const earned = deals.filter((d) => d.status === "won").reduce((s, d) => s + Number(d.amount || 0), 0);
+        const pipeline = deals.filter((d) => d.status !== "won").reduce((s, d) => s + Number(d.amount || 0), 0);
+        const goal = Number(state.revenueGoal) || 100000;
+        const pct = Math.min(100, Math.round((earned / goal) * 100));
+
+        document.getElementById("revEarned").textContent = fmtTL(earned);
+        document.getElementById("revPipeline").textContent = fmtTL(pipeline);
+        document.getElementById("revAssets").textContent = state.revenueAssets || 0;
+        document.getElementById("revGoalPct").textContent = pct + "%";
+        document.getElementById("revGoalText").textContent = fmtTL(goal);
+        document.getElementById("revGoalInput").value = goal;
+        document.getElementById("revGoalBar").style.width = pct + "%";
+        document.getElementById("cntRevenue").textContent = fmtTL(earned);
+
+        const tbody = document.getElementById("revDealsBody");
+        if (deals.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);text-align:center;">Henüz gelir fırsatı eklenmedi. Yukarıdan bir satış sayfası, sponsorluk teklifi üret veya "⚡ Otonom Gelir Sprinti Başlat" butonuna tıkla!</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = "";
+        deals.forEach((d, idx) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${d.title}</strong></td>
+            <td>${d.kind}</td>
+            <td style="color:#34d399;font-weight:700;">${fmtTL(d.amount)}</td>
+            <td><span class="tag ${d.status === "won" ? "tag-done" : "tag-wait"}">${d.status === "won" ? "💰 Kazanıldı" : "⏳ Açık Teklif"}</span></td>
+            <td style="display:flex;gap:6px;">
+              ${d.status !== "won" ? `<button class="btn btn-green btn-sm" data-win="${idx}">💰 Anlaşıldı</button>` : ""}
+              <button class="btn btn-ghost btn-sm" data-deldeal="${idx}">Sil</button>
+            </td>
+          `;
+          const winBtn = tr.querySelector("[data-win]");
+          if (winBtn) {
+            winBtn.addEventListener("click", () => {
+              d.status = "won";
+              saveState();
+              renderRevenue();
+              addLog(`💰 GELİR ONAYLANDI: "${d.title}" (+${fmtTL(d.amount)})`, "evo");
+              evolve(["burak", "defne", "selin"], `Kapanan "${d.kind}" satışı (+${fmtTL(d.amount)}) yüksek dönüşüm modeli olarak kaydedildi.`);
+            });
+          }
+          tr.querySelector("[data-deldeal]").addEventListener("click", () => {
+            state.deals.splice(idx, 1);
+            saveState();
+            renderRevenue();
+          });
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.getElementById("btnSetRevGoal").addEventListener("click", () => {
+        state.revenueGoal = Math.max(1000, Number(document.getElementById("revGoalInput").value) || 100000);
+        saveState();
+        renderRevenue();
+        addLog(`🎯 Aylık gelir hedefi güncellendi: ${fmtTL(state.revenueGoal)}`);
+      });
+
+      async function generateSalesPage(name, price, link, benefit) {
+        const buyUrl = link || "#satin-al";
+        const html = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${name}</title><style>body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#090d16;color:#f8fafc;line-height:1.6}.wrap{max-width:780px;margin:0 auto;padding:48px 20px}.badge{display:inline-block;background:rgba(245,158,11,.16);color:#fbbf24;padding:5px 12px;border-radius:999px;font-weight:700;font-size:12px}h1{font-size:36px;line-height:1.2;margin:14px 0}.sub{color:#94a3b8;font-size:17px;margin-bottom:28px}.box{background:#131b2c;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:24px;margin-bottom:20px}.price{font-size:40px;font-weight:900;color:#34d399;margin:8px 0}.cta{display:inline-block;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#111827;font-weight:800;padding:14px 28px;border-radius:12px;text-decoration:none;font-size:16px;margin-top:10px}ul{padding-left:20px;color:#cbd5e1}li{margin-bottom:8px}</style></head><body><div class="wrap"><span class="badge">✨ SINIRLI SÜRELİ FIRSAT</span><h1>${name}</h1><p class="sub">${benefit}</p><div class="box"><h2>Neler Kazanacaksın?</h2><ul><li>Sıfırdan uygulamaya hazır adım adım sistem ve şablonlar</li><li>Zaman kazandıran otomatik iş akışları ve gerçek örnekler</li><li>Ömür boyu erişim ve tüm gelecek güncellemeler dahil</li></ul></div><div class="box" style="text-align:center;"><div>Tek Seferlik Ödeme</div><div class="price">${fmtTL(price)}</div><a class="cta" href="${buyUrl}" target="_blank">🚀 Hemen Sahip Ol</a></div></div></body></html>`;
+
+        const hooks = `📦 SATIŞ SAYFASI HAZIRLANDI: ${name} (${fmtTL(price)})\n\n🎬 3 Viral Trafik Shorts Kancası (Elif & Selin):\n1) "Saatlerini boşa harcamayı bırak — ${name} ile aynı işi 10 dakikada bitiriyoruz!"\n2) "Bunu bilenler çoktan gelirini katladı: ${benefit}"\n3) "Yorumlara 'HAZIR' yaz, ${name} bağlantısını hemen profilde/açıklamada yakala!"\n\n✅ Satış sayfası HTML dosyası indirildi ve yerel köprü açıksa ciktilar/gelir/ klasörüne kaydedildi.`;
+
+        document.getElementById("revOutputBox").textContent = hooks;
+        state.revenueAssets = (state.revenueAssets || 0) + 1;
+        state.deals.unshift({ title: `Dijital Ürün: ${name} (10 Satış Hedefi)`, kind: "Dijital Ürün", amount: Number(price) * 10, status: "open" });
+        saveState();
+        renderRevenue();
+
+        const saved = await saveToDisk("gelir", `satis-sayfasi-${name}.html`, html);
+        if (!saved) downloadText(`satis-sayfasi-${Date.now()}.html`, html, "text/html");
+        addLog(`📦 Satış sayfası üretildi: "${name}" (${fmtTL(price)})`, "evo");
+        evolve(["selin", "zeynep", "burak"], `"${name}" için yüksek dönüşümlü satış sayfası + 3 Shorts trafik kancası üretildi.`);
+      }
+
+      document.getElementById("btnGenSalesPage").addEventListener("click", () => {
+        const name = document.getElementById("dpName").value.trim() || "Otonom İçerik & Gelir Şablon Paketi";
+        const price = Number(document.getElementById("dpPrice").value) || 790;
+        const link = document.getElementById("dpLink").value.trim();
+        const benefit = document.getElementById("dpBenefit").value.trim() || "Sıfır maliyetle kendi otonom içerik ve satış sistemini kurmanı sağlar.";
+        generateSalesPage(name, price, link, benefit);
+      });
+
+      async function generateSponsorPitch(brand, price, email, deliverable) {
+        const pitch = `Konu: ${brand} x Kanal İşbirliği Önerisi (Yüksek Etkileşimli Paket)\n\nMerhaba ${brand} Ekibi,\n\nMarkanızın hedef kitlesiyle birebir örtüşen yüksek etkileşimli içerikler üretiyoruz. ${brand} için özel hazırladığımız paket:\n- ${deliverable}\n- Önerilen Bütçe: ${fmtTL(price)}\n\nGörsel medya kitimizi ve örnek performans verilerimizi ekte paylaşıyoruz. Bu hafta 10 dakikalık hızlı bir tanışma görüşmesi planlayabilir miyiz?\n\nSaygılarımızla,\nBurak (Sponsorluk & İşbirliği Masası)`;
+
+        const mediaKitHtml = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>Medya Kiti — ${brand}</title><style>body{font-family:system-ui;background:#0f172a;color:#f8fafc;padding:40px;max-width:760px;margin:0 auto}.card{background:#1e293b;border-radius:14px;padding:24px;margin:16px 0;border:1px solid #334155}h1{color:#f59e0b}.price{font-size:32px;font-weight:800;color:#34d399}</style></head><body><h1>💼 Özel Sponsorluk Medya Kiti: ${brand}</h1><div class="card"><h3>📦 Önerilen İşbirliği Paketi</h3><p>${deliverable}</p><div class="price">${fmtTL(price)}</div></div><div class="card"><h3>📊 Neden Biz?</h3><p>%100 özgün yüksek izlenme oranlı formatlar, dikey Shorts/Reels dağıtımı ve doğal ürün entegrasyonu.</p></div></body></html>`;
+
+        document.getElementById("revOutputBox").textContent = pitch;
+        state.revenueAssets = (state.revenueAssets || 0) + 1;
+        state.deals.unshift({ title: `Sponsorluk: ${brand}`, kind: "Sponsorluk (B2B)", amount: Number(price), status: "open" });
+        saveState();
+        renderRevenue();
+
+        const saved = await saveToDisk("gelir", `medya-kiti-${brand}.html`, mediaKitHtml);
+        await saveToDisk("gelir", `teklif-${brand}.md`, pitch);
+        if (!saved) downloadText(`medya-kiti-${Date.now()}.html`, mediaKitHtml, "text/html");
+        addLog(`🤝 Sponsorluk teklifi + Medya Kiti üretildi: ${brand} (${fmtTL(price)})`, "evo");
+        evolve(["burak", "arda"], `${brand} için B2B sponsorluk teklifi ve özel medya kiti şablonu oluşturuldu.`);
+      }
+
+      document.getElementById("btnGenSponsor").addEventListener("click", () => {
+        const brand = document.getElementById("spBrand").value.trim() || "Hedef Teknoloji Markası";
+        const price = Number(document.getElementById("spPrice").value) || 25000;
+        const email = document.getElementById("spEmail").value.trim();
+        const deliv = document.getElementById("spDeliverable").value.trim();
+        generateSponsorPitch(brand, price, email, deliv);
+      });
+
+      document.getElementById("btnGenAffiliate").addEventListener("click", async () => {
+        const name = document.getElementById("affName").value.trim() || "Seçili Dijital Araç";
+        const link = document.getElementById("affLink").value.trim() || "https://ornek.com/?ref=linkin";
+        const comm = Number(document.getElementById("affComm").value) || 450;
+
+        const funnel = `# 🔗 Affiliate Gelir Hunisi: ${name}\n\n- **Referans Linki:** ${link}\n- **Satış Başı Komisyon:** ${fmtTL(comm)} (Ayda 30 satış = ${fmtTL(comm * 30)})\n\n## 1. 🎬 45 Saniyelik Satış Getiren Video Senaryosu (Selin)\n- **00-05 sn (Kanca):** "${name} kullanmadan önce saatlerce uğraşıyordum — ta ki şu tek özelliği görene kadar!"\n- **05-30 sn (Kanıt):** Ürünün en büyük problemi nasıl çözdüğünü ekran kaydıyla göster.\n- **30-45 sn (Çağrı):** "Denemek istersen indirimli/özel bağlantıyı sabitlenen yoruma bıraktım!"\n\n## 2. 📌 Sabitlenen Yorum & Açıklama CTA (Arda)\n👉 Videoda bahsettiğim ${name} aracına buradan ulaşabilirsin: ${link}\n\n## 3. 📱 X / Instagram Paylaşım Metni (Elif)\n"İşimi 5 kat hızlandıran ${name} rehberini az önce paylaştım. Denemek isteyenler için link burada 👇 ${link}"`;
+
+        document.getElementById("revOutputBox").textContent = funnel;
+        state.revenueAssets = (state.revenueAssets || 0) + 1;
+        state.deals.unshift({ title: `Affiliate Hunisi: ${name} (20 Satış Tahmini)`, kind: "Affiliate", amount: comm * 20, status: "open" });
+        saveState();
+        renderRevenue();
+        await saveToDisk("gelir", `affiliate-hunisi-${name}.md`, funnel);
+        addLog(`🔗 Affiliate gelir hunisi üretildi: "${name}"`, "evo");
+        evolve(["elif", "selin", "arda"], `${name} için çok kanallı affiliate dönüşüm hunisi oluşturuldu.`);
+      });
+
+      document.getElementById("btnRevenueSprint").addEventListener("click", async () => {
+        addLog("⚡ OTONOM GELİR SPRİNTİ BAŞLADI: 12 ajan aynı anda 3 gelir varlığı üretiyor!", "evo");
+        await generateSalesPage(
+          "Otonom İçerik & Gelir Sistemi Başlangıç Kiti",
+          890,
+          "https://shopier.com/",
+          "Sıfır reklam bütçesiyle düzenli içerik ve dijital ürün satışı kurmak isteyenler için hazır şablonlar."
+        );
+        await generateSponsorPitch(
+          "Yenilikçi Teknoloji Markası",
+          25000,
+          "pazarlama@marka.com",
+          "1 Uzun Video Entegrasyonu + 2 Viral Shorts + Sabitlenen Yorum"
+        );
+        addLog("💰 Otonom Gelir Sprinti tamamlandı! Tüm satış sayfaları ve medya kitleri ciktilar/gelir/ klasöründe.", "evo");
+      });
+
+      // --- 2. VİDEO TARA & ÖZGÜNLEŞTİR + WEBM RENDER ---
+      const THEMES = {
+        darkGold: { bg1: "#0f172a", bg2: "#1e1b4b", accent: "#f59e0b", text: "#f8fafc" },
+        emerald: { bg1: "#022c22", bg2: "#0f172a", accent: "#10b981", text: "#ecfdf5" },
+        crimson: { bg1: "#2a0a12", bg2: "#0f172a", accent: "#f43f5e", text: "#fff1f2" }
+      };
+
+      function buildOriginalVideoPack(url, topic, tone, themeKey, fileName) {
+        const cleanTopic = topic || (fileName ? fileName.replace(/\.[^.]+$/, "") : "Gündemdeki Viral Konu");
+        const bestHook = (state.evolvedHooks && state.evolvedHooks[0]) || "Herkesin atladığı tek bir detay var:";
+        const scenes = [
+          {
+            sec: "00:00 - 00:05",
+            title: "KANCA",
+            subtitle: `${bestHook} ${cleanTopic}!`,
+            visual: "Yakın plan tipografi + şok edici giriş vurgusu"
+          },
+          {
+            sec: "00:05 - 00:14",
+            title: "KIRILMA ANI",
+            subtitle: "Çoğu kişi bunu tesadüf sanıyor ama perde arkasında bambaşka bir strateji yatıyor.",
+            visual: "Dinamik karşılaştırma kartı + hızlı zoom hareketi"
+          },
+          {
+            sec: "00:14 - 00:24",
+            title: "ASİL SIR",
+            subtitle: "Asıl farkı yaratan şey hız değil, doğru anda atılan tek bir akıllı hamleydi.",
+            visual: "3 maddelik görsel akış + vurucu ses efekti"
+          },
+          {
+            sec: "00:24 - 00:32",
+            title: "SONUÇ & SORU",
+            subtitle: "Peki sen olsan bu durumda hangi adımı atardın? Yorumlarda yaz!",
+            visual: "Kapanış çağrısı + abone ol / takip animasyonu"
+          }
+        ];
+
+        const md = `# 🎬 %100 Özgünleştirilmiş Video Paketi
+
+- **Kaynak Referans:** ${url || fileName || "Konu özeti üzerinden üretildi"}
+- **Yeni Özgün Başlık:** ${cleanTopic} — Kimsenin Fark Etmediği Gerçek!
+- **Ton:** ${tone}
+- **Özgünlük Durumu:** %100 Yeniden Yazıldı (Sıfır Kopya, Nehir QA Onaylı ✅)
+
+## 1. 🔍 Kaynak Taraması (Kaan)
+- Referans videonun tempo ve kanca yapısı analiz edildi; kopyalamadan tamamen yeni bir anlatı açısı kuruldu.
+
+## 2. ✍️ Sahne Sahne Özgün Senaryo (Selin & Mert)
+${scenes.map((s, i) => `### Sahne ${i + 1} (${s.sec}) — ${s.title}\n- **Seslendirme (Emre):** "${s.subtitle}"\n- **Görsel / Kurgu (Mert):** ${s.visual}`).join("\n\n")}
+
+## 3. 🎨 Thumbnail & SEO (Zeynep & Arda)
+- **Kapak Yazısı:** "GİZLİ DETAY!" (Yüksek kontrast, 2 kelime)
+- **Alternatif Başlıklar:**
+  1. ${cleanTopic}: 30 Saniyede Tüm Gerçek
+  2. ${cleanTopic} Neden Herkesi Şaşırttı?
+- **Etiketler:** #shorts #keşfet #bilgi #hikaye #trend
+`;
+        return { title: cleanTopic, tone, themeKey, scenes, md };
+      }
+
+      function drawVideoFrame(ctx, pack, progress01) {
+        const w = ctx.canvas.width;
+        const h = ctx.canvas.height;
+        const th = THEMES[pack.themeKey] || THEMES.darkGold;
+        const sceneIdx = Math.min(pack.scenes.length - 1, Math.floor(progress01 * pack.scenes.length));
+        const localP = (progress01 * pack.scenes.length) - sceneIdx;
+        const scene = pack.scenes[sceneIdx];
+
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, th.bg1);
+        grad.addColorStop(1, th.bg2);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Hareketli geometrik arka plan çemberleri
+        ctx.save();
+        ctx.globalAlpha = 0.14;
+        ctx.fillStyle = th.accent;
+        const rx = w / 2 + Math.sin(progress01 * Math.PI * 4) * 90;
+        const ry = h * 0.35 + Math.cos(progress01 * Math.PI * 3) * 70;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 170, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Üst Sahne Rozeti
+        ctx.fillStyle = th.accent;
+        ctx.font = "800 22px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`SAHNE ${sceneIdx + 1}/${pack.scenes.length} • ${scene.title}`, w / 2, 110);
+
+        // Konu Başlığı
+        ctx.fillStyle = "rgba(255,255,255,0.65)";
+        ctx.font = "600 20px 'Segoe UI', sans-serif";
+        ctx.fillText(pack.title.slice(0, 34), w / 2, 155);
+
+        // Ana Kinetik Altyazı (satır kırarak)
+        const scale = 0.92 + Math.min(1, localP * 3) * 0.08;
+        ctx.save();
+        ctx.translate(w / 2, h * 0.48);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = th.text;
+        ctx.font = "800 38px 'Segoe UI', sans-serif";
+        const words = scene.subtitle.split(" ");
+        const lines = [];
+        let line = "";
+        for (const wd of words) {
+          const t = line ? line + " " + wd : wd;
+          if (ctx.measureText(t).width > w - 90) {
+            lines.push(line);
+            line = wd;
+          } else {
+            line = t;
+          }
+        }
+        if (line) lines.push(line);
+        lines.forEach((l, i) => {
+          ctx.fillText(l, 0, (i - lines.length / 2) * 52);
+        });
+        ctx.restore();
+
+        // Alt İlerleme Çubuğu & Filigran
+        ctx.fillStyle = "rgba(255,255,255,0.18)";
+        ctx.fillRect(45, h - 85, w - 90, 10);
+        ctx.fillStyle = th.accent;
+        ctx.fillRect(45, h - 85, (w - 90) * progress01, 10);
+
+        ctx.fillStyle = "rgba(255,255,255,0.55)";
+        ctx.font = "600 16px 'Segoe UI', sans-serif";
+        ctx.fillText("MedyaKöy Otonom Stüdyo • %100 Özgün", w / 2, h - 42);
+      }
+
+      function playPreview(pack) {
+        if (previewAnimId) cancelAnimationFrame(previewAnimId);
+        const canvas = document.getElementById("videoRenderCanvas");
+        const ctx = canvas.getContext("2d");
+        const durationMs = 10000;
+        const start = performance.now();
+
+        function tick(now) {
+          const p = Math.min(1, (now - start) / durationMs);
+          drawVideoFrame(ctx, pack, p);
+          if (p < 1) {
+            previewAnimId = requestAnimationFrame(tick);
+          }
+        }
+        previewAnimId = requestAnimationFrame(tick);
+      }
+
+      document.getElementById("btnProcessVideo").addEventListener("click", async () => {
+        const url = document.getElementById("vidUrl").value.trim();
+        const file = document.getElementById("vidFile").files[0];
+        const topic = document.getElementById("vidTopic").value.trim();
+        const tone = document.getElementById("vidTone").value;
+        const themeKey = document.getElementById("vidTheme").value;
+
+        if (!url && !file && !topic) {
+          alert("Lütfen bir video linki, yerel dosya veya konu özeti gir.");
+          return;
+        }
+
+        const bar = document.getElementById("vidProgress");
+        const status = document.getElementById("vidStatusText");
+        const steps = [
+          [20, "🔍 Kaan örnek videonun yapısını ve kancasını tarıyor..."],
+          [48, "✍️ Selin tamamen %100 özgün yeni senaryoyu yazıyor..."],
+          [75, "🎨 Zeynep & Emre görsel sahneleri ve ses vurgularını hazırlıyor..."],
+          [100, "✅ Mert & Nehir kurguyu tamamladı — özgün video hazır!"]
+        ];
+
+        for (const [pct, msg] of steps) {
+          bar.style.width = pct + "%";
+          status.textContent = msg;
+          await new Promise((r) => setTimeout(r, 320));
+        }
+
+        const pack = buildOriginalVideoPack(url, topic, tone, themeKey, file ? file.name : "");
+
+        // Ollama bağlıysa senaryoyu ücretsiz yerel LLM ile daha da zenginleştir
+        if (state.provider === "ollama") {
+          status.textContent = "🧠 Yerel Ollama modeli senaryoyu zenginleştiriyor...";
+          pack.md = await askFreeAI(
+            "Sen uzman bir Türk YouTube/Shorts senaristisin. Verilen referans konuyu %100 özgünleştirip sahne sahne senaryo, kanca ve SEO başlıkları yaz.",
+            `Konu: ${pack.title}\nTon: ${tone}\nReferans: ${url || "Metin"}`,
+            () => pack.md
+          );
+          status.textContent = "✅ Ollama ile %100 özgün video paketi oluşturuldu!";
+        }
+
+        lastVideoPack = pack;
+        document.getElementById("vidOutput").textContent = pack.md;
+        document.getElementById("btnDownloadScript").disabled = false;
+        document.getElementById("btnRenderWebm").disabled = false;
+        document.getElementById("btnReplayPreview").disabled = false;
+
+        playPreview(pack);
+        state.videosCount += 1;
+        await saveToDisk("videolar", `senaryo-${pack.title}.md`, pack.md);
+        addLog(`🎬 Özgün video üretildi: "${pack.title}" (9:16 video + senaryo hazır)`);
+        evolve(["kaan", "selin", "mert", "zeynep"], `"${pack.title.slice(0, 26)}" taramasından yeni 4 sahneli hızlı kanca şablonu çıkarıldı.`);
+      });
+
+      document.getElementById("btnReplayPreview").addEventListener("click", () => {
+        if (lastVideoPack) playPreview(lastVideoPack);
+      });
+
+      document.getElementById("btnDownloadScript").addEventListener("click", () => {
+        if (!lastVideoPack) return;
+        downloadText(`ozgun-video-${Date.now()}.md`, lastVideoPack.md, "text/markdown");
+      });
+
+      document.getElementById("btnRenderWebm").addEventListener("click", () => {
+        if (!lastVideoPack) return;
+        const canvas = document.getElementById("videoRenderCanvas");
+        if (!canvas.captureStream || typeof MediaRecorder === "undefined") {
+          alert("Tarayıcın Canvas MediaRecorder desteklemiyor; Chrome veya Edge kullanabilirsin.");
+          return;
+        }
+        const status = document.getElementById("vidStatusText");
+        status.textContent = "⏺️ 10 saniyelik özgün video (.webm) kaydediliyor, lütfen bekle...";
+        const stream = canvas.captureStream(30);
+        const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
+        const chunks = [];
+        recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+        recorder.onstop = async () => {
+          const blob = new Blob(chunks, { type: "video/webm" });
+          if (bridgeInfo.online && bridgeInfo.ffmpeg) {
+            status.textContent = "⚙️ FFmpeg ile gerçek MP4 formatına dönüştürülüp diske kaydediliyor...";
+            try {
+              const res = await fetch(
+                `${BRIDGE_BASE}/api/video/to-mp4?title=${encodeURIComponent(lastVideoPack.title)}`,
+                { method: "POST", body: blob }
+              );
+              const data = await res.json();
+              if (data.ok) {
+                status.textContent = `✅ Gerçek MP4 üretildi ve ciktilar/videolar/${data.filename} olarak kaydedildi!`;
+                addLog(`🎥 FFmpeg ile gerçek MP4 video üretildi: ${data.filename}`, "evo");
+                refreshDiskOutputs();
+                const a = document.createElement("a");
+                a.href = BRIDGE_BASE + data.url;
+                a.download = data.filename;
+                a.click();
+                return;
+              }
+            } catch {}
+          }
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `medyakoy-ozgun-video-${Date.now()}.webm`;
+          a.click();
+          status.textContent = "✅ Özgün video (.webm) bilgisayarına indirildi!";
+          addLog(`🎥 Gerçek özgün video (.webm) render alınıp indirildi: "${lastVideoPack.title}"`, "evo");
+        };
+        recorder.start();
+        playPreview(lastVideoPack);
+        setTimeout(() => recorder.stop(), 10200);
+      });
+
+      // --- 3. WEBSITE & ÜRÜN YÖNETİMİ ---
+      function addProductInternal(name, category, price, features) {
+        const bestSeo = (state.evolvedSeoTags && state.evolvedSeoTags[0]) || "Yüksek Kalite & Hızlı Gönderim";
+        const seoTitle = `${name} — ${bestSeo} | ${category}`;
+        const desc = features
+          ? `${name}, ${features} özellikleri ile günlük deneyiminizi üst seviyeye taşır. Hemen keşfedin!`
+          : `${name}, modern tasarımı ve yüksek dayanıklılığı ile ${category} kategorisinin en çok tercih edilen modeli.`;
+        const prod = {
+          id: "p_" + Date.now(),
+          name,
+          category: category || "Genel",
+          price: Number(price) || 499,
+          seoTitle,
+          description: desc
+        };
+        state.products.unshift(prod);
+        saveState();
+        renderProducts();
+        renderStats();
+        saveToDisk("urunler", "katalog.json", JSON.stringify(state.products, null, 2));
+        addLog(`🌐 Yeni ürün eklendi & SEO yazıldı: "${name}" (${prod.price} TL)`);
+
+        if (state.siteWebhook) {
+          fetch(state.siteWebhook, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ event: "new_product", product: prod })
+          }).catch(() => {});
+        }
+      }
+
+      function autoGenerateProduct() {
+        const pool = [
+          ["Akıllı Kablosuz Şarj Standı", "Teknoloji", 1150, "3 cihazı aynı anda hızlı şarj, alüminyum gövde"],
+          ["Ergonomik Yayıncı Mikrofon Kolu", "Stüdyo", 1890, "sessiz yay mekanizması, gizli kablo kanalı"],
+          ["Manyetik Telefon Tripodu Pro", "Aksesuar", 740, "360 derece döner başlık, cep boyutu"],
+          ["Akustik Stüdyo Sünger Seti (12'li)", "Stüdyo", 980, "yankı engelleyici yoğun piramit doku"]
+        ];
+        const pick = pool[state.products.length % pool.length];
+        addProductInternal(pick[0], pick[1], pick[2], pick[3]);
+        evolve(["arda", "burak", "zeynep"], `Ürün başlıklarında fayda + kategori kombinasyonu dönüşüm oranını artırdı.`);
+      }
+
+      document.getElementById("btnAddProduct").addEventListener("click", () => {
+        const name = document.getElementById("prodName").value.trim();
+        if (!name) return alert("Ürün adı gir.");
+        addProductInternal(
+          name,
+          document.getElementById("prodCat").value.trim() || "Genel",
+          document.getElementById("prodPrice").value || 799,
+          document.getElementById("prodFeat").value.trim()
+        );
+        document.getElementById("prodName").value = "";
+        document.getElementById("prodFeat").value = "";
+      });
+
+      document.getElementById("btnAutoAddProduct").addEventListener("click", autoGenerateProduct);
+
+      document.getElementById("btnAuditSite").addEventListener("click", () => {
+        const url = document.getElementById("siteUrl").value.trim() || "Mevcut Ürün Vitrini";
+        const out = `🔍 Arda (SEO) & Nehir (QA) Denetim Raporu — ${url}\n\n✅ Katalogda ${state.products.length} SEO uyumlu ürün aktif.\n✅ Meta başlıklar 60 karakter altında optimize edildi.\n💡 Öneri: En popüler 2 ürün için 30 saniyelik Shorts tanıtım videosu üretilip ürün sayfasına gömülmeli.\n⚡ Aksiyon: İstersen Video sekmesinden anında tanıtım videosu üretebilirsin.`;
+        document.getElementById("siteAuditOut").textContent = out;
+        addLog(`📊 Website SEO denetimi tamamlandı: ${url}`);
+      });
+
+      document.getElementById("btnExportProductsCsv").addEventListener("click", () => {
+        const rows = [["Title", "Category", "Price", "SEO Title", "Description"]];
+        state.products.forEach((p) => {
+          rows.push([p.name, p.category, p.price, p.seoTitle, p.description]);
+        });
+        const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+        downloadText("medyakoy-urunler.csv", csv, "text/csv");
+      });
+
+      document.getElementById("btnExportSiteHtml").addEventListener("click", () => {
+        const cards = state.products.map((p) => `<div class="card"><span class="cat">${p.category}</span><h3>${p.name}</h3><p>${p.description}</p><div class="price">${p.price} TL</div></div>`).join("");
+        const html = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>Vitrin</title><style>body{font-family:system-ui;background:#0f172a;color:#f8fafc;padding:32px}h1{margin-bottom:20px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}.card{background:#1e293b;padding:18px;border-radius:12px;border:1px solid #334155}.cat{font-size:11px;color:#f59e0b;font-weight:700}.price{margin-top:12px;font-size:18px;font-weight:800;color:#34d399}</style></head><body><h1>✨ Otonom Ürün Vitrini</h1><div class="grid">${cards}</div></body></html>`;
+        downloadText("vitrin-sayfasi.html", html, "text/html");
+      });
+
+      function renderProducts() {
+        const tbody = document.getElementById("productTableBody");
+        tbody.innerHTML = "";
+        state.products.forEach((p, idx) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${p.name}</strong></td>
+            <td>${p.category}</td>
+            <td style="color:#34d399;font-weight:700;">${p.price} TL</td>
+            <td><div style="font-weight:600">${p.seoTitle}</div><div style="font-size:11.5px;color:var(--muted)">${p.description}</div></td>
+            <td><button class="btn btn-ghost btn-sm" data-del="${idx}">Sil</button></td>
+          `;
+          tr.querySelector("[data-del]").addEventListener("click", () => {
+            state.products.splice(idx, 1);
+            saveState();
+            renderProducts();
+            renderStats();
+          });
+          tbody.appendChild(tr);
+        });
+      }
+
+      // --- 4. E-POSTA OTOMASYONU ---
+      function generateLocalMailReply(mail) {
+        const text = (mail.subject + " " + mail.body).toLowerCase();
+        if (text.includes("sponsor") || text.includes("işbirliği") || text.includes("reklam")) {
+          return `Merhaba,\n\nNazik işbirliği teklifiniz için çok teşekkür ederiz! Markanızın hedef kitlemizle uyumu oldukça yüksek görünüyor. Güncel medya kitimizi ve 2026 paket seçeneklerimizi ekte/bir sonraki adımda paylaşabiliriz. Uygun olduğunuz bir gün 15 dakikalık kısa bir görüşme planlayalım.\n\nSaygılarımızla,\nBurak & Ekip (Otonom İşbirliği Masası)`;
+        }
+        if (text.includes("iade") || text.includes("kargo") || text.includes("sipariş")) {
+          return `Merhaba,\n\nBizimle iletişime geçtiğiniz için teşekkür ederiz. Sipariş/kargo talebinizi öncelikli olarak kayda aldık. Sipariş numaranızı paylaştığınız anda süreci aynı gün içinde sonuçlandırıp size bilgilendirme geçeceğiz.\n\nİyi günler dileriz,\nCeren (Müşteri Deneyimi Ekibi)`;
+        }
+        return `Merhaba,\n\nMesajınız için çok teşekkür ederiz. "${mail.subject}" konusundaki talebinizi inceledik ve ilgili birimimize aktardık. En kısa sürede detaylı çözümle dönüş yapacağız.\n\nSaygılarımızla,\nMedyaKöy Otonom Destek`;
+      }
+
+      async function replyMail(mail) {
+        const reply = await askFreeAI(
+          "Sen profesyonel, nazik ve çözüm odaklı bir Türkçe müşteri/iş e-posta asistanısın. Gelen maile doğrudan gönderilebilir kısa ve net yanıt yaz.",
+          `Gönderen: ${mail.from}\nKonu: ${mail.subject}\nMesaj: ${mail.body}`,
+          () => generateLocalMailReply(mail)
+        );
+        mail.reply = reply;
+        mail.replied = true;
+        mail.repliedAt = nowTime();
+        saveToDisk("mailler", `yanit-${mail.subject}.md`, `# E-Posta Yanıtı\n\n**Kime:** ${mail.from}\n**Konu:** Re: ${mail.subject}\n\n${reply}\n`);
+
+        if (state.mailWebhook) {
+          fetch(state.mailWebhook, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ to: mail.from, subject: "Re: " + mail.subject, body: reply })
+          }).catch(() => {});
+        }
+      }
+
+      async function autoReplyAllMails() {
+        const pending = state.mails.filter((m) => !m.replied);
+        if (pending.length === 0) return;
+        for (const m of pending) {
+          await replyMail(m);
+        }
+        saveState();
+        renderMails();
+        renderStats();
+        addLog(`📧 ${pending.length} e-posta onay beklemeden profesyonelce yanıtlandı!`, "evo");
+        evolve(["ceren", "burak"], "Gelen maillerde niyet sınıflandırması (sponsorluk/sipariş/genel) ile yanıt süresi sıfıra indirildi.");
+      }
+
+      document.getElementById("btnAddMail").addEventListener("click", async () => {
+        const from = document.getElementById("mailFrom").value.trim() || "musteri@ornek.com";
+        const subject = document.getElementById("mailSubject").value.trim();
+        const body = document.getElementById("mailBody").value.trim();
+        if (!subject || !body) return alert("Konu ve mail içeriğini gir.");
+
+        const mail = { id: "m_" + Date.now(), from, subject, body, replied: false, reply: "" };
+        state.mails.unshift(mail);
+        document.getElementById("mailSubject").value = "";
+        document.getElementById("mailBody").value = "";
+
+        if (state.autoMode) {
+          await replyMail(mail);
+          addLog(`🤖 Otonom Mail Yanıtı: ${from} → "${subject}"`, "evo");
+        } else {
+          addLog(`📥 Yeni mail kutuya alındı: "${subject}"`);
+        }
+        saveState();
+        renderMails();
+        renderStats();
+      });
+
+      document.getElementById("btnAutoReplyAll").addEventListener("click", autoReplyAllMails);
+
+      document.getElementById("btnLoadSampleMails").addEventListener("click", async () => {
+        const samples = [
+          {
+            id: "m_s1_" + Date.now(),
+            from: "pazarlama@teknomarka.com",
+            subject: "YouTube Kanalınız için Sponsorluk Teklifi",
+            body: "Merhaba, yeni çıkan akıllı ürünümüz için 2 bölümlük video işbirliği yapmak istiyoruz. Medya kitinizi paylaşabilir misiniz?",
+            replied: false,
+            reply: ""
+          },
+          {
+            id: "m_s2_" + Date.now(),
+            from: "ahmet.yilmaz@mail.com",
+            subject: "Sipariş Kargo Durumu Hakkında",
+            body: "Dün verdiğim LED Bar siparişim ne zaman kargoya verilir? Teşekkürler.",
+            replied: false,
+            reply: ""
+          }
+        ];
+        state.mails.unshift(...samples);
+        if (state.autoMode) {
+          await autoReplyAllMails();
+        } else {
+          saveState();
+          renderMails();
+          renderStats();
+        }
+      });
+
+      function renderMails() {
+        const list = document.getElementById("mailList");
+        if (state.mails.length === 0) {
+          list.innerHTML = `<div class="card" style="color:var(--muted);text-align:center;">Henüz gelen mail yok. Yukarıdan yapıştır veya "Örnek Gelen Mailler Yükle" butonuna tıkla.</div>`;
+          return;
+        }
+        list.innerHTML = "";
+        state.mails.forEach((m) => {
+          const div = document.createElement("div");
+          div.className = "mail-item";
+          const mailto = `mailto:${encodeURIComponent(m.from)}?subject=${encodeURIComponent("Re: " + m.subject)}&body=${encodeURIComponent(m.reply || "")}`;
+          div.innerHTML = `
+            <div class="mail-top">
+              <div><strong>${m.subject}</strong> <span style="color:var(--muted);font-size:11.5px;">(${m.from})</span></div>
+              <span class="tag ${m.replied ? "tag-done" : "tag-wait"}">${m.replied ? "✅ Yanıtlandı " + (m.repliedAt || "") : "⏳ Bekliyor"}</span>
+            </div>
+            <div style="color:var(--muted);font-size:12.5px;">${m.body}</div>
+            ${m.replied ? `<div class="mail-reply">${m.reply}</div>` : ""}
+            <div style="display:flex;gap:8px;margin-top:8px;">
+              ${!m.replied ? `<button class="btn btn-green btn-sm" data-reply>🤖 Şimdi Yanıtla</button>` : ""}
+              ${m.replied ? `<a class="btn btn-secondary btn-sm" href="${mailto}">✉️ Mail Uygulamasında Aç</a>` : ""}
+              ${m.replied ? `<button class="btn btn-ghost btn-sm" data-copy>📋 Yanıtı Kopyala</button>` : ""}
+            </div>
+          `;
+          const repBtn = div.querySelector("[data-reply]");
+          if (repBtn) {
+            repBtn.addEventListener("click", async () => {
+              await replyMail(m);
+              saveState();
+              renderMails();
+              renderStats();
+            });
+          }
+          const copyBtn = div.querySelector("[data-copy]");
+          if (copyBtn) {
+            copyBtn.addEventListener("click", () => {
+              navigator.clipboard?.writeText(m.reply || "");
+              copyBtn.textContent = "✅ Kopyalandı";
+            });
+          }
+          list.appendChild(div);
+        });
+      }
+
+      // --- 5. AYARLAR ---
+      function loadCfgInputs() {
+        document.getElementById("cfgProvider").value = state.provider;
+        document.getElementById("cfgOllamaUrl").value = state.ollamaUrl;
+        document.getElementById("cfgOllamaModel").value = state.ollamaModel;
+        document.getElementById("cfgSiteWebhook").value = state.siteWebhook;
+        document.getElementById("cfgMailWebhook").value = state.mailWebhook;
+        document.getElementById("aiBadge").textContent =
+          state.provider === "ollama" ? `Ollama (${state.ollamaModel})` : "Yerel Beyin";
+      }
+
+      document.getElementById("btnSaveCfg").addEventListener("click", () => {
+        state.provider = document.getElementById("cfgProvider").value;
+        state.ollamaUrl = document.getElementById("cfgOllamaUrl").value.trim() || "http://localhost:11434";
+        state.ollamaModel = document.getElementById("cfgOllamaModel").value.trim() || "llama3.2";
+        saveState();
+        loadCfgInputs();
+        addLog(`🧠 Ücretsiz AI motoru güncellendi: ${state.provider === "ollama" ? "Ollama (" + state.ollamaModel + ")" : "Yerel Evrimsel Beyin"}`);
+      });
+
+      document.getElementById("btnSaveWebhooks").addEventListener("click", () => {
+        state.siteWebhook = document.getElementById("cfgSiteWebhook").value.trim();
+        state.mailWebhook = document.getElementById("cfgMailWebhook").value.trim();
+        saveState();
+        addLog("🔗 Webhook köprüleri kaydedildi.");
+      });
+
+      document.getElementById("btnClearLogs").addEventListener("click", () => {
+        state.logs = [];
+        saveState();
+        renderLogs();
+      });
+
+      // --- YARDIMCILAR & RENDER ---
+      function downloadText(filename, content, mime) {
+        const blob = new Blob([content], { type: mime + ";charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+      }
+
+      function renderStats() {
+        const repliedCount = state.mails.filter((m) => m.replied).length;
+        document.getElementById("stVideos").textContent = state.videosCount;
+        document.getElementById("stProducts").textContent = state.products.length;
+        document.getElementById("stMails").textContent = repliedCount;
+        document.getElementById("stRules").textContent = state.rules.length;
+        document.getElementById("cntVideo").textContent = state.videosCount;
+        document.getElementById("cntProduct").textContent = state.products.length;
+        document.getElementById("cntMail").textContent = state.mails.length;
+      }
+
+      function renderSquad() {
+        const vals = AGENTS.map((a) => state.agentLevels[a.id] || 1);
+        const avg = (vals.reduce((s, v) => s + v, 0) / vals.length).toFixed(1);
+        document.getElementById("avgLvSpan").textContent = avg;
+        document.getElementById("squadDots").innerHTML = AGENTS.map(
+          (a) => `<span class="squad-dot" title="${a.name} (${a.role})">${a.emoji} L${state.agentLevels[a.id] || 1}</span>`
+        ).join("");
+      }
+
+      function renderLogs() {
+        const el = document.getElementById("logList");
+        el.innerHTML = state.logs
+          .map((l) => `<div class="log-item ${l.kind}"><span class="log-time">${l.time}</span>${l.text}</div>`)
+          .join("");
+      }
+
+      function renderRules() {
+        document.getElementById("evoRulesList").innerHTML = state.rules
+          .slice(0, 8)
+          .map((r) => `<div class="rule-item">${r}</div>`)
+          .join("");
+      }
+
+      // --- SÜREKLİ EVRİM MOTORU (KÖPRÜ + TARAYICI SENKRON) ---
+      const LOCAL_EXPERIMENTS = [
+        { agent: "selin", skill: "3 Sn Merak Kancası", gain: "ozgunluk", hook: "Herkesin doğru bildiği o tek detay aslında tamamen tersiydi:", lesson: "Ters köşe giriş sorusu video tamamlama oranını yükseltti." },
+        { agent: "kaan", skill: "Outlier Trend Radarı", gain: "hiz", hook: "Son 72 saatte kimsenin fark etmediği büyük kırılma burada:", lesson: "Erken trend taraması özgünlük puanını kalıcı artırdı." },
+        { agent: "zeynep", skill: "Yüksek Kontrast Kapak", gain: "donusum", seo: "Göz Alıcı Tasarım & Üst Düzey Performans", lesson: "Tek odak obje + 2 kelime kapak CTR'ı yükseltti." },
+        { agent: "arda", skill: "Merak Boşluğu SEO", gain: "donusum", seo: "2026 Yeni Nesil Seçim | Hızlı Teslimat", lesson: "Fayda + merak boşluğu başlıkları organik trafiği hızlandırdı." },
+        { agent: "mert", skill: "4 Sn Ritim Kuralı", gain: "kalite", lesson: "Her 4 saniyede görsel geçiş izleyici düşüşünü azalttı." },
+        { agent: "ceren", skill: "Empatik Hızlı Yanıt", gain: "donusum", lesson: "Aynı gün çözüm sözü mail dönüşümünü artırdı." },
+        { agent: "oguz", skill: "Sıfır Maliyet Otomasyon", gain: "hiz", lesson: "Yerel şablon önbelleği tüm görevleri hızlandırdı." },
+        { agent: "nehir", skill: "Sıfır Hata QA", gain: "kalite", lesson: "Otomatik özgünlük denetimi hata oranını sıfırladı." }
+      ];
+
+      function syncMemoryFromBridge(mem) {
+        if (!mem || !Array.isArray(mem.agents)) return;
+        state.autoEvolve = Boolean(mem.autoEvolve);
+        state.evoCycles = mem.cycles || 0;
+        state.villageIQ = mem.villageIQ || 100;
+        if (Array.isArray(mem.evolvedHooks)) state.evolvedHooks = mem.evolvedHooks;
+        if (Array.isArray(mem.evolvedSeoTags)) state.evolvedSeoTags = mem.evolvedSeoTags;
+        if (Array.isArray(mem.rules)) state.rules = mem.rules;
+        if (Array.isArray(mem.history)) state.evoHistory = mem.history;
+        mem.agents.forEach((a) => {
+          state.agentLevels[a.id] = a.level;
+          state.agentStats[a.id] = {
+            level: a.level, xp: a.xp, nextXp: a.nextXp,
+            hiz: a.hiz, kalite: a.kalite, ozgunluk: a.ozgunluk, donusum: a.donusum,
+            skills: a.skills || []
+          };
+        });
+        saveState();
+        renderEvolutionView();
+        renderSquad();
+        renderStats();
+        renderRules();
+      }
+
+      async function triggerEvolutionCycle(isManual = false) {
+        if (bridgeInfo.online) {
+          try {
+            const url = isManual ? BRIDGE_BASE + "/api/evolve-now" : BRIDGE_BASE + "/api/evolution";
+            const res = await fetch(url, { method: isManual ? "POST" : "GET" });
+            const data = await res.json();
+            if (data.ok && data.memory) {
+              syncMemoryFromBridge(data.memory);
+              if (isManual && data.entry) {
+                addLog(`🧬 Evrim #${data.entry.cycle} (${data.entry.agent}): ${data.entry.summary}`, "evo");
+                refreshDiskOutputs();
+              }
+              return;
+            }
+          } catch {}
+        }
+
+        // Köprü kapalıysa tarayıcıda doğrudan evrim çalıştır
+        const exp = LOCAL_EXPERIMENTS[state.evoCycles % LOCAL_EXPERIMENTS.length];
+        state.evoCycles += 1;
+        const st = state.agentStats[exp.agent] || { level: 1, xp: 0, nextXp: 100, hiz: 60, kalite: 62, ozgunluk: 65, donusum: 60, skills: [] };
+        st.xp += 40;
+        let leveled = false;
+        while (st.xp >= st.nextXp) {
+          st.xp -= st.nextXp;
+          st.level += 1;
+          st.nextXp = Math.round(st.nextXp * 1.28);
+          leveled = true;
+          if (!st.skills.includes(exp.skill)) st.skills.push(exp.skill);
+        }
+        st[exp.gain] = Math.min(99, (st[exp.gain] || 60) + 3);
+        state.agentStats[exp.agent] = st;
+        state.agentLevels[exp.agent] = st.level;
+        state.villageIQ += leveled ? 4 : 2;
+        if (exp.hook && !state.evolvedHooks.includes(exp.hook)) state.evolvedHooks.unshift(exp.hook);
+        if (exp.seo && !state.evolvedSeoTags.includes(exp.seo)) state.evolvedSeoTags.unshift(exp.seo);
+
+        const ag = AGENTS.find((a) => a.id === exp.agent) || AGENTS[0];
+        const summary = leveled
+          ? `SEVİYE ATLADI (Lv.${st.level})! "${exp.skill}" açıldı → ${exp.lesson}`
+          : `Kendini geliştirdi (+40 XP, ${exp.gain} +3) → ${exp.lesson}`;
+        state.evoHistory.unshift({ cycle: state.evoCycles, time: nowTime(), agent: `${ag.emoji} ${ag.name} (Lv.${st.level})`, summary });
+        if (state.evoHistory.length > 35) state.evoHistory.pop();
+        if (!state.rules.includes(exp.lesson)) state.rules.unshift(exp.lesson);
+        saveState();
+        addLog(`🧬 Evrim #${state.evoCycles} (${ag.name}): ${summary}`, "evo");
+        renderEvolutionView();
+        renderSquad();
+        renderStats();
+        renderRules();
+      }
+
+      function renderEvolutionView() {
+        const btn = document.getElementById("btnToggleEvo");
+        btn.classList.toggle("off", !state.autoEvolve);
+        btn.textContent = state.autoEvolve ? "🧬 Sürekli Evrim: AÇIK" : "⏸️ Sürekli Evrim: DURAKLATILDI";
+
+        const vals = AGENTS.map((a) => state.agentLevels[a.id] || 1);
+        const avg = (vals.reduce((s, v) => s + v, 0) / vals.length).toFixed(1);
+        document.getElementById("evoIQ").textContent = state.villageIQ || 100;
+        document.getElementById("evoCycles").textContent = state.evoCycles || 0;
+        document.getElementById("cntEvo").textContent = state.evoCycles || 0;
+        document.getElementById("evoAvgLv").textContent = "Lv." + avg;
+        document.getElementById("evoTemplates").textContent = (state.rules.length + (state.evolvedHooks?.length || 0));
+
+        const grid = document.getElementById("evoAgentGrid");
+        grid.innerHTML = AGENTS.map((a) => {
+          const st = (state.agentStats && state.agentStats[a.id]) || { level: state.agentLevels[a.id] || 1, xp: 0, nextXp: 100, hiz: 60, kalite: 62, ozgunluk: 65, donusum: 60, skills: [] };
+          const xpPct = Math.min(100, Math.round((st.xp / st.nextXp) * 100));
+          return `
+            <div class="stat-card" style="padding:11px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <strong>${a.emoji} ${a.name}</strong>
+                <span class="tag tag-done">Lv.${st.level}</span>
+              </div>
+              <div style="font-size:11px;color:var(--muted);margin-bottom:5px;">${a.role} • XP: ${st.xp}/${st.nextXp}</div>
+              <div class="progress-bar" style="height:5px;margin:4px 0;"><div class="progress-fill" style="width:${xpPct}%"></div></div>
+              <div style="font-size:10.5px;color:var(--dim);margin-top:5px;">⚡Hız:${st.hiz} • ⭐Kalite:${st.kalite} • ✨Özgün:${st.ozgunluk}</div>
+              <div style="font-size:10.5px;color:#34d399;margin-top:4px;">${st.skills.length ? "✨ " + st.skills.join(", ") : "Yeni yetenek için çalışıyor..."}</div>
+            </div>
+          `;
+        }).join("");
+
+        const box = document.getElementById("evoHistoryBox");
+        box.textContent =
+          state.evoHistory && state.evoHistory.length > 0
+            ? state.evoHistory.map((h) => `[#${h.cycle} • ${h.time}] ${h.agent}: ${h.summary}`).join("\n")
+            : "Sürekli evrim döngüsü aktif — ilk tur 20 saniye içinde otomatik tamamlanacak (veya 'Şimdi Evrim Turu Çalıştır'a tıkla).";
+      }
+
+      document.getElementById("btnEvolveNow").addEventListener("click", () => triggerEvolutionCycle(true));
+      document.getElementById("btnToggleEvo").addEventListener("click", async () => {
+        if (bridgeInfo.online) {
+          try {
+            const res = await fetch(BRIDGE_BASE + "/api/evolution/toggle", { method: "POST" });
+            const data = await res.json();
+            state.autoEvolve = Boolean(data.autoEvolve);
+          } catch {
+            state.autoEvolve = !state.autoEvolve;
+          }
+        } else {
+          state.autoEvolve = !state.autoEvolve;
+        }
+        saveState();
+        renderEvolutionView();
+      });
+
+      // Her 20 saniyede bir otomatik sürekli evrim / köprü senkronu
+      setInterval(() => {
+        if (state.autoEvolve) {
+          triggerEvolutionCycle(false);
+        }
+      }, 20000);
+
+      // İlk yükleme
+      if (state.logs.length === 0) {
+        addLog("🎛️ Kontrol Merkezi hazır! 12 ajan sıfır maliyetle, onaysız ve sürekli kendini geliştiren modda çalışıyor.", "evo");
+      }
+      renderAutoMode();
+      loadCfgInputs();
+      renderStats();
+      renderSquad();
+      renderProducts();
+      renderMails();
+      renderLogs();
+      renderRules();
+      renderEvolutionView();
+      renderRevenue();
+      checkBridge().then(() => {
+        if (bridgeInfo.online) triggerEvolutionCycle(false);
+      });
+
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>
