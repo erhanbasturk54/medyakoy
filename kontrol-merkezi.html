@@ -398,13 +398,21 @@
       }
       .view-header > div {
         width: 100%;
+        flex-wrap: wrap;
       }
       .view-header h2 {
         font-size: 17px;
       }
+      .view-header .btn,
+      .card .btn {
+        white-space: normal;
+        text-align: center;
+        justify-content: center;
+        max-width: 100%;
+        line-height: 1.3;
+      }
       .view-header .btn {
         width: 100%;
-        justify-content: center;
       }
       .grid-2, .grid-3 {
         grid-template-columns: 1fr;
@@ -412,6 +420,9 @@
       .grid-4 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
+      }
+      .table-wrap table {
+        min-width: 520px;
       }
       input, select, textarea {
         font-size: 16px !important;
@@ -491,7 +502,7 @@
         </div>
 
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
             <h3 style="margin:0;">📂 Diske Kaydedilen Gerçek Çıktılar (<code>ciktilar/</code>)</h3>
             <button class="btn btn-ghost btn-sm" id="btnRefreshOutputs">🔄 Yenile</button>
           </div>
@@ -818,7 +829,7 @@
             <h2>🌐 Profesyonel Website &amp; Ürün Yönetimi</h2>
             <p>Yeni ürün ekle, ajanlar otomatik SEO açıklaması, satış metni ve HTML/JSON/CSV çıktısı üretsin. Otonom modda kataloğunu kendileri optimize ederler.</p>
           </div>
-          <div style="display:flex; gap:8px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn btn-green" id="btnAutoAddProduct">🤖 Ajanlar Yeni Ürün Önersin &amp; Eklesin</button>
             <button class="btn btn-secondary" id="btnExportProductsCsv">⬇️ CSV (Shopify/Woo) İndir</button>
             <button class="btn btn-secondary" id="btnExportSiteHtml">🌐 Canlı Vitrin HTML İndir</button>
@@ -886,7 +897,7 @@
             <h2>📧 Gelen E-Posta Yönetimi &amp; Otonom Yanıt</h2>
             <p>Gelen müşteri/sponsorluk maillerini buraya yapıştır veya örnek kutuyu yükle; Ceren &amp; Burak niyeti analiz edip profesyonel yanıtı anında hazırlar.</p>
           </div>
-          <div style="display:flex; gap:8px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn btn-green" id="btnAutoReplyAll">🤖 Tüm Bekleyen Mailleri Otonom Yanıtla</button>
             <button class="btn btn-secondary" id="btnLoadSampleMails">📥 Örnek Gelen Mailler Yükle</button>
           </div>
@@ -921,7 +932,7 @@
             <h2>🧬 Sürekli Kendini Geliştirme Motoru</h2>
             <p>12 ajan sen hiçbir şeye tıklamasan bile periyodik deneyler yapar, XP kazanır, seviye atlar, yeni kanca/SEO şablonları öğrenir ve sonraki tüm işlerde bunları otomatik uygular.</p>
           </div>
-          <div style="display:flex; gap:8px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn pill-toggle" id="btnToggleEvo">🧬 Sürekli Evrim: AÇIK</button>
             <button class="btn btn-primary" id="btnEvolveNow">⚡ Şimdi Evrim Turu Çalıştır</button>
           </div>
