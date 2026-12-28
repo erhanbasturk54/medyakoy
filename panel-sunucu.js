@@ -233,6 +233,7 @@ const MIME = {
 
 function listAllDepartmentOutputs() {
   const items = [];
+  const allowedExts = [".html", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".mp4", ".webm"];
   const deptDir = path.join(ROOT, "departmanlar");
   if (fs.existsSync(deptDir)) {
     for (const dept of fs.readdirSync(deptDir)) {
@@ -243,39 +244,19 @@ function listAllDepartmentOutputs() {
         const st = fs.statSync(full);
         if (!st.isFile()) continue;
         const ext = path.extname(file).toLowerCase();
-        const isDirectWeb = [".html", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".mp4", ".webm"].includes(ext);
+        if (!allowedExts.includes(ext)) continue; // .csv / .md gibi ham veri dosyalarını Yapılan İşler'de gösterme
         const rel = `departmanlar/${dept}/ciktilar/${file}`;
         items.push({
           dept,
           name: file,
           ext,
           rel,
-          previewUrl: isDirectWeb ? `/dosya/${encodeURI(rel)}` : `/onizle?yol=${encodeURIComponent(rel)}`,
+          previewUrl: `/dosya/${encodeURI(rel)}`,
           rawUrl: `/dosya/${encodeURI(rel)}`,
           sizeKB: Math.max(1, Math.round(st.size / 1024)),
           mtime: st.mtimeMs
         });
       }
-    }
-  }
-  const repDir = path.join(ROOT, "raporlar");
-  if (fs.existsSync(repDir)) {
-    for (const file of fs.readdirSync(repDir)) {
-      if (file === "README.md") continue;
-      const full = path.join(repDir, file);
-      const st = fs.statSync(full);
-      if (!st.isFile()) continue;
-      const rel = `raporlar/${file}`;
-      items.push({
-        dept: "raporlar",
-        name: file,
-        ext: path.extname(file).toLowerCase(),
-        rel,
-        previewUrl: `/onizle?yol=${encodeURIComponent(rel)}`,
-        rawUrl: `/dosya/${encodeURI(rel)}`,
-        sizeKB: Math.max(1, Math.round(st.size / 1024)),
-        mtime: st.mtimeMs
-      });
     }
   }
   items.sort((a, b) => b.mtime - a.mtime);
