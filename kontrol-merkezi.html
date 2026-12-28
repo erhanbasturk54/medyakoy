@@ -614,6 +614,7 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <button class="btn btn-primary" id="btnScanLeads">🔎 Gerçek İşletmeleri Tara &amp; Analiz Et</button>
+              <button class="btn btn-green" id="btnBatchDemoLeads">⚡ İlk 5 Websitesiz Firmaya Toplu Demo &amp; Teklif Üret</button>
             </div>
             <div id="leadScanStatus" style="font-size:12px;color:var(--muted);margin-top:8px;">Hazır — Şehir ve sektör seçip taramayı başlat.</div>
           </div>
@@ -674,6 +675,23 @@
           </div>
           <div class="output-box" id="leadPitchBox" style="margin-bottom:10px;max-height:170px;"></div>
           <iframe id="leadDemoFrame" style="width:100%;height:340px;border:1px solid var(--border-strong);border-radius:10px;background:#fff;"></iframe>
+        </div>
+
+        <!-- Ücretsiz Gmail Toplu / Otomatik Gönderim Köprüsü -->
+        <div class="card">
+          <h3>📨 Ücretsiz Gmail Otomatik Teklif Gönderim Köprüsü (Google Apps Script — 0 TL)</h3>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+            Teklif maillerini tek tek Mail uygulamasında açmak yerine doğrudan Gmail hesabından ücretsiz göndermek için <code>script.google.com</code>'da yeni proje aç, aşağıdaki 7 satırlık kodu yapıştırıp <strong>Dağıt → Web Uygulaması (Herkes)</strong> de ve aldığın URL'yi <strong>⚙️ Ayarlar → E-Posta Gönderim Webhook URL</strong> kutusuna yapıştır:
+          </p>
+          <div class="output-box" id="gmailScriptBox" style="max-height:150px;">function doPost(e) {
+  var d = JSON.parse(e.postData.contents);
+  GmailApp.sendEmail(d.to, d.subject, d.body);
+  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button class="btn btn-secondary btn-sm" id="btnCopyGmailScript">📋 Gmail Köprü Kodunu Kopyala</button>
+            <button class="btn btn-green btn-sm" id="btnSendBatchWebhook">🚀 Maili Olan Websitesiz Firmalara Webhook ile Gönder</button>
+          </div>
         </div>
       </section>
 
@@ -1959,6 +1977,89 @@
         getFilteredLeads().forEach((l) => rows.push([l.name, l.sector, l.address, l.website, l.email, l.phone]));
         const csv = rows.map((r) => r.map((c) => `"${String(c || "").replace(/"/g, '""')}"`).join(",")).join("\n");
         downloadText(`medyakoy-lead-listesi.csv`, csv, "text/csv");
+      });
+
+      document.getElementById("btnBatchDemoLeads").addEventListener("click", async () => {
+        const targets = (state.leads || []).filter((l) => !l.website).slice(0, 5);
+        const statusEl = document.getElementById("leadScanStatus");
+        if (targets.length === 0) {
+          statusEl.textContent = "⚠️ Önce şehir taraması yap veya liste yapıştır (websitesiz firma bulunamadı).";
+          return;
+        }
+        statusEl.textContent = `⚡ İlk ${targets.length} websitesiz firma için toplu demo site + teklif hazırlanıyor...`;
+        const hasGh = Boolean(state.ghRepo && state.ghToken);
+        const [owner, repo] = hasGh ? state.ghRepo.split("/") : ["", ""];
+        const summaryLines = [];
+
+        for (const lead of targets) {
+          const html = buildLeadDemoHtml(lead);
+          const slug = slugify(lead.name);
+          if (hasGh) {
+            const ok = await pushFileToGitHub(`demos/${slug}.html`, html, `Toplu demo: ${lead.name}`);
+            if (ok) lead.demoUrl = `https://${owner}.github.io/${repo}/demos/${slug}.html`;
+          } else {
+            await saveToDisk("gelir", `demo-${slug}.html`, html);
+          }
+          const pitch = buildLeadPitchEmail(lead, lead.demoUrl || "");
+          summaryLines.push(`### ${lead.name}\n- E-Posta: ${lead.email || "Yok"} | Tel: ${lead.phone || "Yok"}\n- Demo Linki: ${lead.demoUrl || "Yerel demo hazır"}\n- Konu: ${pitch.subject}\n`);
+        }
+
+        saveState();
+        renderLeads();
+        openLeadDemoAndPitch(targets[0]);
+        await saveToDisk("gelir", `toplu-teklif-paketi-${Date.now()}.md`, "# 🎯 Toplu Demo & Teklif Paketi\n\n" + summaryLines.join("\n"));
+        statusEl.textContent = `✅ ${targets.length} firma için özel demo site + teklif paketi hazırlandı!${hasGh ? " (Canlı GitHub demo linkleri eklendi!)" : ""}`;
+        addLog(`⚡ Toplu İşlem: ${targets.length} websitesiz firma için demo + teklif paketi üretildi!`, "evo");
+        evolve(["zeynep", "burak", "oguz"], `${targets.length} yerel işletme için toplu kişiselleştirilmiş demo + teklif akışı tamamlandı.`);
+      });
+
+      document.getElementById("btnCopyGmailScript").addEventListener("click", () => {
+        const code = document.getElementById("gmailScriptBox").textContent;
+        navigator.clipboard?.writeText(code);
+        document.getElementById("btnCopyGmailScript").textContent = "✅ Kopyalandı!";
+        setTimeout(() => (document.getElementById("btnCopyGmailScript").textContent = "📋 Gmail Köprü Kodunu Kopyala"), 2000);
+      });
+
+      document.getElementById("btnSendBatchWebhook").addEventListener("click", async () => {
+        ensureCompanyState();
+        const targets = (state.leads || []).filter((l) => !l.website && l.email);
+        const statusEl = document.getElementById("leadScanStatus");
+        if (targets.length === 0) {
+          statusEl.textContent = "⚠️ Mail adresi kayıtlı websitesiz firma yok. Filtreden 'Site Yok + Maili Var' listesini kontrol et veya liste yapıştır.";
+          return;
+        }
+        if (state.brakes.sendMail && state.brakes.sendMail.on) {
+          state.decisions.unshift({
+            id: "dec_" + Date.now(),
+            dept: "Müşteri & E-Posta",
+            title: `Toplu Teklif Maili (${targets.length} Firma)`,
+            detail: `${targets.map((t) => t.name).slice(0, 4).join(", ")}... için teklif gönderimi onay bekliyor.`,
+            status: "pending"
+          });
+          saveState();
+          renderCompanyOS();
+          statusEl.textContent = "🛑 Mail Gönderme Freni AÇIK! Gönderim '🏢 Şirket → Karar Masası'na onayına bırakıldı.";
+          return;
+        }
+        if (!state.mailWebhook) {
+          statusEl.textContent = "⚠️ Otomatik gönderim için önce ⚙️ Ayarlar → E-Posta Gönderim Webhook URL (Google Apps Script) adresini kaydet; ya da tablodaki '✉️ Mail Teklifi' butonlarıyla doğrudan gönder.";
+          return;
+        }
+        let sent = 0;
+        for (const lead of targets.slice(0, 15)) {
+          const pitch = buildLeadPitchEmail(lead, lead.demoUrl || "");
+          try {
+            await fetch(state.mailWebhook, {
+              method: "POST",
+              mode: "no-cors",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify({ to: lead.email, subject: pitch.subject, body: pitch.body })
+            });
+            sent += 1;
+          } catch {}
+        }
+        statusEl.textContent = `✅ ${sent} firmaya teklif + fiyat maili Gmail Köprüsü üzerinden iletildi!`;
+        addLog(`📨 ${sent} websitesiz firmaya teklif + fiyat maili gönderildi!`, "evo");
       });
 
       // --- 1.2 EVRENSEL GÖREV STÜDYOSU (HER ŞEYİ YAPTIR) ---
