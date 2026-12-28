@@ -315,8 +315,8 @@
     <!-- 1. TEK SATIR GÖREV VER -->
     <section class="card">
       <h2>⚡ 1. Ajanlara İş Ver</h2>
-      <div class="row" style="margin-bottom:8px;">
-        <select id="selDept" style="min-width:210px;width:auto;flex:0.65;">
+      <div class="row">
+        <select id="selDept" style="min-width:205px;width:auto;flex:0.6;">
           <option value="Sakarya">🔍 Araştırma &amp; Lead (Kaan)</option>
           <option value="Tasarım">🎨 Tasarım &amp; Görsel (Zeynep)</option>
           <option value="Web">💻 Teknoloji &amp; Web (Oğuz)</option>
@@ -328,17 +328,10 @@
           <option value="Proje">📋 Proje &amp; B2B (Defne &amp; Burak)</option>
           <option value="Yönetim">👑 Yönetim (Defne)</option>
         </select>
-        <input id="txtTask" type="text" placeholder="Ne yapılsın? (boş bırakırsan departman kaldığı yerden devam eder)" style="flex:1;min-width:210px;width:auto;" />
+        <input id="txtTask" type="text" placeholder="Ne yapılsın? (en iyi uzman AI otomatik seçilir)" style="flex:1;min-width:200px;width:auto;" />
+        <button class="btn" id="btnSendOrder">🚀 İşi Başlat</button>
       </div>
-      <div class="row">
-        <select id="selEngine" style="width:auto;min-width:220px;">
-          <option value="smart">🧠 Akıllı Yönlendirici (En İyi Uzman AI Otomatik)</option>
-          <option value="ollama">🦙 0 TL Çok-Modelli Süper Ekip (3 Aşama QA + Evrim)</option>
-          <option value="antigravity">⚡ Antigravity Pro + Usta-Çırak Damıtma</option>
-        </select>
-        <button class="btn" id="btnSendOrder">🚀 İşi Otomatik Başlat</button>
-      </div>
-      <div id="skillsInfo" style="font-size:11.5px;color:var(--muted);margin-top:8px;">🧬 Akıllı Çok-Modelli Öz-Evrim: Her işte en iyi uzman AI seçilir → Nehir QA denetler → puan &lt;9 ise otomatik revize edilir ve ders hafızaya yazılır.</div>
+      <div id="skillsInfo" style="font-size:11.5px;color:var(--muted);margin-top:8px;">🧠 %100 Otomatik Uzman Yönlendirici: İşin türüne göre en iyi AI otomatik seçilir → Nehir QA denetler → gerekirse revize edilip ders hafızaya yazılır.</div>
       <details style="margin-top:8px;">
         <summary>🧠 Uzman AI Havuzu &amp; Öz-Evrim Durumu (Hangi AI Hangi İşe Bakar?)</summary>
         <div id="specialistsBox" style="display:flex;flex-direction:column;gap:7px;margin-top:8px;font-size:12px;color:var(--muted);">
@@ -810,20 +803,19 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       const deptId = deptObj ? deptObj.id : "01-yonetim";
 
       if (mode === "local") {
-        const engine = document.getElementById("selEngine")?.value || "smart";
-        showToast(`🧠 Akıllı yönlendirici en iyi uzman AI'yı seçiyor: "${fullCmd}"...`);
+        showToast(`🧠 En iyi uzman AI otomatik seçiliyor: "${fullCmd}"...`);
         try {
           const res = await fetch("/api/order", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ dept: deptId, command: fullCmd, engine })
+            body: JSON.stringify({ dept: deptId, command: fullCmd })
           });
           const data = await res.json();
           await syncAll();
           if (data.launched) {
             const tag = data.engine === "ollama"
-              ? `🦙 Çok-Modelli (${data.model} → Nehir:${data.checker})`
-              : `⚡ Antigravity Pro [${data.category || "Genel"}]`;
+              ? `🦙 Otomatik Uzman (${data.model} → Nehir:${data.checker})`
+              : `⚡ Otomatik Uzman [Antigravity • ${data.category || "Genel"}]`;
             showToast(`✅ ${tag} işi 3 aşamalı QA ile başlattı!`);
           } else {
             showToast(`⚠️ ${data.error || "Başlatılamadı"}`);
