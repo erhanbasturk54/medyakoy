@@ -340,7 +340,6 @@
           <div>💻 <strong>Kod / Website / Oyun:</strong> qwen2.5-coder:7b • 🛡️ <strong>QA / Finans / Mantık:</strong> deepseek-r1:8b • ✍️ <strong>Türkçe Senaryo / Pazarlama / Mail:</strong> gemma3:4b • ⚡ <strong>Görsel / Canlı Web:</strong> Antigravity</div>
         </div>
       </details>
-      <div id="liveRunsBox" style="margin-top:10px;display:flex;flex-direction:column;gap:6px;"></div>
 
       <details style="margin-top:12px;">
         <summary>⚙️ Bağlantı, E-Posta Kurtarma Köprüsü &amp; Şifre Ayarları</summary>
@@ -362,6 +361,17 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
           </div>
         </div>
       </details>
+    </section>
+
+    <!-- 1.2 CANLI İŞ İLERLEME DURUMU (HER 5 SN OTOMATİK GÜNCELLENİR) -->
+    <section class="card" id="progressCard">
+      <h2>
+        <span>⏳ Canlı İş İlerleme Durumu</span>
+        <span id="livePulseTag" style="font-size:11px;color:#34d399;font-weight:700;">● Canlı Takip (5 sn)</span>
+      </h2>
+      <div id="liveRunsBox" style="display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:12.5px;color:var(--muted);">Şu an aktif görev yok. Yukarıdan bir iş başlattığında ilerleme yüzdesi, aşaması ve geçen süre burada canlı görünür.</div>
+      </div>
     </section>
 
     <!-- 1.5 TRAVİAN AJAN KÖYÜ GÖRÜNÜMÜ -->
@@ -533,6 +543,11 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       document.getElementById("mailBridgeUrl").value = localStorage.getItem(MAIL_BRIDGE_KEY) || "";
       syncAll();
       startVillage();
+      if (!window._autoPollTimer) {
+        window._autoPollTimer = setInterval(() => {
+          if (isLoggedIn() && !document.hidden) syncAll();
+        }, 5000);
+      }
     }
 
     function lockPanel() {
@@ -794,25 +809,65 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       }
     };
 
-    function renderLiveRuns(runs = []) {
+    function formatElapsed(sec) {
+      const s = Math.max(0, Number(sec || 0));
+      if (s < 60) return `${s} sn`;
+      return `${Math.floor(s / 60)} dk ${s % 60} sn`;
+    }
+
+    let optimisticRuns = [];
+
+    function renderLiveRuns(runs = [], pendingOrders = []) {
       const box = document.getElementById("liveRunsBox");
       if (!box) return;
-      if (!runs || runs.length === 0) {
-        box.innerHTML = "";
+      const queuedCards = (pendingOrders || []).map((o) => ({
+        id: o.id,
+        title: o.command,
+        engine: "Bulut Köprüsü → PC",
+        runState: "RUN_STATE_RUNNING",
+        stage: "📡 PC'ye iletildi — uzman AI başlatılıyor...",
+        pct: 12,
+        elapsedSec: Math.max(1, Math.round((Date.now() - Date.parse(o.createdAt || new Date().toISOString())) / 1000))
+      }));
+      const merged = [...runs];
+      for (const q of [...queuedCards, ...optimisticRuns]) {
+        if (!merged.some((m) => (m.title || "").includes((q.title || "").slice(0, 24)))) {
+          merged.unshift(q);
+        }
+      }
+      if (merged.length === 0) {
+        box.innerHTML = `<div style="font-size:12.5px;color:var(--muted);">Şu an aktif görev yok. Yukarıdan bir iş başlattığında ilerleme çubuğu, aşaması ve sonucu burada canlı görünür.</div>`;
         return;
       }
-      box.innerHTML =
-        `<div style="font-size:11.5px;color:var(--muted);font-weight:700;margin-top:4px;">⚡ Canlı Ajan Görevleri (3 Aşamalı QA + Evrim)</div>` +
-        runs
-          .slice(0, 6)
-          .map((r) => {
-            const running = r.runState === "RUN_STATE_RUNNING";
-            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,0.03);border:1px solid var(--border);font-size:12px;">` +
-              `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.title}</span>` +
-              `<span style="flex-shrink:0;font-weight:700;color:${running ? "#fbbf24" : "#34d399"};">${running ? "🔄 Çalışıyor..." : "✅ Bitti"}</span>` +
-              `</div>`;
-          })
-          .join("");
+      box.innerHTML = merged
+        .slice(0, 6)
+        .map((r) => {
+          const running = r.runState === "RUN_STATE_RUNNING";
+          const pct = running ? Math.max(10, Math.min(96, Number(r.pct || 30))) : 100;
+          const barColor = running ? "linear-gradient(90deg,#f59e0b,#fbbf24)" : "linear-gradient(90deg,#10b981,#34d399)";
+          const elapsed = r.elapsedSec ? ` • ⏱️ ${formatElapsed(r.elapsedSec)}` : "";
+          const stageTxt = r.stage || (running ? "🧠 Uzman AI çalışıyor..." : "✅ Tamamlandı");
+          const outBtn = r.outputUrl
+            ? `<a class="btn btn-green btn-sm" style="margin-top:8px;" href="${r.outputUrl}" target="_blank" rel="noreferrer">🌐 Sonucu Yeni Sayfada Aç ↗</a>`
+            : "";
+          return (
+            `<div style="padding:11px 12px;border-radius:11px;background:rgba(255,255,255,0.035);border:1px solid ${running ? "rgba(245,158,11,0.45)" : "rgba(16,185,129,0.35)"};">` +
+              `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">` +
+                `<strong style="font-size:13px;line-height:1.35;overflow-wrap:anywhere;">${r.title || "Ajan Görevi"}</strong>` +
+                `<span style="flex-shrink:0;font-size:11.5px;font-weight:800;color:${running ? "#fbbf24" : "#34d399"};">${running ? "🔄 %" + pct : "✅ %100"}</span>` +
+              `</div>` +
+              `<div style="height:7px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;margin:8px 0 6px;">` +
+                `<div style="height:100%;width:${pct}%;background:${barColor};transition:width .5s ease;"></div>` +
+              `</div>` +
+              `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:11.5px;color:var(--muted);">` +
+                `<span>${stageTxt}${elapsed}</span>` +
+                `<span style="color:#cbd5e1;font-weight:600;">${r.engine || "Otomatik Uzman AI"}</span>` +
+              `</div>` +
+              outBtn +
+            `</div>`
+          );
+        })
+        .join("");
     }
 
     async function dispatchCommand(cmd, task) {
@@ -856,8 +911,19 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
           });
           const data = await res.json();
           if (res.ok && data.ok) {
-            await syncAll();
-            showToast(`✅ Emir PC'ye iletildi! En iyi uzman AI ~5 sn içinde otomatik başlıyor.`);
+            optimisticRuns.unshift({
+              id: data.id || ("opt_" + Date.now()),
+              title: fullCmd,
+              engine: "Bulut Köprüsü → PC",
+              runState: "RUN_STATE_RUNNING",
+              stage: "📡 PC'ye iletildi — uzman AI başlatılıyor...",
+              pct: 12,
+              elapsedSec: 1
+            });
+            optimisticRuns = optimisticRuns.slice(0, 4);
+            renderLiveRuns([], []);
+            setTimeout(() => { optimisticRuns = []; syncAll(); }, 5500);
+            showToast(`✅ Emir PC'ye iletildi! Aşağıdaki Canlı İlerleme kartından takip edebilirsin.`);
             return;
           }
           if (res.status === 401) {
@@ -963,7 +1029,7 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
                 `PC Durumu: <strong>${cloudData.pcOnline ? "🟢 Çevrimiçi (5 sn oto-başlatma)" : "🟡 PC açılınca işler başlar"}</strong>`;
             }
             renderSpecialists(cloudData.specialists || [], cloudData.evolution || null);
-            renderLiveRuns(cloudData.runs || []);
+            renderLiveRuns(cloudData.runs || [], cloudData.pendingOrders || []);
             if (cloudData.outputs && cloudData.outputs.length) renderOutputs(cloudData.outputs);
           } else {
             pill.textContent = bKey ? "🟢 Telefon Bulut Bağlı" : "🔐 Çıkış + Tekrar Giriş Yap";
