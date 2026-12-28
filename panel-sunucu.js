@@ -10,6 +10,8 @@ const https = require("https");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const os = require("os");
+const { execFileSync } = require("child_process");
 
 const PORT = 3456;
 const ROOT = __dirname;
@@ -785,6 +787,25 @@ async function pollCloudflarePhoneOrders() {
 
 const uploadedAssetHashes = new Map();
 
+function optimizeImageForCloud(absPath, ext) {
+  const raw = fs.readFileSync(absPath);
+  if (raw.length <= 420000) return { buf: raw, mime: MIME[ext] || "image/jpeg" };
+  const tmpOut = path.join(os.tmpdir(), `ajan_opt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.jpg`);
+  try {
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", absPath, "-vf", "scale='min(1600,iw)':-2", "-q:v", "4", tmpOut], { timeout: 15000 });
+    if (fs.existsSync(tmpOut)) {
+      const opt = fs.readFileSync(tmpOut);
+      fs.unlinkSync(tmpOut);
+      if (opt.length > 0 && opt.length <= 650000) {
+        return { buf: opt, mime: "image/jpeg" };
+      }
+    }
+  } catch {
+    try { if (fs.existsSync(tmpOut)) fs.unlinkSync(tmpOut); } catch {}
+  }
+  return { buf: raw, mime: MIME[ext] || "image/jpeg" };
+}
+
 async function uploadChangedAssetsToCloudflare() {
   if (!BRIDGE_CFG) return;
   const deptDir = path.join(ROOT, "departmanlar");
@@ -800,8 +821,8 @@ async function uploadChangedAssetsToCloudflare() {
         list.push(...scanDir(full, dept, rel));
       } else if (ent.isFile()) {
         const ext = path.extname(ent.name).toLowerCase();
-        if ([".html", ".jpg", ".jpeg", ".png", ".webp", ".svg", ".css", ".js"].includes(ext)) {
-          list.push({ full, keyPath: `${dept}/${rel}`, ext });
+        if ([".html", ".jpg", ".jpeg", ".png", ".webp", ".svg", ".css", ".js", ".md", ".csv", ".txt"].includes(ext)) {
+          list.push({ full, keyPath: `${dept}/${rel}`, ext, name: ent.name });
         }
       }
     }
@@ -814,17 +835,26 @@ async function uploadChangedAssetsToCloudflare() {
     const files = scanDir(outDir, dept, "");
     for (const f of files) {
       try {
-        const buf = fs.readFileSync(f.full);
-        if (buf.length > 650000) continue; // D1 tek hücre güvenliği
-        const hash = crypto.createHash("sha256").update(buf).digest("hex");
+        const rawBuf = fs.readFileSync(f.full);
+        const hash = crypto.createHash("sha256").update(rawBuf).digest("hex");
         if (uploadedAssetHashes.get(f.keyPath) === hash) continue;
-        const isBinary = [".jpg", ".jpeg", ".png", ".webp"].includes(f.ext);
-        const res = await requestBridge("POST", "/api/pc/asset", {
-          keyPath: f.keyPath,
-          mime: MIME[f.ext] || "application/octet-stream",
-          isBase64: isBinary,
-          data: isBinary ? buf.toString("base64") : buf.toString("utf8")
-        });
+
+        const isImage = [".jpg", ".jpeg", ".png", ".webp"].includes(f.ext);
+        const isDoc = [".md", ".csv", ".txt"].includes(f.ext);
+        let payload;
+        if (isImage) {
+          const { buf, mime } = optimizeImageForCloud(f.full, f.ext);
+          if (buf.length > 660000) continue;
+          payload = { keyPath: f.keyPath, mime, isBase64: true, data: buf.toString("base64") };
+        } else if (isDoc) {
+          const safe = rawBuf.toString("utf8").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+          const docHtml = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${f.name}</title><style>body{margin:0;background:#0b0f17;color:#f1f5f9;font-family:'Segoe UI',system-ui,sans-serif;padding:20px 14px}.wrap{max-width:900px;margin:0 auto}h1{font-size:18px;margin-bottom:12px;color:#fbbf24}pre{background:#131926;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:13px;font-family:Consolas,monospace}</style></head><body><div class="wrap"><h1>📄 ${f.name}</h1><pre>${safe}</pre></div></body></html>`;
+          payload = { keyPath: f.keyPath, mime: "text/html; charset=utf-8", isBase64: false, data: docHtml };
+        } else {
+          if (rawBuf.length > 850000) continue;
+          payload = { keyPath: f.keyPath, mime: MIME[f.ext] || "text/plain; charset=utf-8", isBase64: false, data: rawBuf.toString("utf8") };
+        }
+        const res = await requestBridge("POST", "/api/pc/asset", payload);
         if (res && res.ok) {
           uploadedAssetHashes.set(f.keyPath, hash);
         }
@@ -841,7 +871,7 @@ async function syncStateToCloudflare() {
     const ollama = await checkOllama();
     const rawOutputs = listAllDepartmentOutputs();
     const cloudOutputs = rawOutputs.map((o) => {
-      if (o.ext === ".html") {
+      if (o.dept !== "raporlar" && [".html", ".md", ".csv", ".txt", ".svg", ".png", ".jpg", ".jpeg", ".webp"].includes(o.ext)) {
         return { ...o, previewUrl: `${BRIDGE_CFG.workerUrl}/preview/${encodeURIComponent(o.dept)}/${encodeURIComponent(o.name)}` };
       }
       return { ...o, previewUrl: `https://github.com/erhanbasturk54/medyakoy/blob/main/${o.rel}` };
