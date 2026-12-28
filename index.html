@@ -148,6 +148,42 @@
       font-family: 'Cascadia Code', Consolas, monospace;
     }
     details summary { cursor: pointer; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    .village-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 240px;
+      max-height: 480px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      background: #3d6332;
+    }
+    #travianCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+    .village-hud {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(34, 23, 13, 0.86);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      color: #fef3c7;
+      display: flex;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .village-tip {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 7px;
+    }
     .toast {
       position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
       background: #10b981; color: #052e16; font-weight: 800;
@@ -285,6 +321,26 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       </details>
     </section>
 
+    <!-- 1.5 TRAVİAN AJAN KÖYÜ GÖRÜNÜMÜ -->
+    <section class="card">
+      <h2>
+        <span>🏰 Travian Ajan Köyü (10 Departman • 12 Ajan)</span>
+        <button class="btn btn-ghost btn-sm" id="btnToggleVillage">👁️ Gizle / Göster</button>
+      </h2>
+      <div id="villageBox">
+        <div class="village-wrap">
+          <canvas id="travianCanvas"></canvas>
+          <div class="village-hud">
+            <span>🪵 <b id="vWood">420</b></span>
+            <span>🧱 <b id="vClay">310</b></span>
+            <span>⛏️ <b id="vIron">265</b></span>
+            <span>🌾 <b id="vCrop">580</b></span>
+          </div>
+        </div>
+        <div class="village-tip">💡 Köydeki herhangi bir binaya veya ajana tıkla — üstteki "Ajanlara İş Ver" kutusu otomatik o departmana seçilir.</div>
+      </div>
+    </section>
+
     <!-- 2. 10 DEPARTMAN MASASI -->
     <section class="card">
       <h2>🗂️ 2. 10 Departman Masası</h2>
@@ -411,6 +467,7 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       document.getElementById("ghToken").value = localStorage.getItem(TOKEN_KEY) || "";
       document.getElementById("mailBridgeUrl").value = localStorage.getItem(MAIL_BRIDGE_KEY) || "";
       syncAll();
+      startVillage();
     }
 
     function lockPanel() {
@@ -702,6 +759,359 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
     });
     document.getElementById("btnDayEnd").addEventListener("click", () => dispatchCommand("Gün sonu", ""));
     document.getElementById("btnRefresh").addEventListener("click", syncAll);
+
+    // --- TRAVİAN KÖYÜ CANLI GÖRÜNÜMÜ (TEMİZ & HAFİF CANVAS) ---
+    let villageStarted = false;
+    function startVillage() {
+      if (villageStarted) return;
+      villageStarted = true;
+      const canvas = document.getElementById("travianCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      const W = 1200, H = 750, CX = 600, CY = 385, RX = 395, RY = 255;
+
+      function rRect(x, y, w, h, r) {
+        const cr = Math.max(0, Math.min(r, w / 2, h / 2));
+        ctx.beginPath();
+        ctx.moveTo(x + cr, y);
+        ctx.lineTo(x + w - cr, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + cr);
+        ctx.lineTo(x + w, y + h - cr);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - cr, y + h);
+        ctx.lineTo(x + cr, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - cr);
+        ctx.lineTo(x, y + cr);
+        ctx.quadraticCurveTo(x, y, x + cr, y);
+        ctx.closePath();
+      }
+
+      const FIELDS = [
+        { type: "wood", x: 115, y: 120, rx: 68, ry: 40, lv: 5 },
+        { type: "wood", x: 300, y: 62, rx: 64, ry: 36, lv: 4 },
+        { type: "wood", x: 900, y: 62, rx: 64, ry: 36, lv: 5 },
+        { type: "wood", x: 1085, y: 120, rx: 68, ry: 40, lv: 4 },
+        { type: "clay", x: 90, y: 315, rx: 62, ry: 42, lv: 4 },
+        { type: "clay", x: 95, y: 490, rx: 62, ry: 42, lv: 5 },
+        { type: "iron", x: 1110, y: 315, rx: 62, ry: 42, lv: 5 },
+        { type: "iron", x: 1105, y: 490, rx: 62, ry: 42, lv: 4 },
+        { type: "iron", x: 600, y: 55, rx: 68, ry: 34, lv: 6 },
+        { type: "crop", x: 165, y: 650, rx: 76, ry: 42, lv: 6 },
+        { type: "crop", x: 375, y: 695, rx: 74, ry: 38, lv: 5 },
+        { type: "crop", x: 825, y: 695, rx: 74, ry: 38, lv: 5 },
+        { type: "crop", x: 1035, y: 650, rx: 76, ry: 42, lv: 6 }
+      ];
+
+      // 10 Departman Binası (Travian dairesel yerleşim)
+      const SLOTS = [
+        { cmd: "Yönetim", name: "Merkez Binası", icon: "👑", x: 600, y: 275, roof: "#b91c1c", main: true, lv: 5 },
+        { cmd: "Sakarya", name: "Akademi (Lead)", icon: "🔍", x: 390, y: 215, roof: "#1d4ed8", lv: 4 },
+        { cmd: "Tasarım", name: "Tasarım Atölyesi", icon: "🎨", x: 810, y: 215, roof: "#be185d", lv: 4 },
+        { cmd: "Web", name: "Demirci (Web)", icon: "💻", x: 905, y: 350, roof: "#0f766e", lv: 5 },
+        { cmd: "Film", name: "Kurgu Kışlası", icon: "🎬", x: 295, y: 350, roof: "#c2410c", lv: 4 },
+        { cmd: "Pazarlama", name: "Haberci Ahırı", icon: "📱", x: 325, y: 495, roof: "#0369a1", lv: 3 },
+        { cmd: "Finans", name: "Pazar Yeri", icon: "💰", x: 875, y: 495, roof: "#a16207", lv: 5 },
+        { cmd: "Müşteri", name: "Köy Hanı (Mail)", icon: "📧", x: 470, y: 565, roof: "#9a3412", lv: 4 },
+        { cmd: "QA", name: "Elçilik (QA)", icon: "🛡️", x: 730, y: 565, roof: "#475569", lv: 5 },
+        { cmd: "Proje", name: "Proje Konağı", icon: "📋", x: 600, y: 165, roof: "#6d28d9", lv: 3 }
+      ];
+
+      // 12 Ajan
+      const VILLAGE_AGENTS = [
+        { name: "Defne", cmd: "Yönetim", color: "#f59e0b", home: 0, msg: "Ortak Masa güncel!" },
+        { name: "Kaan", cmd: "Sakarya", color: "#3b82f6", home: 1, msg: "Sakarya firmalarını tarıyorum" },
+        { name: "Zeynep", cmd: "Tasarım", color: "#ec4899", home: 2, msg: "Hero görselleri hazır!" },
+        { name: "Oğuz", cmd: "Web", color: "#14b8a6", home: 3, msg: "Demo site kodlandı" },
+        { name: "Mert", cmd: "Film", color: "#ef4444", home: 4, msg: "Kurgu ritmi tamam" },
+        { name: "Selin", cmd: "Film", color: "#8b5cf6", home: 4, msg: "3 sn kanca yazıldı" },
+        { name: "Emre", cmd: "Film", color: "#6366f1", home: 4, msg: "Ses miksajı net" },
+        { name: "Elif", cmd: "Pazarlama", color: "#0ea5e9", home: 5, msg: "Shorts kancaları hazır" },
+        { name: "Arda", cmd: "Pazarlama", color: "#10b981", home: 5, msg: "SEO başlıkları optimize" },
+        { name: "Burak", cmd: "Finans", color: "#eab308", home: 6, msg: "Teklif paketi hazır" },
+        { name: "Ceren", cmd: "Müşteri", color: "#f97316", home: 7, msg: "Teklif mailleri sırada" },
+        { name: "Nehir", cmd: "QA", color: "#94a3b8", home: 8, msg: "Çift kontrol onaylandı ✅" }
+      ].map((a, i) => {
+        const s = SLOTS[a.home];
+        return {
+          ...a,
+          x: s.x + ((i % 3) - 1) * 20,
+          y: s.y + 38,
+          tx: CX + (Math.random() - 0.5) * 90,
+          ty: CY + 45 + (Math.random() - 0.5) * 40,
+          wait: 1 + (i % 5) * 1.4,
+          phase: i * 0.9,
+          showBubble: i === 0 || i === 1
+        };
+      });
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      }
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas);
+
+      canvas.addEventListener("click", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = ((e.clientX - rect.left) / rect.width) * W;
+        const my = ((e.clientY - rect.top) / rect.height) * H;
+        for (const s of SLOTS) {
+          if (Math.hypot(mx - s.x, my - s.y) < 58) {
+            document.getElementById("selDept").value = s.cmd;
+            showToast(`🏰 ${s.name} seçildi — üstten hemen iş verebilirsin!`);
+            return;
+          }
+        }
+        for (const a of VILLAGE_AGENTS) {
+          if (Math.hypot(mx - a.x, my - a.y) < 26) {
+            document.getElementById("selDept").value = a.cmd;
+            showToast(`👤 ${a.name} (${a.cmd}) seçildi: "${a.msg}"`);
+            return;
+          }
+        }
+      });
+
+      document.getElementById("btnToggleVillage").addEventListener("click", () => {
+        document.getElementById("villageBox").classList.toggle("hidden");
+      });
+
+      let t = 0, last = performance.now(), bubbleTick = 0;
+      function draw(now) {
+        const dt = Math.min((now - last) / 1000, 0.08);
+        last = now;
+        t += dt;
+        bubbleTick += dt;
+        if (bubbleTick > 4.5) {
+          bubbleTick = 0;
+          VILLAGE_AGENTS.forEach((a) => (a.showBubble = false));
+          VILLAGE_AGENTS[Math.floor(Math.random() * VILLAGE_AGENTS.length)].showBubble = true;
+          VILLAGE_AGENTS[Math.floor(Math.random() * VILLAGE_AGENTS.length)].showBubble = true;
+        }
+
+        // Hammadde göstergesi hafif artsın
+        document.getElementById("vWood").textContent = Math.floor(420 + t * 0.7);
+        document.getElementById("vClay").textContent = Math.floor(310 + t * 0.5);
+        document.getElementById("vIron").textContent = Math.floor(265 + t * 0.4);
+        document.getElementById("vCrop").textContent = Math.floor(580 + t * 0.9);
+
+        const sx = canvas.width / W;
+        const sy = canvas.height / H;
+        ctx.save();
+        ctx.scale(sx, sy);
+
+        // 1. Travian Yeşil Çayır
+        const bg = ctx.createRadialGradient(CX, CY, 160, CX, CY, 680);
+        bg.addColorStop(0, "#7ab04e");
+        bg.addColorStop(0.6, "#5c8f3e");
+        bg.addColorStop(1, "#3f672d");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // 2. Sur Dışı Travian Hammadde Tarlaları
+        FIELDS.forEach((f) => {
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.fillStyle = f.type === "crop" ? "#e0a82e" : f.type === "wood" ? "#2f6b3a" : f.type === "clay" ? "#c25d38" : "#64748b";
+          ctx.strokeStyle = "rgba(0,0,0,0.3)";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, f.rx, f.ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Travian seviye dairesi
+          ctx.fillStyle = "#fef9c3";
+          ctx.strokeStyle = "#a16207";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#451a03";
+          ctx.font = "800 11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(f.lv), 0, 0.5);
+          ctx.restore();
+        });
+
+        // 3. Dairesel Taş Sur & Avlu
+        ctx.fillStyle = "rgba(25,40,18,0.4)";
+        ctx.beginPath();
+        ctx.ellipse(CX, CY + 8, RX + 24, RY + 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#8d7c63";
+        ctx.strokeStyle = "#4b3e2e";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(CX, CY, RX + 14, RY + 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        const court = ctx.createRadialGradient(CX, CY, 30, CX, CY, RX);
+        court.addColorStop(0, "#e6d4a9");
+        court.addColorStop(1, "#c2a877");
+        ctx.fillStyle = court;
+        ctx.beginPath();
+        ctx.ellipse(CX, CY, RX - 4, RY - 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 4 Köşe Kulesi
+        [0.22, 0.78, 1.22, 1.78].forEach((m) => {
+          const ang = Math.PI * m;
+          const tx = CX + Math.cos(ang) * (RX + 8);
+          const ty = CY + Math.sin(ang) * (RY + 7);
+          ctx.fillStyle = "#7c6b54";
+          ctx.strokeStyle = "#3f3222";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(tx, ty, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#b45309";
+          ctx.beginPath(); ctx.arc(tx, ty - 2, 10, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // Merkez Askeri Üs (Ortak Masa) + Dalgalanan Sancak
+        ctx.fillStyle = "#d2be91";
+        ctx.strokeStyle = "#856a41";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(CX, CY + 42, 68, 42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Işınsal yollar
+        ctx.strokeStyle = "rgba(238,225,194,0.85)";
+        ctx.lineWidth = 14;
+        ctx.lineCap = "round";
+        SLOTS.forEach((s) => {
+          ctx.beginPath();
+          ctx.moveTo(CX, CY + 42);
+          ctx.lineTo(s.x, s.y + 22);
+          ctx.stroke();
+        });
+
+        // Sancak
+        ctx.strokeStyle = "#451a03";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(CX, CY + 45); ctx.lineTo(CX, CY + 8); ctx.stroke();
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath();
+        ctx.moveTo(CX, CY + 8);
+        ctx.quadraticCurveTo(CX + 14, CY + 12 + Math.sin(t * 4) * 4, CX + 28, CY + 16);
+        ctx.lineTo(CX, CY + 24);
+        ctx.closePath();
+        ctx.fill();
+
+        // 4. 10 Departman Binası
+        SLOTS.forEach((s) => {
+          const bw = s.main ? 106 : 86;
+          const bh = s.main ? 62 : 52;
+          const bx = s.x - bw / 2;
+          const by = s.y - bh / 2;
+
+          ctx.fillStyle = "rgba(0,0,0,0.2)";
+          ctx.beginPath(); ctx.ellipse(s.x, by + bh + 2, bw * 0.56, 12, 0, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = "#f7ebd2";
+          ctx.strokeStyle = "#5c3d22";
+          ctx.lineWidth = 2;
+          rRect(bx + 6, by + 20, bw - 12, bh - 20, 4);
+          ctx.fill(); ctx.stroke();
+
+          ctx.fillStyle = s.roof;
+          ctx.beginPath();
+          ctx.moveTo(bx - 4, by + 24);
+          ctx.lineTo(s.x, by - (s.main ? 10 : 2));
+          ctx.lineTo(bx + bw + 4, by + 24);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+
+          ctx.fillStyle = "#5c3417";
+          rRect(s.x - 8, by + bh - 18, 16, 18, 4);
+          ctx.fill();
+
+          // Bina etiketi (clamped rRect)
+          ctx.font = "700 10.5px 'Segoe UI', sans-serif";
+          const lbl = `${s.icon} ${s.name}`;
+          const tw = ctx.measureText(lbl).width + 14;
+          ctx.fillStyle = "rgba(28,19,10,0.86)";
+          rRect(s.x - tw / 2, by - 22, tw, 17, 999);
+          ctx.fill();
+          ctx.fillStyle = "#fef3c7";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(lbl, s.x, by - 13.5);
+        });
+
+        // 5. 12 Ajan Hareketi & Çizimi
+        VILLAGE_AGENTS.forEach((a) => {
+          if (a.wait > 0) {
+            a.wait -= dt;
+            if (a.wait <= 0) {
+              const targetSlot = Math.random() < 0.5 ? SLOTS[a.home] : SLOTS[Math.floor(Math.random() * SLOTS.length)];
+              const goCenter = Math.random() < 0.35;
+              a.tx = goCenter ? CX + (Math.random() - 0.5) * 90 : targetSlot.x + (Math.random() - 0.5) * 40;
+              a.ty = goCenter ? CY + 42 + (Math.random() - 0.5) * 40 : targetSlot.y + 34;
+            }
+          } else {
+            const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy);
+            if (d < 4) {
+              a.wait = 2 + Math.random() * 4;
+            } else {
+              a.x += (dx / d) * 52 * dt;
+              a.y += (dy / d) * 52 * dt;
+              a.phase += dt * 9;
+            }
+          }
+
+          const bob = a.wait <= 0 ? Math.abs(Math.sin(a.phase)) * 3.5 : 0;
+          ctx.fillStyle = "rgba(0,0,0,0.28)";
+          ctx.beginPath(); ctx.ellipse(a.x, a.y + 4, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = a.color;
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 1.4;
+          rRect(a.x - 7, a.y - 11 - bob, 14, 13, 5);
+          ctx.fill(); ctx.stroke();
+
+          ctx.fillStyle = "#fde4cf";
+          ctx.beginPath(); ctx.arc(a.x, a.y - 17 - bob, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+          ctx.font = "700 9.5px 'Segoe UI', sans-serif";
+          const nw = ctx.measureText(a.name).width + 10;
+          ctx.fillStyle = "rgba(18,13,8,0.82)";
+          rRect(a.x - nw / 2, a.y + 7, nw, 14, 999);
+          ctx.fill();
+          ctx.fillStyle = "#fef3c7";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(a.name, a.x, a.y + 14);
+        });
+
+        // 6. Konuşma Baloncukları
+        VILLAGE_AGENTS.forEach((a) => {
+          if (!a.showBubble) return;
+          ctx.font = "600 10.5px 'Segoe UI', sans-serif";
+          const bw = ctx.measureText(a.msg).width + 16;
+          const bx = a.x - bw / 2, by = a.y - 46;
+          ctx.fillStyle = "rgba(255,255,255,0.96)";
+          ctx.strokeStyle = a.color;
+          ctx.lineWidth = 1.8;
+          rRect(bx, by, bw, 20, 8);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#0f172a";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(a.msg, a.x, by + 10);
+        });
+
+        ctx.restore();
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    }
 
     // Başlangıç: Oturum açıksa paneli, değilse giriş ekranını göster
     if (isLoggedIn()) {
