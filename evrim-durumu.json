@@ -1,0 +1,17 @@
+{
+  "totalCompleted": 3,
+  "avgQaScore": 9.5,
+  "lessonsLearned": 3,
+  "lastUpdated": "2026-12-28T14:20:00+03:00",
+  "recentEvents": [
+    {
+      "date": "2026-12-28",
+      "dept": "04-teknoloji-web",
+      "maker": "Antigravity",
+      "checker": "Nehir QA",
+      "score": 9.5,
+      "revised": false,
+      "lesson": "Tek dosyada canlı önizlenebilir HTML + mobil >=16px input standardı kalıcılaştırıldı."
+    }
+  ]
+}
