@@ -2,5 +2,7 @@
 ciktilar/
 gelen-kutusu/
 hafiza.json
+.processed_phone_orders.json
 .DS_Store
 Thumbs.db
+.bridge_config.json
