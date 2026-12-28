@@ -391,8 +391,27 @@
         padding: 12px;
         overflow: visible;
       }
-      .grid-2, .grid-3, .grid-4 {
+      .view-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .view-header > div {
+        width: 100%;
+      }
+      .view-header h2 {
+        font-size: 17px;
+      }
+      .view-header .btn {
+        width: 100%;
+        justify-content: center;
+      }
+      .grid-2, .grid-3 {
         grid-template-columns: 1fr;
+      }
+      .grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
       }
       input, select, textarea {
         font-size: 16px !important;
