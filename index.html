@@ -8,6 +8,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <title>AjanEkibi — Basit CEO Paneli</title>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
   <style>
     :root {
       --bg: #0b0f17;
@@ -187,31 +188,94 @@
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 10;
-      min-height: 240px;
-      max-height: 480px;
-      border-radius: 12px;
+      min-height: 290px;
+      max-height: 540px;
+      border-radius: 14px;
       overflow: hidden;
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      background: #3d6332;
+      border: 1.5px solid rgba(245, 158, 11, 0.45);
+      background: linear-gradient(180deg, #6fa8dc 0%, #93c47d 45%, #3d6332 100%);
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.35);
+      touch-action: pan-y;
     }
     #travianCanvas {
       width: 100%;
       height: 100%;
       display: block;
-      cursor: pointer;
+      cursor: grab;
     }
+    #travianCanvas:active { cursor: grabbing; }
     .village-hud {
       position: absolute;
       top: 8px;
       left: 8px;
-      background: rgba(34, 23, 13, 0.86);
-      border: 1px solid rgba(245, 158, 11, 0.55);
+      background: rgba(29, 19, 10, 0.88);
+      border: 1px solid rgba(245, 158, 11, 0.6);
       border-radius: 999px;
-      padding: 4px 10px;
+      padding: 4px 11px;
       font-size: 11px;
       color: #fef3c7;
       display: flex;
       gap: 10px;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+      z-index: 4;
+    }
+    .village-ctrls {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      gap: 5px;
+      z-index: 5;
+    }
+    .vbtn {
+      background: rgba(29, 19, 10, 0.88);
+      color: #fef3c7;
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+    .vbtn:hover { background: rgba(245, 158, 11, 0.28); }
+    .village-labels {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 3;
+    }
+    .vlabel {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(24, 16, 8, 0.84);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fef3c7;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: auto;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+      transition: transform .15s, border-color .15s;
+    }
+    .vlabel:hover { border-color: #fbbf24; transform: translate(-50%, -112%) scale(1.06); }
+    .vbubble {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(255, 252, 240, 0.96);
+      border: 1.5px solid #d97706;
+      color: #1c1917;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 9px;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.35);
       pointer-events: none;
     }
     .village-tip {
@@ -374,23 +438,30 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       </div>
     </section>
 
-    <!-- 1.5 TRAVİAN AJAN KÖYÜ GÖRÜNÜMÜ -->
+    <!-- 1.5 3D TRAVİAN AJAN KÖYÜ GÖRÜNÜMÜ -->
     <section class="card">
       <h2>
-        <span>🏰 Travian Ajan Köyü (10 Departman • 12 Ajan)</span>
+        <span>🏰 3D Travian Ajan Köyü (10 Departman • 12 Ajan)</span>
         <button class="btn btn-ghost btn-sm" id="btnToggleVillage">👁️ Gizle / Göster</button>
       </h2>
       <div id="villageBox">
-        <div class="village-wrap">
+        <div class="village-wrap" id="villageWrap">
           <canvas id="travianCanvas"></canvas>
+          <div class="village-labels" id="villageLabels"></div>
           <div class="village-hud">
             <span>🪵 <b id="vWood">420</b></span>
             <span>🧱 <b id="vClay">310</b></span>
             <span>⛏️ <b id="vIron">265</b></span>
             <span>🌾 <b id="vCrop">580</b></span>
           </div>
+          <div class="village-ctrls">
+            <button type="button" class="vbtn" id="btnVDayNight" title="Gündüz / Gece">☀️</button>
+            <button type="button" class="vbtn" id="btnVAutoRot" title="Otomatik Döndür">🔄</button>
+            <button type="button" class="vbtn" id="btnVZoomIn" title="Yakınlaş">➕</button>
+            <button type="button" class="vbtn" id="btnVZoomOut" title="Uzaklaş">➖</button>
+          </div>
         </div>
-        <div class="village-tip">💡 Köydeki herhangi bir binaya veya ajana tıkla — üstteki "Ajanlara İş Ver" kutusu otomatik o departmana seçilir.</div>
+        <div class="village-tip">💡 Sürükleyerek 3D köyün etrafında dön; herhangi bir binaya veya ajana tıkladığında üstteki "Ajanlara İş Ver" kutusu otomatik o departmana seçilir.</div>
       </div>
     </section>
 
@@ -1093,357 +1164,785 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
     document.getElementById("btnDayEnd").addEventListener("click", () => dispatchCommand("Gün sonu", ""));
     document.getElementById("btnRefresh").addEventListener("click", syncAll);
 
-    // --- TRAVİAN KÖYÜ CANLI GÖRÜNÜMÜ (TEMİZ & HAFİF CANVAS) ---
+    // --- 3D TRAVİAN KÖYÜ CANLI MOTORU (THREE.JS WEBGL + PROSEDÜREL DOKULAR + GÖLGELER) ---
     let villageStarted = false;
     function startVillage() {
       if (villageStarted) return;
       villageStarted = true;
       const canvas = document.getElementById("travianCanvas");
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-
-      const W = 1200, H = 750, CX = 600, CY = 385, RX = 395, RY = 255;
-
-      function rRect(x, y, w, h, r) {
-        const cr = Math.max(0, Math.min(r, w / 2, h / 2));
-        ctx.beginPath();
-        ctx.moveTo(x + cr, y);
-        ctx.lineTo(x + w - cr, y);
-        ctx.quadraticCurveTo(x + w, y, x + w, y + cr);
-        ctx.lineTo(x + w, y + h - cr);
-        ctx.quadraticCurveTo(x + w, y + h, x + w - cr, y + h);
-        ctx.lineTo(x + cr, y + h);
-        ctx.quadraticCurveTo(x, y + h, x, y + h - cr);
-        ctx.lineTo(x, y + cr);
-        ctx.quadraticCurveTo(x, y, x + cr, y);
-        ctx.closePath();
-      }
-
-      const FIELDS = [
-        { type: "wood", x: 115, y: 120, rx: 68, ry: 40, lv: 5 },
-        { type: "wood", x: 300, y: 62, rx: 64, ry: 36, lv: 4 },
-        { type: "wood", x: 900, y: 62, rx: 64, ry: 36, lv: 5 },
-        { type: "wood", x: 1085, y: 120, rx: 68, ry: 40, lv: 4 },
-        { type: "clay", x: 90, y: 315, rx: 62, ry: 42, lv: 4 },
-        { type: "clay", x: 95, y: 490, rx: 62, ry: 42, lv: 5 },
-        { type: "iron", x: 1110, y: 315, rx: 62, ry: 42, lv: 5 },
-        { type: "iron", x: 1105, y: 490, rx: 62, ry: 42, lv: 4 },
-        { type: "iron", x: 600, y: 55, rx: 68, ry: 34, lv: 6 },
-        { type: "crop", x: 165, y: 650, rx: 76, ry: 42, lv: 6 },
-        { type: "crop", x: 375, y: 695, rx: 74, ry: 38, lv: 5 },
-        { type: "crop", x: 825, y: 695, rx: 74, ry: 38, lv: 5 },
-        { type: "crop", x: 1035, y: 650, rx: 76, ry: 42, lv: 6 }
-      ];
-
-      // 10 Departman Binası (Travian dairesel yerleşim)
-      const SLOTS = [
-        { cmd: "Yönetim", name: "Merkez Binası", icon: "👑", x: 600, y: 275, roof: "#b91c1c", main: true, lv: 5 },
-        { cmd: "Sakarya", name: "Akademi (Lead)", icon: "🔍", x: 390, y: 215, roof: "#1d4ed8", lv: 4 },
-        { cmd: "Tasarım", name: "Tasarım Atölyesi", icon: "🎨", x: 810, y: 215, roof: "#be185d", lv: 4 },
-        { cmd: "Web", name: "Demirci (Web)", icon: "💻", x: 905, y: 350, roof: "#0f766e", lv: 5 },
-        { cmd: "Film", name: "Kurgu Kışlası", icon: "🎬", x: 295, y: 350, roof: "#c2410c", lv: 4 },
-        { cmd: "Pazarlama", name: "Haberci Ahırı", icon: "📱", x: 325, y: 495, roof: "#0369a1", lv: 3 },
-        { cmd: "Finans", name: "Pazar Yeri", icon: "💰", x: 875, y: 495, roof: "#a16207", lv: 5 },
-        { cmd: "Müşteri", name: "Köy Hanı (Mail)", icon: "📧", x: 470, y: 565, roof: "#9a3412", lv: 4 },
-        { cmd: "QA", name: "Elçilik (QA)", icon: "🛡️", x: 730, y: 565, roof: "#475569", lv: 5 },
-        { cmd: "Proje", name: "Proje Konağı", icon: "📋", x: 600, y: 165, roof: "#6d28d9", lv: 3 }
-      ];
-
-      // 12 Ajan
-      const VILLAGE_AGENTS = [
-        { name: "Defne", cmd: "Yönetim", color: "#f59e0b", home: 0, msg: "Ortak Masa güncel!" },
-        { name: "Kaan", cmd: "Sakarya", color: "#3b82f6", home: 1, msg: "Sakarya firmalarını tarıyorum" },
-        { name: "Zeynep", cmd: "Tasarım", color: "#ec4899", home: 2, msg: "Hero görselleri hazır!" },
-        { name: "Oğuz", cmd: "Web", color: "#14b8a6", home: 3, msg: "Demo site kodlandı" },
-        { name: "Mert", cmd: "Film", color: "#ef4444", home: 4, msg: "Kurgu ritmi tamam" },
-        { name: "Selin", cmd: "Film", color: "#8b5cf6", home: 4, msg: "3 sn kanca yazıldı" },
-        { name: "Emre", cmd: "Film", color: "#6366f1", home: 4, msg: "Ses miksajı net" },
-        { name: "Elif", cmd: "Pazarlama", color: "#0ea5e9", home: 5, msg: "Shorts kancaları hazır" },
-        { name: "Arda", cmd: "Pazarlama", color: "#10b981", home: 5, msg: "SEO başlıkları optimize" },
-        { name: "Burak", cmd: "Finans", color: "#eab308", home: 6, msg: "Teklif paketi hazır" },
-        { name: "Ceren", cmd: "Müşteri", color: "#f97316", home: 7, msg: "Teklif mailleri sırada" },
-        { name: "Nehir", cmd: "QA", color: "#94a3b8", home: 8, msg: "Çift kontrol onaylandı ✅" }
-      ].map((a, i) => {
-        const s = SLOTS[a.home];
-        return {
-          ...a,
-          x: s.x + ((i % 3) - 1) * 20,
-          y: s.y + 38,
-          tx: CX + (Math.random() - 0.5) * 90,
-          ty: CY + 45 + (Math.random() - 0.5) * 40,
-          wait: 1 + (i % 5) * 1.4,
-          phase: i * 0.9,
-          showBubble: i === 0 || i === 1
-        };
-      });
-
-      function resizeCanvas() {
-        const rect = canvas.parentElement.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-      }
-      resizeCanvas();
-      window.addEventListener("resize", resizeCanvas);
-
-      canvas.addEventListener("click", (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const mx = ((e.clientX - rect.left) / rect.width) * W;
-        const my = ((e.clientY - rect.top) / rect.height) * H;
-        for (const s of SLOTS) {
-          if (Math.hypot(mx - s.x, my - s.y) < 58) {
-            document.getElementById("selDept").value = s.cmd;
-            showToast(`🏰 ${s.name} seçildi — üstten hemen iş verebilirsin!`);
-            return;
-          }
-        }
-        for (const a of VILLAGE_AGENTS) {
-          if (Math.hypot(mx - a.x, my - a.y) < 26) {
-            document.getElementById("selDept").value = a.cmd;
-            showToast(`👤 ${a.name} (${a.cmd}) seçildi: "${a.msg}"`);
-            return;
-          }
-        }
-      });
+      const wrap = document.getElementById("villageWrap");
+      const labelsRoot = document.getElementById("villageLabels");
+      if (!canvas || !wrap) return;
 
       document.getElementById("btnToggleVillage").addEventListener("click", () => {
         document.getElementById("villageBox").classList.toggle("hidden");
       });
 
+      if (typeof THREE === "undefined") {
+        labelsRoot.innerHTML = `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fef3c7;font-weight:700;background:rgba(0,0,0,0.45);">⚠️ 3D motor yüklenemedi (internet bağlantısını kontrol edin)</div>`;
+        return;
+      }
+
+      // 1. Prosedürel Travian Dokuları (Half-Timbered Duvarlar, Kiremit Çatılar, Taş Sur, Çayır & Yollar)
+      function makeTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        drawFn(c.getContext("2d"), w, h);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      // Ortaçağ ahşap iskeletli (Fachwerk) Travian ev duvarı dokusu
+      function makeWallTex(night = false) {
+        return makeTex(256, 256, (g, w, h) => {
+          // Krem sıva zemin + hafif eskitme dokusu
+          g.fillStyle = "#efe0be";
+          g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 650; i++) {
+            g.fillStyle = i % 2 ? "rgba(139,104,58,0.08)" : "rgba(255,250,235,0.12)";
+            g.fillRect(Math.random() * w, Math.random() * h, 4, 4);
+          }
+          // Alt taş subasman
+          g.fillStyle = "#8a7f6f";
+          g.fillRect(0, h - 46, w, 46);
+          g.strokeStyle = "#4d453a";
+          g.lineWidth = 2;
+          for (let y = h - 46; y < h; y += 15) {
+            for (let x = ((y / 15) % 2) * 18; x < w; x += 36) {
+              g.strokeRect(x, y, 36, 15);
+            }
+          }
+          // Koyu meşe ahşap kirişler (Travian Fachwerk)
+          g.fillStyle = "#4e3018";
+          g.fillRect(0, 0, w, 14);
+          g.fillRect(0, h / 2 - 6, w, 12);
+          g.fillRect(0, h - 54, w, 10);
+          g.fillRect(0, 0, 14, h - 46);
+          g.fillRect(w - 14, 0, 14, h - 46);
+          g.fillRect(w / 2 - 6, 0, 12, h - 46);
+          // Çapraz ahşap payandalar
+          g.strokeStyle = "#4e3018";
+          g.lineWidth = 9;
+          g.beginPath();
+          g.moveTo(14, h / 2 - 2); g.lineTo(w / 2 - 4, 14);
+          g.moveTo(w - 14, h / 2 - 2); g.lineTo(w / 2 + 4, 14);
+          g.stroke();
+
+          // Pencereler (panjurlu + sıcak cam ışığı)
+          const drawWin = (wx, wy, ww, wh) => {
+            g.fillStyle = "#5c3718";
+            g.fillRect(wx - 7, wy - 5, ww + 14, wh + 10);
+            g.fillStyle = night ? "#fbbf24" : "#3b5978";
+            g.fillRect(wx, wy, ww, wh);
+            if (!night) {
+              g.fillStyle = "rgba(255,244,214,0.45)";
+              g.fillRect(wx + 3, wy + 3, ww / 2 - 4, wh / 2 - 4);
+            } else {
+              g.fillStyle = "#fef08a";
+              g.fillRect(wx + 4, wy + 4, ww - 8, wh - 8);
+            }
+            g.fillStyle = "#3e2410";
+            g.fillRect(wx + ww / 2 - 2, wy, 4, wh);
+            g.fillRect(wx, wy + wh / 2 - 2, ww, 4);
+          };
+          drawWin(38, 42, 42, 46);
+          drawWin(w - 80, 42, 42, 46);
+          drawWin(w - 80, h / 2 + 16, 40, 42);
+
+          // Kemerli meşe kapı
+          g.fillStyle = "#3b220e";
+          g.fillRect(36, h - 102, 46, 56);
+          g.fillStyle = "#693e1b";
+          g.fillRect(41, h - 97, 36, 51);
+          g.fillStyle = "#f59e0b";
+          g.beginPath(); g.arc(69, h - 70, 3.2, 0, Math.PI * 2); g.fill();
+        });
+      }
+
+      // Kiremit çatı dokusu (Travian terracotta / renkli kiremitler)
+      function makeRoofTex(baseHex) {
+        return makeTex(256, 256, (g, w, h) => {
+          g.fillStyle = baseHex;
+          g.fillRect(0, 0, w, h);
+          const rows = 10, cols = 8;
+          const rh = h / rows, cw = w / cols;
+          for (let r = 0; r < rows; r++) {
+            const shift = (r % 2) * (cw / 2);
+            for (let c = -1; c <= cols; c++) {
+              const x = c * cw + shift;
+              const y = r * rh;
+              g.fillStyle = (c + r) % 2 === 0 ? "rgba(255,255,255,0.11)" : "rgba(0,0,0,0.13)";
+              g.beginPath();
+              g.arc(x + cw / 2, y + rh * 0.72, cw * 0.52, 0, Math.PI, false);
+              g.fill();
+              g.strokeStyle = "rgba(0,0,0,0.34)";
+              g.lineWidth = 2;
+              g.beginPath();
+              g.arc(x + cw / 2, y + rh * 0.72, cw * 0.52, 0, Math.PI, false);
+              g.stroke();
+            }
+          }
+        }, 2, 2);
+      }
+
+      // Taş duvar / sur / kule dokusu
+      const stoneTex = makeTex(256, 256, (g, w, h) => {
+        g.fillStyle = "#8a8275";
+        g.fillRect(0, 0, w, h);
+        const rows = 8, rh = h / rows;
+        for (let r = 0; r < rows; r++) {
+          let x = (r % 2) * -22;
+          while (x < w) {
+            const bw = 38 + ((r * 17 + x) % 22);
+            const shade = 122 + ((r * 31 + x * 7) % 34);
+            g.fillStyle = `rgb(${shade},${shade - 6},${shade - 15})`;
+            g.fillRect(x + 2, r * rh + 2, bw - 4, rh - 4);
+            g.strokeStyle = "#4d473f";
+            g.lineWidth = 2;
+            g.strokeRect(x + 1, r * rh + 1, bw - 2, rh - 2);
+            x += bw;
+          }
+        }
+      }, 3, 2);
+
+      // Altın buğday tarlası dokusu
+      const wheatTex = makeTex(256, 256, (g, w, h) => {
+        g.fillStyle = "#d99b26";
+        g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 420; i++) {
+          g.strokeStyle = i % 2 ? "#f6c954" : "#b87914";
+          g.lineWidth = 2.2;
+          const x = Math.random() * w, y = Math.random() * h;
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x + 3, y - 14); g.stroke();
+        }
+      }, 2, 2);
+
+      // Travian arazi & köy avlusu & yol haritası dokusu
+      const terrainTex = makeTex(1024, 1024, (g, w, h) => {
+        const cx = w / 2, cy = h / 2;
+        const grad = g.createRadialGradient(cx, cy, 80, cx, cy, w * 0.52);
+        grad.addColorStop(0, "#7ab448");
+        grad.addColorStop(0.55, "#5c9138");
+        grad.addColorStop(1, "#3c6626");
+        g.fillStyle = grad;
+        g.fillRect(0, 0, w, h);
+        // Organik çim dokusu
+        for (let i = 0; i < 3800; i++) {
+          g.fillStyle = i % 2 ? "rgba(182,226,112,0.16)" : "rgba(38,70,22,0.16)";
+          g.fillRect(Math.random() * w, Math.random() * h, 4, 4);
+        }
+        // Dairesel köy içi sıcak toprak & Arnavut kaldırımı avlu
+        const court = g.createRadialGradient(cx, cy, 20, cx, cy, 260);
+        court.addColorStop(0, "#e5d2a4");
+        court.addColorStop(0.65, "#cbb27f");
+        court.addColorStop(1, "#a78c5d");
+        g.fillStyle = court;
+        g.beginPath(); g.arc(cx, cy, 258, 0, Math.PI * 2); g.fill();
+        // Kaldırım taşları dokusu
+        for (let i = 0; i < 900; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const rad = Math.random() * 245;
+          g.fillStyle = i % 2 ? "rgba(255,248,225,0.22)" : "rgba(110,85,48,0.18)";
+          g.beginPath(); g.arc(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad, 3.2, 0, Math.PI * 2); g.fill();
+        }
+        // Güney kapı köprü yolu
+        g.fillStyle = "#cdb688";
+        g.fillRect(cx - 26, cy + 230, 52, 260);
+        // Merkez Askeri Üs (Ortak Masa) taş halkası
+        g.fillStyle = "#d9c598";
+        g.strokeStyle = "#8a6d3f";
+        g.lineWidth = 7;
+        g.beginPath(); g.arc(cx, cy + 12, 64, 0, Math.PI * 2); g.fill(); g.stroke();
+      });
+
+      // 2. Sahne, Kamera, Renderer & Gerçek Gölge Haritası
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x8bc6ec);
+      scene.fog = new THREE.FogExp2(0x9bc7a8, 0.0115);
+
+      const camera = new THREE.PerspectiveCamera(40, wrap.clientWidth / Math.max(1, wrap.clientHeight), 0.5, 220);
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+
+      function resize3D() {
+        const w = Math.max(1, wrap.clientWidth);
+        const h = Math.max(1, wrap.clientHeight);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+      resize3D();
+      window.addEventListener("resize", resize3D);
+
+      // Işıklandırma (Altın Saat Güneşi + Gökyüzü Dolgu + Gece Fenerleri)
+      const hemiLight = new THREE.HemisphereLight(0xfff6e0, 0x3b5c2a, 0.72);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff0cc, 1.38);
+      sunLight.position.set(28, 38, 22);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 5;
+      sunLight.shadow.camera.far = 110;
+      const d = 32;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      sunLight.shadow.bias = -0.0005;
+      scene.add(sunLight);
+
+      // Demirci & Meydan sıcak meşale ışığı
+      const plazaTorch = new THREE.PointLight(0xff9d3b, 0.5, 22);
+      plazaTorch.position.set(0, 3.5, 1.2);
+      scene.add(plazaTorch);
+
+      // 3. Arazi, Hendek (Moat), Köprü & Travian Dairesel Taş Suru
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(46, 64),
+        new THREE.MeshStandardMaterial({ map: terrainTex, roughness: 0.92, metalness: 0.02 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Dış su hendeği (Moat)
+      const moat = new THREE.Mesh(
+        new THREE.RingGeometry(15.2, 16.9, 64),
+        new THREE.MeshStandardMaterial({ color: 0x2b7cb3, roughness: 0.22, metalness: 0.35 })
+      );
+      moat.rotation.x = -Math.PI / 2;
+      moat.position.y = 0.04;
+      scene.add(moat);
+
+      // Güney ahşap asma köprü (hendek üstünden)
+      const bridge = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 0.28, 3.6),
+        new THREE.MeshStandardMaterial({ color: 0x7c4d25, roughness: 0.85 })
+      );
+      bridge.position.set(0, 0.16, 16.0);
+      bridge.castShadow = true; bridge.receiveShadow = true;
+      scene.add(bridge);
+
+      // Dairesel Travian Taş Suru (güney kapı aralığı açık!)
+      const wallSegs = 34;
+      const wallR = 14.3;
+      const wallMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.88 });
+      const timberMat = new THREE.MeshStandardMaterial({ color: 0x5c3718, roughness: 0.85 });
+      for (let i = 0; i < wallSegs; i++) {
+        const ang = (i / wallSegs) * Math.PI * 2;
+        // Güney kapı boşluğu (z pozitif, ang ~ PI/2)
+        const deg = (ang * 180) / Math.PI;
+        if (deg > 76 && deg < 104) continue;
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(2.75, 1.45, 0.72), wallMat);
+        seg.position.set(Math.cos(ang) * wallR, 0.72, Math.sin(ang) * wallR);
+        seg.rotation.y = -ang + Math.PI / 2;
+        seg.castShadow = true; seg.receiveShadow = true;
+        scene.add(seg);
+        // Mazgal dişleri
+        const merlon = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.45, 0.76), wallMat);
+        merlon.position.set(Math.cos(ang) * wallR, 1.62, Math.sin(ang) * wallR);
+        merlon.rotation.y = -ang + Math.PI / 2;
+        merlon.castShadow = true;
+        scene.add(merlon);
+      }
+
+      // 6 Gözetleme Kulesi (kapı yanları + 4 köşe)
+      const towerRoofMat = new THREE.MeshStandardMaterial({ map: makeRoofTex("#9a3412"), roughness: 0.75 });
+      [0.18, 0.41, 0.59, 0.82, 1.25, 1.75].forEach((m) => {
+        const ang = Math.PI * m;
+        const tg = new THREE.Group();
+        tg.position.set(Math.cos(ang) * wallR, 0, Math.sin(ang) * wallR);
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.12, 3.0, 10), wallMat);
+        body.position.y = 1.5; body.castShadow = true; body.receiveShadow = true;
+        tg.add(body);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(1.38, 1.75, 10), towerRoofMat);
+        cone.position.y = 3.85; cone.castShadow = true;
+        tg.add(cone);
+        scene.add(tg);
+      });
+
+      // Merkez Sancak (Ortak Masa Askeri Üs)
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4.4, 8), timberMat);
+      pole.position.set(0, 2.2, 0.8); pole.castShadow = true;
+      scene.add(pole);
+      const bannerFlag = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.7, 0.95, 6, 2),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, side: THREE.DoubleSide, roughness: 0.6 })
+      );
+      bannerFlag.position.set(0.85, 3.85, 0.8);
+      bannerFlag.castShadow = true;
+      scene.add(bannerFlag);
+
+      // 4. Sur Dışı Travian Hammadde Alanları (3D Orman, Kil Ocağı, Demir Madeni, Buğday Tarlası + Dönen Değirmen!)
+      const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x2d6a36, roughness: 0.88 });
+      const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x3b8142, roughness: 0.88 });
+      function addPineTree(x, z, scale = 1) {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * scale, 0.24 * scale, 1.2 * scale, 6), timberMat);
+        tr.position.y = 0.6 * scale; tr.castShadow = true; g.add(tr);
+        [0, 1, 2].forEach((lvl) => {
+          const c = new THREE.Mesh(
+            new THREE.ConeGeometry((1.25 - lvl * 0.28) * scale, 1.45 * scale, 7),
+            lvl % 2 === 0 ? leafMat1 : leafMat2
+          );
+          c.position.y = (1.55 + lvl * 0.78) * scale;
+          c.castShadow = true; g.add(c);
+        });
+        scene.add(g);
+      }
+
+      // 🪵 Orman Koruları (Kuzey-Batı & Kuzey-Doğu)
+      [[-19, -12], [-22, -7], [-16, -16], [19, -12], [22, -6], [15, -17], [-24, 2], [24, 3]].forEach(([cx, cz]) => {
+        for (let i = 0; i < 5; i++) {
+          addPineTree(cx + Math.cos(i * 1.3) * 2.4, cz + Math.sin(i * 1.7) * 2.2, 0.85 + (i % 3) * 0.22);
+        }
+      });
+
+      // 🧱 Kil Ocakları (Batı)
+      const clayMat = new THREE.MeshStandardMaterial({ color: 0xb95331, roughness: 0.92 });
+      [[-20, 8], [-16, 14]].forEach(([cx, cz]) => {
+        const pit = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.8, 0.35, 12), clayMat);
+        pit.position.set(cx, 0.16, cz); pit.receiveShadow = true; scene.add(pit);
+        const terrace = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.5, 0.55, 10), new THREE.MeshStandardMaterial({ color: 0xcf6a42, roughness: 0.9 }));
+        terrace.position.set(cx + 0.5, 0.45, cz - 0.3); terrace.castShadow = true; scene.add(terrace);
+      });
+
+      // ⛏️ Demir Madenleri (Doğu & Kuzey)
+      const rockMat = new THREE.MeshStandardMaterial({ color: 0x576170, roughness: 0.85, metalness: 0.15 });
+      [[20, 9], [0, -21], [23, -1]].forEach(([cx, cz]) => {
+        for (let i = 0; i < 4; i++) {
+          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.2 + (i % 2) * 0.7, 0), rockMat);
+          rock.position.set(cx + (i - 1.5) * 1.1, 0.9 + (i % 2) * 0.4, cz + ((i % 2) - 0.5) * 1.3);
+          rock.rotation.set(i, i * 0.7, 0);
+          rock.castShadow = true; scene.add(rock);
+        }
+      });
+
+      // 🌾 Altın Buğday Tarlaları (Güney) + Dönen 3D Travian Değirmeni!
+      const wheatMat = new THREE.MeshStandardMaterial({ map: wheatTex, roughness: 0.9 });
+      [[-12, 20], [-5.5, 22], [6, 22], [12.5, 19.5]].forEach(([cx, cz]) => {
+        const field = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.7, 0.25, 14), wheatMat);
+        field.position.set(cx, 0.12, cz); field.receiveShadow = true; scene.add(field);
+      });
+
+      // 3D Dönen Değirmen (Güney-Batı tarla kenarında)
+      const windmillGroup = new THREE.Group();
+      windmillGroup.position.set(-14.5, 0, 17.5);
+      const wmBody = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.45, 4.4, 10), new THREE.MeshStandardMaterial({ map: makeWallTex(false), roughness: 0.85 }));
+      wmBody.position.y = 2.2; wmBody.castShadow = true; windmillGroup.add(wmBody);
+      const wmCap = new THREE.Mesh(new THREE.ConeGeometry(1.25, 1.35, 10), towerRoofMat);
+      wmCap.position.y = 5.05; wmCap.castShadow = true; windmillGroup.add(wmCap);
+      const windmillSails = new THREE.Group();
+      windmillSails.position.set(0, 4.0, 1.15);
+      for (let i = 0; i < 4; i++) {
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.7, 0.08), new THREE.MeshStandardMaterial({ color: 0xf7ebd2, roughness: 0.75 }));
+        const arm = new THREE.Group();
+        arm.rotation.z = (i * Math.PI) / 2;
+        blade.position.y = 1.45;
+        blade.castShadow = true;
+        arm.add(blade);
+        windmillSails.add(arm);
+      }
+      windmillGroup.add(windmillSails);
+      scene.add(windmillGroup);
+
+      // 5. 10 Departman Binası (Her Biri Özgün 3D Travian Mimarisi + Prosedürel Kiremit & Sıva)
+      const wallDayTex = makeWallTex(false);
+      const wallNightTex = makeWallTex(true);
+      const sharedWallMat = new THREE.MeshStandardMaterial({ map: wallDayTex, roughness: 0.82 });
+
+      const SLOTS = [
+        { cmd: "Yönetim", name: "Merkez Binası", icon: "👑", x: 0, z: -2.2, roof: "#b91c1c", type: "main", lv: 5 },
+        { cmd: "Sakarya", name: "Akademi", icon: "🔍", x: -7.6, z: -5.6, roof: "#1d4ed8", type: "academy", lv: 4 },
+        { cmd: "Tasarım", name: "Atölye", icon: "🎨", x: 7.6, z: -5.6, roof: "#be185d", type: "workshop", lv: 4 },
+        { cmd: "Web", name: "Demirci (Web)", icon: "💻", x: 9.8, z: 0.8, roof: "#0f766e", type: "smithy", lv: 5 },
+        { cmd: "Film", name: "Kurgu Kışlası", icon: "🎬", x: -9.8, z: 0.8, roof: "#c2410c", type: "barracks", lv: 4 },
+        { cmd: "Pazarlama", name: "Haberci Ahırı", icon: "📱", x: -8.2, z: 6.8, roof: "#0369a1", type: "stable", lv: 3 },
+        { cmd: "Finans", name: "Pazar Yeri", icon: "💰", x: 8.2, z: 6.8, roof: "#b45309", type: "market", lv: 5 },
+        { cmd: "Müşteri", name: "Köy Hanı", icon: "📧", x: -3.8, z: 9.8, roof: "#9a3412", type: "inn", lv: 4 },
+        { cmd: "QA", name: "Elçilik (QA)", icon: "🛡️", x: 3.8, z: 9.8, roof: "#475569", type: "embassy", lv: 5 },
+        { cmd: "Proje", name: "Proje Konağı", icon: "📋", x: 0, z: -9.6, roof: "#6d28d9", type: "guild", lv: 3 }
+      ];
+
+      const clickableMeshes = [];
+      const smokePuffs = [];
+      const buildingAnchors = [];
+
+      function buildTravianHouse(s) {
+        const g = new THREE.Group();
+        g.position.set(s.x, 0, s.z);
+        // Merkeze doğru hafif dönük yerleşim
+        g.rotation.y = Math.atan2(-s.x, -s.z) * 0.35;
+
+        const rMat = new THREE.MeshStandardMaterial({ map: makeRoofTex(s.roof), roughness: 0.72 });
+        const stoneBase = new THREE.Mesh(
+          new THREE.BoxGeometry(s.type === "main" ? 4.4 : 3.4, 0.35, s.type === "main" ? 3.8 : 2.9),
+          wallMat
+        );
+        stoneBase.position.y = 0.17; stoneBase.receiveShadow = true; stoneBase.castShadow = true;
+        g.add(stoneBase);
+
+        if (s.type === "market") {
+          // 3 renkli Travian pazar tezgahı + altın sandıklar
+          const tentA = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.7 });
+          const tentB = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 });
+          [[-1.0, -0.4], [1.0, -0.4], [0, 0.9]].forEach(([mx, mz], idx) => {
+            const st = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.8, 0.9), timberMat);
+            st.position.set(mx, 0.55, mz); st.castShadow = true; g.add(st);
+            const awn = new THREE.Mesh(new THREE.ConeGeometry(1.15, 0.75, 4), idx % 2 ? tentB : tentA);
+            awn.position.set(mx, 1.65, mz); awn.rotation.y = Math.PI / 4; awn.castShadow = true; g.add(awn);
+          });
+        } else if (s.type === "embassy") {
+          // Taş kale kulesi (Elçilik / QA)
+          const keep = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.6, 2.4), wallMat);
+          keep.position.y = 1.95; keep.castShadow = true; keep.receiveShadow = true; g.add(keep);
+          const spire = new THREE.Mesh(new THREE.ConeGeometry(2.2, 2.1, 4), rMat);
+          spire.position.y = 4.75; spire.rotation.y = Math.PI / 4; spire.castShadow = true; g.add(spire);
+        } else {
+          // Klasik Travian 2 katlı / yarım ahşap ev + kiremit çatı
+          const bw = s.type === "main" ? 3.8 : 2.9;
+          const bh = s.type === "main" ? 2.5 : 1.95;
+          const bd = s.type === "main" ? 3.2 : 2.4;
+          const body = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), sharedWallMat);
+          body.position.y = 0.35 + bh / 2;
+          body.castShadow = true; body.receiveShadow = true;
+          g.add(body);
+
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(bw, bd) * 0.78, s.type === "main" ? 2.15 : 1.65, 4), rMat);
+          roof.position.y = 0.35 + bh + (s.type === "main" ? 1.05 : 0.8);
+          roof.rotation.y = Math.PI / 4;
+          roof.castShadow = true;
+          g.add(roof);
+
+          // Merkez Binası saat kulesi & altın kubbe
+          if (s.type === "main") {
+            const bellTower = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.2, 1.25), sharedWallMat);
+            bellTower.position.set(0, 4.1, 0); bellTower.castShadow = true; g.add(bellTower);
+            const bellRoof = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.4, 4), rMat);
+            bellRoof.position.set(0, 5.85, 0); bellRoof.rotation.y = Math.PI / 4; bellRoof.castShadow = true; g.add(bellRoof);
+            const goldTop = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.25 }));
+            goldTop.position.set(0, 6.65, 0); g.add(goldTop);
+          }
+
+          // Akademi gözlem kulesi
+          if (s.type === "academy") {
+            const obs = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.75, 3.0, 12), wallMat);
+            obs.position.set(1.3, 1.7, -0.5); obs.castShadow = true; g.add(obs);
+            const dome = new THREE.Mesh(new THREE.SphereGeometry(0.68, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.65, roughness: 0.3 }));
+            dome.position.set(1.3, 3.2, -0.5); g.add(dome);
+          }
+
+          // Demirci (Web) bacası & parlayan ocak + duman parçacıkları
+          if (s.type === "smithy" || s.type === "inn" || s.type === "main") {
+            const chim = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.5, 0.45), wallMat);
+            chim.position.set(bw * 0.28, 0.35 + bh + 0.9, -bd * 0.22);
+            chim.castShadow = true; g.add(chim);
+            if (s.type === "smithy") {
+              const glow = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.65, 0.2), new THREE.MeshBasicMaterial({ color: 0xff6b00 }));
+              glow.position.set(0, 0.75, bd / 2 + 0.05); g.add(glow);
+            }
+            for (let k = 0; k < 3; k++) {
+              const puff = new THREE.Mesh(
+                new THREE.SphereGeometry(0.22, 7, 7),
+                new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.45 })
+              );
+              const wx = s.x + bw * 0.28, wy = 0.35 + bh + 1.85, wz = s.z - bd * 0.22;
+              puff.position.set(wx, wy + k * 0.7, wz);
+              scene.add(puff);
+              smokePuffs.push({ mesh: puff, bx: wx, by: wy, bz: wz, phase: k * 0.33 + Math.random() });
+            }
+          }
+        }
+
+        // Seçim halkası (tıklanan binanın altında parlar)
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(2.1, 2.45, 28),
+          new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.07;
+        g.add(ring);
+
+        g.traverse((ch) => {
+          if (ch.isMesh) {
+            ch.userData = { kind: "building", slot: s, ring };
+            clickableMeshes.push(ch);
+          }
+        });
+        scene.add(g);
+
+        // Net tıklanabilir HTML etiket
+        const lbl = document.createElement("div");
+        lbl.className = "vlabel";
+        lbl.textContent = `${s.icon} ${s.name} Lv.${s.lv}`;
+        lbl.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          selectBuilding(s, ring);
+        });
+        labelsRoot.appendChild(lbl);
+        buildingAnchors.push({ pos: new THREE.Vector3(s.x, s.type === "main" ? 7.1 : 4.6, s.z), el: lbl, slot: s, ring });
+      }
+
+      SLOTS.forEach(buildTravianHouse);
+
+      let activeRing = null;
+      function selectBuilding(s, ring) {
+        if (activeRing) activeRing.material.opacity = 0;
+        activeRing = ring;
+        if (activeRing) activeRing.material.opacity = 0.92;
+        document.getElementById("selDept").value = s.cmd;
+        showToast(`🏰 ${s.name} seçildi — üstten hemen iş verebilirsin!`);
+      }
+
+      // 6. 12 Hareketli 3D Ajan Köylüsü + Konuşma Baloncukları
+      const VILLAGE_AGENTS = [
+        { name: "Defne", cmd: "Yönetim", color: 0xf59e0b, home: 0, msg: "Ortak Masa güncel!" },
+        { name: "Kaan", cmd: "Sakarya", color: 0x3b82f6, home: 1, msg: "Sakarya firmalarını tarıyorum" },
+        { name: "Zeynep", cmd: "Tasarım", color: 0xec4899, home: 2, msg: "Hero görselleri hazır!" },
+        { name: "Oğuz", cmd: "Web", color: 0x14b8a6, home: 3, msg: "Demo site kodlandı" },
+        { name: "Mert", cmd: "Film", color: 0xef4444, home: 4, msg: "Kurgu ritmi tamam" },
+        { name: "Selin", cmd: "Film", color: 0x8b5cf6, home: 4, msg: "3 sn kanca yazıldı" },
+        { name: "Emre", cmd: "Film", color: 0x6366f1, home: 4, msg: "Ses miksajı net" },
+        { name: "Elif", cmd: "Pazarlama", color: 0x0ea5e9, home: 5, msg: "Shorts kancaları hazır" },
+        { name: "Arda", cmd: "Pazarlama", color: 0x10b981, home: 5, msg: "SEO başlıkları optimize" },
+        { name: "Burak", cmd: "Finans", color: 0xeab308, home: 6, msg: "Teklif paketi hazır" },
+        { name: "Ceren", cmd: "Müşteri", color: 0xf97316, home: 7, msg: "Teklif mailleri sırada" },
+        { name: "Nehir", cmd: "QA", color: 0x94a3b8, home: 8, msg: "Çift kontrol onaylandı ✅" }
+      ].map((a, i) => {
+        const s = SLOTS[a.home];
+        const ag = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.22, 0.32, 0.72, 8),
+          new THREE.MeshStandardMaterial({ color: a.color, roughness: 0.65 })
+        );
+        body.position.y = 0.36; body.castShadow = true; ag.add(body);
+        const head = new THREE.Mesh(
+          new THREE.SphereGeometry(0.24, 10, 10),
+          new THREE.MeshStandardMaterial({ color: 0xfde0c4, roughness: 0.7 })
+        );
+        head.position.y = 0.88; head.castShadow = true; ag.add(head);
+        ag.position.set(s.x + ((i % 3) - 1) * 1.1, 0, s.z + 2.1);
+        ag.traverse((ch) => {
+          if (ch.isMesh) {
+            ch.userData = { kind: "agent", agent: a };
+            clickableMeshes.push(ch);
+          }
+        });
+        scene.add(ag);
+
+        const bEl = document.createElement("div");
+        bEl.className = "vbubble";
+        bEl.textContent = `${a.name}: ${a.msg}`;
+        bEl.style.display = "none";
+        labelsRoot.appendChild(bEl);
+
+        return {
+          ...a,
+          mesh: ag,
+          bubbleEl: bEl,
+          tx: (Math.random() - 0.5) * 6,
+          tz: (Math.random() - 0.5) * 6,
+          wait: 0.5 + (i % 5) * 1.1,
+          phase: i * 0.9,
+          showBubble: i === 0
+        };
+      });
+
+      // 7. Süzülen 3D Bulutlar
+      const clouds = [];
+      const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, transparent: true, opacity: 0.86 });
+      for (let i = 0; i < 6; i++) {
+        const cg = new THREE.Group();
+        [0, 1, 2].forEach((p) => {
+          const sp = new THREE.Mesh(new THREE.SphereGeometry(1.5 - p * 0.25, 8, 8), cloudMat);
+          sp.position.set((p - 1) * 1.3, (p % 2) * 0.35, 0);
+          cg.add(sp);
+        });
+        cg.position.set(-28 + i * 11, 16 + (i % 3) * 2, -16 + (i % 2) * 26);
+        scene.add(cg);
+        clouds.push(cg);
+      }
+
+      // 8. Kamera Yörüngesi (Sürükle-Döndür + Yakınlaş/Uzaklaş + Gündüz/Gece)
+      let camAngle = 0.55;
+      let camPitch = 0.62;
+      let camDist = 33;
+      let autoRotate = true;
+      let isNight = false;
+      let dragging = false, moved = false, px = 0, py = 0;
+
+      function updateCamera() {
+        const y = Math.sin(camPitch) * camDist;
+        const r = Math.cos(camPitch) * camDist;
+        camera.position.set(Math.sin(camAngle) * r, y, Math.cos(camAngle) * r);
+        camera.lookAt(0, 1.2, 0.5);
+      }
+      updateCamera();
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+
+      function handleTap(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(clickableMeshes, false);
+        if (hits.length > 0) {
+          const ud = hits[0].object.userData;
+          if (ud.kind === "building") selectBuilding(ud.slot, ud.ring);
+          else if (ud.kind === "agent") {
+            document.getElementById("selDept").value = ud.agent.cmd;
+            showToast(`👤 ${ud.agent.name} (${ud.agent.cmd}): "${ud.agent.msg}"`);
+          }
+        }
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        dragging = true; moved = false; px = e.clientX; py = e.clientY;
+        autoRotate = false;
+      });
+      window.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - px, dy = e.clientY - py;
+        if (Math.hypot(dx, dy) > 4) moved = true;
+        camAngle -= dx * 0.008;
+        camPitch = Math.max(0.32, Math.min(1.12, camPitch + dy * 0.005));
+        px = e.clientX; py = e.clientY;
+      });
+      window.addEventListener("pointerup", (e) => {
+        if (dragging && !moved) handleTap(e.clientX, e.clientY);
+        dragging = false;
+      });
+
+      document.getElementById("btnVZoomIn").addEventListener("click", () => { camDist = Math.max(17, camDist - 4); });
+      document.getElementById("btnVZoomOut").addEventListener("click", () => { camDist = Math.min(48, camDist + 4); });
+      document.getElementById("btnVAutoRot").addEventListener("click", () => {
+        autoRotate = !autoRotate;
+        showToast(autoRotate ? "🔄 3D köy otomatik dönüyor" : "⏸️ Otomatik dönüş durduruldu");
+      });
+      document.getElementById("btnVDayNight").addEventListener("click", (e) => {
+        isNight = !isNight;
+        e.currentTarget.textContent = isNight ? "🌙" : "☀️";
+        scene.background = new THREE.Color(isNight ? 0x131b2e : 0x8bc6ec);
+        scene.fog.color.setHex(isNight ? 0x131b2e : 0x9bc7a8);
+        sunLight.intensity = isNight ? 0.35 : 1.38;
+        sunLight.color.setHex(isNight ? 0x7da2ff : 0xfff0cc);
+        hemiLight.intensity = isNight ? 0.28 : 0.72;
+        plazaTorch.intensity = isNight ? 2.4 : 0.5;
+        sharedWallMat.map = isNight ? wallNightTex : wallDayTex;
+        sharedWallMat.needsUpdate = true;
+      });
+
+      // 9. Canlı 60fps Animasyon Döngüsü
       let t = 0, last = performance.now(), bubbleTick = 0;
-      function draw(now) {
-        const dt = Math.min((now - last) / 1000, 0.08);
+      const tmpV = new THREE.Vector3();
+
+      function animate3D(now) {
+        const dt = Math.min((now - last) / 1000, 0.06);
         last = now;
         t += dt;
         bubbleTick += dt;
-        if (bubbleTick > 4.5) {
-          bubbleTick = 0;
-          VILLAGE_AGENTS.forEach((a) => (a.showBubble = false));
-          VILLAGE_AGENTS[Math.floor(Math.random() * VILLAGE_AGENTS.length)].showBubble = true;
-          VILLAGE_AGENTS[Math.floor(Math.random() * VILLAGE_AGENTS.length)].showBubble = true;
-        }
 
-        // Hammadde göstergesi hafif artsın
+        if (autoRotate && !dragging) camAngle += dt * 0.11;
+        updateCamera();
+
+        // Değirmen kanatları + bayrak dalgalanması + dumanlar + bulutlar
+        windmillSails.rotation.z -= dt * 1.1;
+        bannerFlag.rotation.y = Math.sin(t * 4.5) * 0.25;
+        if (isNight) plazaTorch.intensity = 2.2 + Math.sin(t * 11) * 0.35;
+
+        smokePuffs.forEach((p) => {
+          const prog = (t * 0.38 + p.phase) % 1;
+          p.mesh.position.set(p.bx + Math.sin(t + p.phase * 6) * 0.28, p.by + prog * 2.5, p.bz);
+          p.mesh.scale.setScalar(0.6 + prog * 1.3);
+          p.mesh.material.opacity = (1 - prog) * 0.42;
+        });
+
+        clouds.forEach((c) => {
+          c.position.x += dt * 0.45;
+          if (c.position.x > 34) c.position.x = -34;
+        });
+
+        // Hammadde göstergesi
         document.getElementById("vWood").textContent = Math.floor(420 + t * 0.7);
         document.getElementById("vClay").textContent = Math.floor(310 + t * 0.5);
         document.getElementById("vIron").textContent = Math.floor(265 + t * 0.4);
         document.getElementById("vCrop").textContent = Math.floor(580 + t * 0.9);
 
-        const sx = canvas.width / W;
-        const sy = canvas.height / H;
-        ctx.save();
-        ctx.scale(sx, sy);
+        // Konuşma baloncukları sırayla çıksın
+        if (bubbleTick > 4.2) {
+          bubbleTick = 0;
+          VILLAGE_AGENTS.forEach((a) => (a.showBubble = false));
+          VILLAGE_AGENTS[Math.floor(Math.random() * VILLAGE_AGENTS.length)].showBubble = true;
+        }
 
-        // 1. Travian Yeşil Çayır
-        const bg = ctx.createRadialGradient(CX, CY, 160, CX, CY, 680);
-        bg.addColorStop(0, "#7ab04e");
-        bg.addColorStop(0.6, "#5c8f3e");
-        bg.addColorStop(1, "#3f672d");
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, W, H);
-
-        // 2. Sur Dışı Travian Hammadde Tarlaları
-        FIELDS.forEach((f) => {
-          ctx.save();
-          ctx.translate(f.x, f.y);
-          ctx.fillStyle = f.type === "crop" ? "#e0a82e" : f.type === "wood" ? "#2f6b3a" : f.type === "clay" ? "#c25d38" : "#64748b";
-          ctx.strokeStyle = "rgba(0,0,0,0.3)";
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, f.rx, f.ry, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          // Travian seviye dairesi
-          ctx.fillStyle = "#fef9c3";
-          ctx.strokeStyle = "#a16207";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(0, 0, 12, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = "#451a03";
-          ctx.font = "800 11px sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(String(f.lv), 0, 0.5);
-          ctx.restore();
-        });
-
-        // 3. Dairesel Taş Sur & Avlu
-        ctx.fillStyle = "rgba(25,40,18,0.4)";
-        ctx.beginPath();
-        ctx.ellipse(CX, CY + 8, RX + 24, RY + 20, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#8d7c63";
-        ctx.strokeStyle = "#4b3e2e";
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.ellipse(CX, CY, RX + 14, RY + 12, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        const court = ctx.createRadialGradient(CX, CY, 30, CX, CY, RX);
-        court.addColorStop(0, "#e6d4a9");
-        court.addColorStop(1, "#c2a877");
-        ctx.fillStyle = court;
-        ctx.beginPath();
-        ctx.ellipse(CX, CY, RX - 4, RY - 4, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // 4 Köşe Kulesi
-        [0.22, 0.78, 1.22, 1.78].forEach((m) => {
-          const ang = Math.PI * m;
-          const tx = CX + Math.cos(ang) * (RX + 8);
-          const ty = CY + Math.sin(ang) * (RY + 7);
-          ctx.fillStyle = "#7c6b54";
-          ctx.strokeStyle = "#3f3222";
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(tx, ty, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = "#b45309";
-          ctx.beginPath(); ctx.arc(tx, ty - 2, 10, 0, Math.PI * 2); ctx.fill();
-        });
-
-        // Merkez Askeri Üs (Ortak Masa) + Dalgalanan Sancak
-        ctx.fillStyle = "#d2be91";
-        ctx.strokeStyle = "#856a41";
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.ellipse(CX, CY + 42, 68, 42, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Işınsal yollar
-        ctx.strokeStyle = "rgba(238,225,194,0.85)";
-        ctx.lineWidth = 14;
-        ctx.lineCap = "round";
-        SLOTS.forEach((s) => {
-          ctx.beginPath();
-          ctx.moveTo(CX, CY + 42);
-          ctx.lineTo(s.x, s.y + 22);
-          ctx.stroke();
-        });
-
-        // Sancak
-        ctx.strokeStyle = "#451a03";
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(CX, CY + 45); ctx.lineTo(CX, CY + 8); ctx.stroke();
-        ctx.fillStyle = "#dc2626";
-        ctx.beginPath();
-        ctx.moveTo(CX, CY + 8);
-        ctx.quadraticCurveTo(CX + 14, CY + 12 + Math.sin(t * 4) * 4, CX + 28, CY + 16);
-        ctx.lineTo(CX, CY + 24);
-        ctx.closePath();
-        ctx.fill();
-
-        // 4. 10 Departman Binası
-        SLOTS.forEach((s) => {
-          const bw = s.main ? 106 : 86;
-          const bh = s.main ? 62 : 52;
-          const bx = s.x - bw / 2;
-          const by = s.y - bh / 2;
-
-          ctx.fillStyle = "rgba(0,0,0,0.2)";
-          ctx.beginPath(); ctx.ellipse(s.x, by + bh + 2, bw * 0.56, 12, 0, 0, Math.PI * 2); ctx.fill();
-
-          ctx.fillStyle = "#f7ebd2";
-          ctx.strokeStyle = "#5c3d22";
-          ctx.lineWidth = 2;
-          rRect(bx + 6, by + 20, bw - 12, bh - 20, 4);
-          ctx.fill(); ctx.stroke();
-
-          ctx.fillStyle = s.roof;
-          ctx.beginPath();
-          ctx.moveTo(bx - 4, by + 24);
-          ctx.lineTo(s.x, by - (s.main ? 10 : 2));
-          ctx.lineTo(bx + bw + 4, by + 24);
-          ctx.closePath();
-          ctx.fill(); ctx.stroke();
-
-          ctx.fillStyle = "#5c3417";
-          rRect(s.x - 8, by + bh - 18, 16, 18, 4);
-          ctx.fill();
-
-          // Bina etiketi (clamped rRect)
-          ctx.font = "700 10.5px 'Segoe UI', sans-serif";
-          const lbl = `${s.icon} ${s.name}`;
-          const tw = ctx.measureText(lbl).width + 14;
-          ctx.fillStyle = "rgba(28,19,10,0.86)";
-          rRect(s.x - tw / 2, by - 22, tw, 17, 999);
-          ctx.fill();
-          ctx.fillStyle = "#fef3c7";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(lbl, s.x, by - 13.5);
-        });
-
-        // 5. 12 Ajan Hareketi & Çizimi
+        // 12 Ajan yürüme animasyonu
+        const wPx = wrap.clientWidth, hPx = wrap.clientHeight;
         VILLAGE_AGENTS.forEach((a) => {
           if (a.wait > 0) {
             a.wait -= dt;
             if (a.wait <= 0) {
-              const targetSlot = Math.random() < 0.5 ? SLOTS[a.home] : SLOTS[Math.floor(Math.random() * SLOTS.length)];
-              const goCenter = Math.random() < 0.35;
-              a.tx = goCenter ? CX + (Math.random() - 0.5) * 90 : targetSlot.x + (Math.random() - 0.5) * 40;
-              a.ty = goCenter ? CY + 42 + (Math.random() - 0.5) * 40 : targetSlot.y + 34;
+              const slot = Math.random() < 0.5 ? SLOTS[a.home] : SLOTS[Math.floor(Math.random() * SLOTS.length)];
+              const center = Math.random() < 0.35;
+              a.tx = center ? (Math.random() - 0.5) * 5.2 : slot.x + (Math.random() - 0.5) * 2.4;
+              a.tz = center ? (Math.random() - 0.5) * 4.5 : slot.z + 2.1 + (Math.random() - 0.5) * 1.2;
             }
+            a.mesh.position.y = 0;
           } else {
-            const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy);
-            if (d < 4) {
-              a.wait = 2 + Math.random() * 4;
+            const dx = a.tx - a.mesh.position.x, dz = a.tz - a.mesh.position.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < 0.2) {
+              a.wait = 1.8 + Math.random() * 3.5;
             } else {
-              a.x += (dx / d) * 52 * dt;
-              a.y += (dy / d) * 52 * dt;
-              a.phase += dt * 9;
+              a.mesh.position.x += (dx / dist) * 2.1 * dt;
+              a.mesh.position.z += (dz / dist) * 2.1 * dt;
+              a.mesh.rotation.y = Math.atan2(dx, dz);
+              a.phase += dt * 10;
+              a.mesh.position.y = Math.abs(Math.sin(a.phase)) * 0.16;
             }
           }
-
-          const bob = a.wait <= 0 ? Math.abs(Math.sin(a.phase)) * 3.5 : 0;
-          ctx.fillStyle = "rgba(0,0,0,0.28)";
-          ctx.beginPath(); ctx.ellipse(a.x, a.y + 4, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
-
-          ctx.fillStyle = a.color;
-          ctx.strokeStyle = "#0f172a";
-          ctx.lineWidth = 1.4;
-          rRect(a.x - 7, a.y - 11 - bob, 14, 13, 5);
-          ctx.fill(); ctx.stroke();
-
-          ctx.fillStyle = "#fde4cf";
-          ctx.beginPath(); ctx.arc(a.x, a.y - 17 - bob, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-          ctx.font = "700 9.5px 'Segoe UI', sans-serif";
-          const nw = ctx.measureText(a.name).width + 10;
-          ctx.fillStyle = "rgba(18,13,8,0.82)";
-          rRect(a.x - nw / 2, a.y + 7, nw, 14, 999);
-          ctx.fill();
-          ctx.fillStyle = "#fef3c7";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(a.name, a.x, a.y + 14);
+          if (a.showBubble) {
+            tmpV.set(a.mesh.position.x, 1.55, a.mesh.position.z).project(camera);
+            if (tmpV.z < 1) {
+              a.bubbleEl.style.display = "block";
+              a.bubbleEl.style.left = `${(tmpV.x * 0.5 + 0.5) * wPx}px`;
+              a.bubbleEl.style.top = `${(-tmpV.y * 0.5 + 0.5) * hPx}px`;
+            } else {
+              a.bubbleEl.style.display = "none";
+            }
+          } else {
+            a.bubbleEl.style.display = "none";
+          }
         });
 
-        // 6. Konuşma Baloncukları
-        VILLAGE_AGENTS.forEach((a) => {
-          if (!a.showBubble) return;
-          ctx.font = "600 10.5px 'Segoe UI', sans-serif";
-          const bw = ctx.measureText(a.msg).width + 16;
-          const bx = a.x - bw / 2, by = a.y - 46;
-          ctx.fillStyle = "rgba(255,255,255,0.96)";
-          ctx.strokeStyle = a.color;
-          ctx.lineWidth = 1.8;
-          rRect(bx, by, bw, 20, 8);
-          ctx.fill(); ctx.stroke();
-          ctx.fillStyle = "#0f172a";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(a.msg, a.x, by + 10);
+        // Bina etiketlerini 3D -> 2D yansıt
+        buildingAnchors.forEach((b) => {
+          tmpV.copy(b.pos).project(camera);
+          if (tmpV.z < 1 && Math.abs(tmpV.x) < 1.05 && Math.abs(tmpV.y) < 1.05) {
+            b.el.style.display = "block";
+            b.el.style.left = `${(tmpV.x * 0.5 + 0.5) * wPx}px`;
+            b.el.style.top = `${(-tmpV.y * 0.5 + 0.5) * hPx}px`;
+          } else {
+            b.el.style.display = "none";
+          }
         });
 
-        ctx.restore();
-        requestAnimationFrame(draw);
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate3D);
       }
-      requestAnimationFrame(draw);
+      requestAnimationFrame(animate3D);
     }
 
     // Yerel Antigravity görev durumlarını 6 saniyede bir canlı yenile
