@@ -17,6 +17,7 @@ const LESSONS_FILE = path.join(SKILLS_DIR, "ogrenilen-dersler.md");
 const EVOL_FILE = path.join(ROOT, "evrim-durumu.json");
 const GH_RAW_ORTAK = "https://raw.githubusercontent.com/erhanbasturk54/medyakoy/main/ORTAK_MASA.md";
 const PROCESSED_FILE = path.join(ROOT, ".processed_phone_orders.json");
+const ACTIVE_RUNS_FILE = path.join(ROOT, ".active_runs.json");
 const BRIDGE_CONFIG_FILE = path.join(ROOT, ".bridge_config.json");
 
 const LS_ADDR = process.env.ANTIGRAVITY_LS_ADDRESS || "";
@@ -126,6 +127,90 @@ function saveProcessed(set) {
 
 const processedPhoneOrders = loadProcessed();
 const localOllamaRuns = [];
+
+function loadTrackedRuns() {
+  try {
+    return JSON.parse(readSafe(ACTIVE_RUNS_FILE) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveTrackedRuns(arr) {
+  try {
+    fs.writeFileSync(ACTIVE_RUNS_FILE, JSON.stringify(arr.slice(0, 15), null, 2), "utf8");
+  } catch {}
+}
+
+let trackedAgRuns = loadTrackedRuns();
+
+function trackAgRun(run) {
+  trackedAgRuns = [run, ...trackedAgRuns.filter((r) => r.id !== run.id)].slice(0, 15);
+  saveTrackedRuns(trackedAgRuns);
+}
+
+async function refreshAllLiveRuns() {
+  const allOutputs = listAllDepartmentOutputs();
+  const agList = [];
+  for (const r of trackedAgRuns.slice(0, 10)) {
+    let runState = r.runState || "RUN_STATE_RUNNING";
+    let summary = r.summary || "";
+    let updateTime = r.updateTime || "";
+    if (LS_ADDR && CSRF_TOKEN && r.id) {
+      try {
+        const res = await callAntigravity("GetConversation", { conversationId: r.id });
+        const conv = res.conversation || res;
+        if (conv && conv.state) {
+          runState = conv.state.runState || runState;
+          summary = conv.state.summary || summary;
+          updateTime = conv.state.updateTime || updateTime;
+        }
+      } catch {}
+    }
+    const elapsedSec = Math.max(1, Math.round((Date.now() - (r.startedAt || Date.now())) / 1000));
+    const newOut = allOutputs.find((o) => o.mtime >= (r.startedAt || 0) - 5000);
+    let pct = 100;
+    let stage = "✅ Tamamlandı";
+    if (runState === "RUN_STATE_RUNNING") {
+      if (newOut) {
+        pct = Math.min(92, 65 + Math.floor(elapsedSec / 15));
+        stage = `📁 Çıktı hazırlanıyor (${newOut.name})...`;
+      } else if (elapsedSec < 20) {
+        pct = 20;
+        stage = "📖 Şirket kuralları & kaynaklar okunuyor...";
+      } else if (elapsedSec < 75) {
+        pct = Math.min(60, 25 + Math.floor((elapsedSec - 20) * 0.6));
+        stage = "🧠 Uzman AI araştırıyor ve üretiyor...";
+      } else {
+        pct = Math.min(88, 60 + Math.floor((elapsedSec - 75) / 12));
+        stage = "🛡️ Üretim & Nehir QA denetimi sürüyor...";
+      }
+    }
+    r.runState = runState;
+    r.summary = summary;
+    r.updateTime = updateTime;
+    r.pct = pct;
+    r.stage = stage;
+    agList.push({
+      id: r.id,
+      dept: r.dept,
+      title: r.command ? r.command.slice(0, 90) : (summary || "Ajan Görevi"),
+      summary,
+      engine: "Antigravity Pro",
+      category: r.category || "Genel",
+      runState,
+      stage,
+      pct,
+      elapsedSec,
+      startedAt: r.startedAt,
+      outputUrl: newOut ? newOut.previewUrl : null,
+      outputName: newOut ? newOut.name : null,
+      updateTime
+    });
+  }
+  saveTrackedRuns(trackedAgRuns);
+  return [...localOllamaRuns, ...agList].slice(0, 12);
+}
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -446,8 +531,14 @@ async function runSuperLocalPipeline(dept, command) {
 
   const runObj = {
     id: "super_" + Date.now(),
-    title: `🧠 [1/3 Üretiyor: ${maker}] ${command.slice(0, 44)}`,
+    dept,
+    title: command.slice(0, 90),
+    engine: `${maker} → Nehir:${checker}`,
+    category: taskInfo.label,
     runState: "RUN_STATE_RUNNING",
+    stage: `🧠 [1/3] Uzman Üretici (${maker}) üretiyor...`,
+    pct: 25,
+    startedAt: Date.now(),
     updateTime: new Date().toISOString()
   };
   localOllamaRuns.unshift(runObj);
@@ -482,7 +573,8 @@ async function runSuperLocalPipeline(dept, command) {
       let finalOutput = await callOllamaChat(maker, makerSys, makerUser);
 
       // AŞAMA 2: Bağımsız Baş Denetçi Nehir (Checker)
-      runObj.title = `🛡️ [2/3 Nehir Denetliyor: ${checker}] ${command.slice(0, 40)}`;
+      runObj.stage = `🛡️ [2/3] Baş Denetçi Nehir (${checker}) denetliyor...`;
+      runObj.pct = 60;
       const checkerSys =
         `Sen AjanEkibi Baş Denetçisi Nehir'sin (09-hukuk-qa). Görevin üretilen işi acımasız ama yapıcı bir profesyonellikle denetlemek.\n` +
         `QA KRİTERLERİ:\n${qaRules.slice(0, 1400)}\n` +
@@ -497,7 +589,8 @@ async function runSuperLocalPipeline(dept, command) {
       let revised = false;
       if (qa.score < 9.0) {
         revised = true;
-        runObj.title = `✨ [3/3 İyileştiriliyor (${qa.score.toFixed(1)}→9.5+): ${maker}] ${command.slice(0, 32)}`;
+        runObj.stage = `✨ [3/3] Otomatik revizyon (${qa.score.toFixed(1)}→9.5+): ${maker}...`;
+        runObj.pct = 82;
         const refineUser =
           `Önceki üretimin Baş Denetçi Nehir tarafından ${qa.score.toFixed(1)}/10 aldı.\n` +
           `NEHİR'İN ELEŞTİRİLERİ:\n${qa.feedback.slice(0, 1800)}\n\n` +
@@ -549,11 +642,15 @@ async function runSuperLocalPipeline(dept, command) {
       );
 
       runObj.runState = "RUN_STATE_IDLE";
-      runObj.title = `✅ [${finalScore.toFixed(1)}/10 • ${maker}→${checker}] ${fileName}`;
+      runObj.pct = 100;
+      runObj.stage = `✅ Tamamlandı (${finalScore.toFixed(1)}/10 QA)`;
+      runObj.outputName = fileName;
+      runObj.outputUrl = htmlDoc ? `/dosya/${encodeURI(`departmanlar/${dept}/ciktilar/${fileName}`)}` : `/onizle?yol=${encodeURIComponent(`departmanlar/${dept}/ciktilar/${fileName}`)}`;
       console.log(`[SÜPER PİPELİNE BİTTİ] ${dept}/${fileName} (${maker} -> ${checker}, ${finalScore}/10)`);
     } catch (err) {
       runObj.runState = "RUN_STATE_IDLE";
-      runObj.title = `❌ [Hata] ${err.message.slice(0, 52)}`;
+      runObj.pct = 100;
+      runObj.stage = `❌ Hata: ${err.message.slice(0, 60)}`;
       console.error("[SÜPER PİPELİNE HATA]", err.message);
     }
   })();
@@ -599,7 +696,21 @@ async function launchTask(dept, command, sourceLabel = "CEO Panel") {
 
       const result = await callAntigravity("CreateConversation", body);
       const conv = result.conversation || {};
+      if (conv.id) {
+        trackAgRun({
+          id: conv.id,
+          dept,
+          command,
+          engine: "antigravity",
+          category: taskInfo.label,
+          startedAt: Date.now(),
+          runState: "RUN_STATE_RUNNING",
+          stage: "📖 Görev başlatıldı — kurallar okunuyor...",
+          pct: 15
+        });
+      }
       console.log(`[OTOMATİK YÖNLENDİRİCİ -> ANTIGRAVITY] ${taskInfo.label}: ${command} -> id=${conv.id || "?"}`);
+      setTimeout(syncStateToCloudflare, 800);
       return {
         engine: "antigravity",
         category: taskInfo.label,
@@ -675,22 +786,6 @@ async function syncStateToCloudflare() {
   if (!BRIDGE_CFG) return;
   try {
     const ollama = await checkOllama();
-    let agRuns = [];
-    if (LS_ADDR && CSRF_TOKEN) {
-      try {
-        const listRes = await callAntigravity("ListConversations", {
-          pageSize: 8,
-          tags: ["ajanekibi"],
-          includeArchived: false
-        });
-        agRuns = (listRes.conversations || []).map((c) => ({
-          id: c.id,
-          title: (c.annotations && c.annotations.title) || (c.state && c.state.summary) || "Ajan Görevi",
-          runState: (c.state && c.state.runState) || "RUN_STATE_IDLE",
-          updateTime: (c.state && c.state.updateTime) || ""
-        }));
-      } catch {}
-    }
     const rawOutputs = listAllDepartmentOutputs();
     const previews = [];
     const cloudOutputs = rawOutputs.map((o) => {
@@ -705,13 +800,19 @@ async function syncStateToCloudflare() {
       return { ...o, previewUrl: `https://github.com/erhanbasturk54/medyakoy/blob/main/${o.rel}` };
     });
 
+    const liveRuns = await refreshAllLiveRuns();
+    const cloudRuns = liveRuns.map((r) => {
+      const matched = r.outputName ? cloudOutputs.find((co) => co.name === r.outputName) : null;
+      return { ...r, outputUrl: matched ? matched.previewUrl : null };
+    });
+
     await requestBridge("POST", "/api/pc/sync", {
       antigravityConnected: Boolean(LS_ADDR && CSRF_TOKEN),
       ollama,
       specialists: getSpecialistStatus(ollama.models || []),
       evolution: loadEvolution(),
       skillsCount: listDistilledSkills().length,
-      runs: [...localOllamaRuns, ...agRuns].slice(0, 10),
+      runs: cloudRuns,
       outputs: cloudOutputs,
       previews
     });
@@ -719,9 +820,9 @@ async function syncStateToCloudflare() {
 }
 
 if (BRIDGE_CFG) {
-  setInterval(pollCloudflarePhoneOrders, 5000);
-  setInterval(syncStateToCloudflare, 12000);
-  setTimeout(syncStateToCloudflare, 1500);
+  setInterval(pollCloudflarePhoneOrders, 4000);
+  setInterval(syncStateToCloudflare, 6000);
+  setTimeout(syncStateToCloudflare, 1200);
 }
 
 // Yedek: Telefondan GitHub ORTAK_MASA.md'ye gönderilen yeni emirleri her 20 sn kontrol eder
@@ -779,22 +880,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     const ollama = await checkOllama();
-    let agRuns = [];
-    if (LS_ADDR && CSRF_TOKEN) {
-      try {
-        const listRes = await callAntigravity("ListConversations", {
-          pageSize: 10,
-          tags: ["ajanekibi"],
-          includeArchived: false
-        });
-        agRuns = (listRes.conversations || []).map((c) => ({
-          id: c.id,
-          title: (c.annotations && c.annotations.title) || (c.state && c.state.summary) || "Ajan Görevi",
-          runState: (c.state && c.state.runState) || "RUN_STATE_IDLE",
-          updateTime: (c.state && c.state.updateTime) || ""
-        }));
-      } catch {}
-    }
+    const liveRuns = await refreshAllLiveRuns();
 
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
     return res.end(JSON.stringify({
@@ -806,7 +892,7 @@ const server = http.createServer(async (req, res) => {
       deptNotes,
       ortakMasa: readSafe(path.join(ROOT, "ORTAK_MASA.md")),
       kararMasasi: readSafe(path.join(ROOT, "KARAR_MASASI.md")),
-      runs: [...localOllamaRuns, ...agRuns].slice(0, 12),
+      runs: liveRuns,
       outputs: listAllDepartmentOutputs()
     }));
   }
