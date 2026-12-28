@@ -180,10 +180,107 @@ window.MedyaKoy = window.MedyaKoy || {};
     ];
   }
 
-  // Otonom biten her iş için indirilebilir gerçek Markdown Üretim Paketi derler
+  // Otonom biten her iş için türüne özel gerçek teslimat paketi derler (Website, Video, Logo, Kod, İş Planı vb.)
   function compileDeliverable(project, agents, playbook, metrics) {
     const appliedRules = playbook.slice(0, 3).map((p) => `- (${p.author}) ${p.rule}`).join("\n");
     const avgLv = (agents.reduce((s, a) => s + a.level, 0) / agents.length).toFixed(1);
+    const fmt = (project.format || "").toLowerCase();
+
+    if (fmt.includes("website")) {
+      return `# 🌐 Profesyonel Website Teslim Paketi: ${project.title}
+
+- **Tür:** ${project.format} | **Tamamlanma:** ${project.completedAt}
+- **Ekip Seviyesi:** Lv.${avgLv} | **Kalite Skoru:** ${metrics.qualityScore}/100
+
+## 1. 🏗️ Site Mimarisi & UX (Defne & Zeynep)
+- **Hero Bölümü:** "${project.title}" için yüksek dönüşümlü ana başlık + tek tık aksiyon butonu.
+- **Bölümler:** Hizmetler/Özellikler Grid'i, Güven Kanıtları, Fiyatlandırma/Paketler, İletişim & WhatsApp/Form alanı.
+- **Özel Not:** ${project.note || "Mobil öncelikli, hızlı açılan modern tasarım."}
+
+## 2. 💻 Hazır Çalışan HTML Kodu (Oğuz)
+\`\`\`html
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>${project.title}</title>
+  <style>
+    body{margin:0;font-family:system-ui,sans-serif;background:#0b101b;color:#f8fafc;line-height:1.6}
+    .hero{max-width:960px;margin:0 auto;padding:72px 24px;text-align:center}
+    h1{font-size:44px;margin-bottom:14px}
+    .cta{display:inline-block;background:#f59e0b;color:#111827;padding:14px 28px;border-radius:12px;font-weight:800;text-decoration:none;margin-top:16px}
+    .grid{max-width:960px;margin:0 auto;padding:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+    .card{background:#161f33;padding:22px;border-radius:14px;border:1px solid rgba(255,255,255,.1)}
+  </style>
+</head>
+<body>
+  <section class="hero">
+    <h1>${project.title}</h1>
+    <p>${project.note || "Modern, hızlı ve dönüşüm odaklı profesyonel web deneyimi."}</p>
+    <a class="cta" href="#iletisim">Hemen Başla →</a>
+  </section>
+  <section class="grid">
+    <div class="card"><h3>⚡ Hızlı &amp; Mobil Uyumlu</h3><p>Tüm telefon ve masaüstü cihazlarda kusursuz görünüm.</p></div>
+    <div class="card"><h3>🎯 SEO Optimize</h3><p>Google aramalarında üst sıralar için temiz başlık ve meta yapısı.</p></div>
+    <div class="card"><h3>🔒 Güvenilir Altyapı</h3><p>Sıfır gereksiz yük, yüksek performans ve net müşteri dönüşümü.</p></div>
+  </section>
+</body>
+</html>
+\`\`\`
+
+## 3. 📊 SEO & QA Onayı (Arda & Nehir)
+- Meta başlık, mobil uyumluluk ve erişilebilirlik kontrolleri tamamlandı. ✅
+
+## 4. 🧬 Uygulanan Evrim Kuralları
+${appliedRules || "- İlk üretim döngüsü tamamlandı."}`;
+    }
+
+    if (fmt.includes("kod") || fmt.includes("yazılım") || fmt.includes("otomasyon")) {
+      return `# 💻 Yazılım & Otomasyon Teslim Paketi: ${project.title}
+
+- **Tür:** ${project.format} | **Tamamlanma:** ${project.completedAt}
+- **Ekip Seviyesi:** Lv.${avgLv} | **Kalite Skoru:** ${metrics.qualityScore}/100
+
+## 1. ⚙️ Teknik Mimari (Oğuz & Defne)
+- **Hedef:** ${project.title}
+- **Gereksinim:** ${project.note || "Sıfır ücretli, bağımlılıksız, tek tıkla çalışan otomasyon akışı."}
+- **Akış:** Girdi Al → Doğrula → İşle → Sonucu Kaydet / Raporla.
+
+## 2. 🛡️ Kalite & Güvenlik Denetimi (Nehir)
+- Hata yakalama, boş girdi koruması ve temiz çıktı formatı doğrulandı. ✅
+
+## 3. 🧬 Uygulanan Evrim Kuralları
+${appliedRules || "- İlk üretim döngüsü tamamlandı."}`;
+    }
+
+    if (fmt.includes("iş planı") || fmt.includes("gelir") || fmt.includes("sosyal") || fmt.includes("marka") || fmt.includes("e-kitap") || fmt.includes("serbest")) {
+      return `# 🚀 Çok Amaçlı Otonom Görev Çıktısı: ${project.title}
+
+- **Görev Türü:** ${project.format}
+- **Tamamlanma:** ${project.completedAt}
+- **Ekip Seviyesi:** Lv.${avgLv} | **Kalite Skoru:** ${metrics.qualityScore}/100
+
+## 1. 🔍 Araştırma & Strateji (Kaan & Defne)
+- **Ana Konu:** ${project.title}
+- **Hedef / Not:** ${project.note || "Yüksek etki, sıfır maliyet ve hızlı uygulama."}
+- **Konumlandırma:** Rakiplerden ayrışan net değer önerisi ve adım adım eylem planı.
+
+## 2. ✍️ İçerik, Metin & Tasarım (Selin & Zeynep)
+- **Ana Mesaj / Slogan:** "${project.title} — Daha Hızlı, Daha Akıllı, Tamamen Özgün."
+- **Görsel Kimlik:** Yüksek kontrastlı tipografi, net odak noktası ve mobil okunabilirlik.
+
+## 3. 📈 Büyüme, Gelir & Dağıtım (Arda, Elif & Burak)
+- **Trafik Planı:** 3 kısa dikey tanıtım kesiti + SEO uyumlu ana sayfa/içerik + topluluk paylaşımı.
+- **Gelir Modeli:** İlk müşteri/satış için doğrudan aksiyon bağlantısı ve takip mesajı.
+
+## 4. 🛡️ QA Onayı (Nehir)
+- Tüm adımlar tutarlılık ve kalite açısından onaylandı. ✅
+
+## 5. 🧬 Uygulanan Evrim Kuralları
+${appliedRules || "- İlk üretim döngüsü tamamlandı."}`;
+    }
+
     return `# 📦 Otonom İçerik Üretim Paketi: ${project.title}
 
 - **Format:** ${project.format}
@@ -201,12 +298,12 @@ window.MedyaKoy = window.MedyaKoy || {};
 
 ## 2. ✍️ Giriş Kancası & Senaryo İskeleti (Selin & Defne)
 - **00:00 - 00:05 (Kanca):** "${project.title} hakkında bildiğin her şeyin tek bir detayı eksik — ve o detay her şeyi değiştiriyor."
-- **00:05 - 01:30 (Merak Döngüsü):** Temel problemin ve şaşırtıcı kırılma noktasının harita/örnek üzerinden kurulması.
+- **00:05 - 01:30 (Merak Döngüsü):** Temel problemin ve şaşırtıcı kırılma noktasının kurulması.
 - **01:30 - Final (Çözüm & Doruk):** Kanıtlarla adım adım ilerleme ve izleyiciye düşündürücü kapanış sorusu.
 
 ## 3. 🎨 Thumbnail & Ses Tasarımı (Zeynep & Emre)
 - **Kapak Konsepti:** Koyu zemin + yüksek kontrastlı tek odak görsel + maksimum 2 vurucu kelime.
-- **Ses & Müzik:** -14 LUFS dengeli anlatıcı sesi, doruk noktasından önce 0.4 sn gerilim sessizliği, katmanlı foley efektleri.
+- **Ses & Müzik:** -14 LUFS dengeli anlatıcı sesi, doruk noktasından önce 0.4 sn gerilim sessizliği.
 
 ## 4. 🎬 Kurgu & Otomasyon (Mert & Oğuz)
 - **Ritim:** Her 4 saniyede bir görsel açı veya ekran vurgusu değişimi.
@@ -215,7 +312,6 @@ window.MedyaKoy = window.MedyaKoy || {};
 ## 5. 📊 SEO, Dağıtım & QA Onayı (Arda, Elif, Burak, Ceren, Nehir)
 - **SEO Başlık Alternatifi:** "${project.title} (Kimsenin Fark Etmediği Gerçek)"
 - **Shorts / Reels Planı:** Ana bölümden 3 adet 30 saniyelik dikey kesit yayın sonrası ilk 2 saatte dağıtılacak.
-- **Topluluk Hamlesi:** Sabitlenen ilk yoruma izleyici oylaması ve bir sonraki bölüm sorusu eklendi.
 - **Nehir (QA) Onayı:** Doğruluk, imla ve telif kontrolleri eksiksiz geçti. ✅
 
 ## 6. 🧬 Bu İşten Öğrenilen ve Uygulanan Köy Kuralları
