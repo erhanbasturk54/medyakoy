@@ -1,23 +1,39 @@
 (function () {
-  const { VillageSimulation, VillageRenderer, VillageUI } = window.MedyaKoy;
+  const { VillageSimulation, VillageRenderer, VillageRenderer3D, VillageUI } = window.MedyaKoy;
 
   const canvas = document.getElementById("villageCanvas");
   const sim = new VillageSimulation();
-  const renderer = new VillageRenderer(canvas, sim);
+
+  let renderer;
+  try {
+    if (window.THREE && VillageRenderer3D) {
+      renderer = new VillageRenderer3D(canvas, sim);
+    } else {
+      renderer = new VillageRenderer(canvas, sim);
+    }
+  } catch (err) {
+    console.warn("3D WebGL başlatılamadı -> 2D yedek mod devrede:", err);
+    renderer = new VillageRenderer(canvas, sim);
+  }
+
   const ui = new VillageUI(sim, renderer);
 
   sim.onChange(() => {
     ui.renderAll();
   });
 
-  // Canvas sürükleme, yakınlaştırma ve tıklama etkileşimleri
+  // Canvas 3D Orbit (Sol tık) + Pan (Sağ tık / Shift) + Zoom + Ajana Tıklama
   let isDragging = false;
+  let dragButton = 0;
   let dragMoved = false;
   let lastX = 0;
   let lastY = 0;
 
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
   canvas.addEventListener("pointerdown", (e) => {
     isDragging = true;
+    dragButton = e.button;
     dragMoved = false;
     lastX = e.clientX;
     lastY = e.clientY;
@@ -30,11 +46,26 @@
     const dy = e.clientY - lastY;
     if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
       dragMoved = true;
-      renderer.followAgentId = null;
-      ui.updateFollowBtn();
+      if (renderer.is3D && (dragButton === 2 || e.shiftKey)) {
+        renderer.followAgentId = null;
+        ui.updateFollowBtn();
+      } else if (!renderer.is3D) {
+        renderer.followAgentId = null;
+        ui.updateFollowBtn();
+      }
     }
-    renderer.cam.x -= dx / renderer.cam.zoom;
-    renderer.cam.y -= dy / renderer.cam.zoom;
+
+    if (renderer.is3D) {
+      if (dragButton === 2 || e.shiftKey) {
+        renderer.panBy(dx, dy);
+      } else {
+        renderer.orbitBy(dx, dy);
+      }
+    } else {
+      renderer.cam.x -= dx / renderer.cam.zoom;
+      renderer.cam.y -= dy / renderer.cam.zoom;
+    }
+
     lastX = e.clientX;
     lastY = e.clientY;
   });
@@ -55,7 +86,7 @@
     (e) => {
       e.preventDefault();
       const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-      renderer.cam.zoom = Math.max(0.42, Math.min(1.85, renderer.cam.zoom * factor));
+      renderer.cam.zoom = Math.max(0.42, Math.min(2.8, renderer.cam.zoom * factor));
     },
     { passive: false }
   );
@@ -64,7 +95,7 @@
     renderer.resize();
   });
 
-  // Ana oyun / simülasyon döngüsü
+  // Ana döngü
   let lastTs = performance.now();
   let uiTimer = 0;
 
@@ -75,14 +106,12 @@
     sim.step(dt);
     renderer.render(dt);
 
-    // UI'ı saniyede ~2.5 kez tazele (akıcı ve hafif)
     uiTimer += dt;
     if (uiTimer >= 0.4) {
       uiTimer = 0;
       ui.renderClockAndBanner();
       ui.renderAgentList();
       ui.renderPipeline();
-      // Sohbet kutusunun scroll'unu bozmamak için inspector istatistiklerini güncelle
       if (ui.selectedAgentId) {
         const a = sim.agents.find((x) => x.id === ui.selectedAgentId);
         if (a) {
