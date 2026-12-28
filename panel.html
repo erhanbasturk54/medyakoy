@@ -17,6 +17,7 @@
       --muted: #94a3b8;
       --accent: #f59e0b;
       --green: #10b981;
+      --red: #f43f5e;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -26,7 +27,68 @@
       font-size: 14px;
       line-height: 1.5;
       padding: 16px 14px 48px;
+      min-height: 100vh;
     }
+    .hidden { display: none !important; }
+
+    /* Giriş Ekranı */
+    .auth-shell {
+      min-height: calc(100vh - 64px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .auth-head { text-align: center; }
+    .auth-logo {
+      width: 52px; height: 52px; border-radius: 14px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #111827; font-size: 24px; font-weight: 900;
+      display: inline-flex; align-items: center; justify-content: center;
+      margin-bottom: 10px;
+    }
+    .auth-head h1 { font-size: 20px; font-weight: 800; }
+    .auth-head p { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+    .field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .auth-err {
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      color: #fda4af;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+    }
+    .auth-ok {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+    }
+    .link-btn {
+      background: none; border: none; color: var(--accent);
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+      text-decoration: underline; padding: 2px 0;
+    }
+    .check-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted);
+    }
+    .check-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+
+    /* Ana CEO Paneli */
     .wrap { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
     header {
       display: flex; justify-content: space-between; align-items: center;
@@ -45,11 +107,11 @@
     }
     .card h2 { font-size: 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; }
-    select, input {
+    select, input[type="text"], input[type="email"], input[type="password"], input[type="url"] {
       background: var(--bg); color: var(--text);
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 10px; padding: 10px 12px;
-      font-family: inherit; font-size: 16px; outline: none;
+      font-family: inherit; font-size: 16px; outline: none; width: 100%;
     }
     select:focus, input:focus { border-color: var(--accent); }
     .btn {
@@ -59,6 +121,7 @@
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       text-decoration: none;
     }
+    .btn-full { width: 100%; }
     .btn-ghost {
       background: rgba(255, 255, 255, 0.06); color: var(--text);
       border: 1px solid var(--border);
@@ -99,16 +162,82 @@
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <!-- GİRİŞ & ŞİFRE YENİLEME EKRANI -->
+  <div class="auth-shell" id="authShell">
+    <!-- Giriş Formu -->
+    <form class="auth-card" id="loginCard">
+      <div class="auth-head">
+        <div class="auth-logo">🏢</div>
+        <h1>AjanEkibi CEO Girişi</h1>
+        <p>10 departmanlı şirket paneline erişmek için giriş yap</p>
+      </div>
+
+      <div id="loginMsg" class="auth-err hidden"></div>
+
+      <label class="field">
+        Kullanıcı Adı (E-Posta)
+        <input id="loginEmail" type="email" autocomplete="username" placeholder="erhanbasturk@icloud.com" required />
+      </label>
+
+      <label class="field">
+        Şifre
+        <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••" required />
+      </label>
+
+      <div class="check-row">
+        <label><input id="rememberMe" type="checkbox" checked /> Beni hatırla</label>
+        <button type="button" class="link-btn" id="btnShowForgot">Şifremi unuttum</button>
+      </div>
+
+      <button type="submit" class="btn btn-full">🔐 Panele Giriş Yap</button>
+    </form>
+
+    <!-- Şifremi Unuttum / E-Posta ile Yenileme Formu -->
+    <div class="auth-card hidden" id="forgotCard">
+      <div class="auth-head">
+        <div class="auth-logo">🔑</div>
+        <h1>Şifre Yenileme</h1>
+        <p>Kayıtlı e-posta adresine 6 haneli sıfırlama kodu gönder</p>
+      </div>
+
+      <div id="forgotMsg" class="hidden"></div>
+
+      <div id="forgotStep1" style="display:flex;flex-direction:column;gap:12px;">
+        <label class="field">
+          Kayıtlı E-Posta Adresin
+          <input id="resetEmail" type="email" placeholder="erhanbasturk@icloud.com" />
+        </label>
+        <button type="button" class="btn btn-full" id="btnSendResetCode">📧 E-Postaya Sıfırlama Kodu Gönder</button>
+      </div>
+
+      <div id="forgotStep2" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <label class="field">
+          E-Postana Gelen 6 Haneli Kod
+          <input id="resetCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="123456" />
+        </label>
+        <label class="field">
+          Yeni Şifren
+          <input id="resetNewPass" type="password" placeholder="En az 6 karakter" />
+        </label>
+        <button type="button" class="btn btn-green btn-full" id="btnConfirmReset">✅ Şifreyi Güncelle &amp; Giriş Yap</button>
+      </div>
+
+      <button type="button" class="btn btn-ghost btn-full" id="btnBackLogin">← Giriş Ekranına Dön</button>
+    </div>
+  </div>
+
+  <!-- ANA CEO PANELİ (GİRİŞ SONRASI AÇILIR) -->
+  <div class="wrap hidden" id="panelWrap">
     <header>
       <div>
         <h1>🏢 AjanEkibi — CEO Paneli</h1>
-        <small>Antigravity 10 Departman • Telefondan &amp; Bilgisayardan Tek Ekran</small>
+        <small id="ceoWelcome">Antigravity 10 Departman • Telefondan &amp; Bilgisayardan Tek Ekran</small>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <span class="pill" id="modePill">Yükleniyor...</span>
         <button class="btn btn-ghost btn-sm" id="btnRefresh">🔄 Yenile</button>
         <button class="btn btn-ghost btn-sm" id="btnDayEnd">📊 Gün Sonu</button>
+        <button class="btn btn-ghost btn-sm" id="btnLogout">🔒 Çıkış</button>
       </div>
     </header>
 
@@ -116,7 +245,7 @@
     <section class="card">
       <h2>⚡ 1. Ajanlara İş Ver</h2>
       <div class="row" style="margin-bottom:8px;">
-        <select id="selDept" style="min-width:210px;">
+        <select id="selDept" style="min-width:210px;width:auto;flex:0.65;">
           <option value="Sakarya">🔍 Araştırma &amp; Lead (Kaan)</option>
           <option value="Tasarım">🎨 Tasarım &amp; Görsel (Zeynep)</option>
           <option value="Web">💻 Teknoloji &amp; Web (Oğuz)</option>
@@ -128,17 +257,30 @@
           <option value="Proje">📋 Proje &amp; B2B (Defne &amp; Burak)</option>
           <option value="Yönetim">👑 Yönetim (Defne)</option>
         </select>
-        <input id="txtTask" type="text" placeholder="Ne yapılsın? (boş bırakırsan departman kaldığı yerden devam eder)" style="flex:1;min-width:210px;" />
+        <input id="txtTask" type="text" placeholder="Ne yapılsın? (boş bırakırsan departman kaldığı yerden devam eder)" style="flex:1;min-width:210px;width:auto;" />
       </div>
       <div class="row">
         <button class="btn" id="btnSendOrder">🚀 İş Emrini Gönder &amp; Kopyala</button>
       </div>
-      <details style="margin-top:10px;">
-        <summary>🔑 Telefondan Direkt Dosyaya Yaz (Opsiyonel GitHub Bağlantısı)</summary>
-        <div class="row" style="margin-top:8px;">
-          <input id="ghToken" type="password" placeholder="GitHub Token (sadece bu telefonda saklanır)" style="flex:1;min-width:200px;" />
-          <button class="btn btn-green btn-sm" id="btnSaveToken">💾 Kaydet</button>
-          <a class="btn btn-ghost btn-sm" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Token Al</a>
+
+      <details style="margin-top:12px;">
+        <summary>⚙️ Bağlantı, E-Posta Kurtarma Köprüsü &amp; Şifre Ayarları</summary>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
+          <div class="row">
+            <input id="ghToken" type="password" placeholder="GitHub Token (telefondan direkt Ortak Masa'ya yazmak için)" style="flex:1;min-width:200px;width:auto;" />
+            <button class="btn btn-green btn-sm" id="btnSaveToken">💾 Token Kaydet</button>
+            <a class="btn btn-ghost btn-sm" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Token Al</a>
+          </div>
+          <div class="row">
+            <input id="mailBridgeUrl" type="url" placeholder="Ücretsiz Google Apps Script E-Posta Köprü URL (Şifre yenileme maili için)" style="flex:1;min-width:220px;width:auto;" />
+            <button class="btn btn-green btn-sm" id="btnSaveMailBridge">📧 Mail Köprüsü Kaydet</button>
+          </div>
+          <pre style="max-height:110px;">// script.google.com -> Yeni Proje -> Dağıt -> Web Uygulaması (Herkes):
+function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to,d.subject,d.body);return ContentService.createTextOutput('{"ok":true}');}</pre>
+          <div class="row">
+            <input id="changeNewPass" type="password" placeholder="Yeni giriş şifresi (en az 6 karakter)" style="flex:1;min-width:200px;width:auto;" />
+            <button class="btn btn-ghost btn-sm" id="btnChangePass">🔑 Şifreyi Güncelle</button>
+          </div>
         </div>
       </details>
     </section>
@@ -160,7 +302,15 @@
 
   <script>
     const GH_REPO = "erhanbasturk54/medyakoy";
+    const AUTH_EMAIL = "erhanbasturk@icloud.com";
+    const AUTH_SALT = "ajanekibi_salt_2026";
+    // Şifre açık metin olarak saklanmaz — yalnızca tuzlanmış SHA-256 özeti tutulur
+    const DEFAULT_HASH = "90d9107ad93a56c82dd6dbeb8ed998f3cadbf6375da8dd28cf60b18b139bbb45";
+
     const TOKEN_KEY = "ajanekibi_gh_token_v1";
+    const HASH_KEY = "ajanekibi_auth_hash_v1";
+    const SESSION_KEY = "ajanekibi_session_v1";
+    const MAIL_BRIDGE_KEY = "ajanekibi_mail_bridge_v1";
 
     const DEPTS = [
       { id: "01-yonetim", cmd: "Yönetim", name: "👑 Yönetim", lead: "Defne", summary: "Öncelikler, koordinasyon ve gün sonu raporu." },
@@ -175,16 +325,228 @@
       { id: "10-proje-b2b", cmd: "Proje", name: "📋 Proje & B2B", lead: "Defne & Burak", summary: "Hibe/proje yazımı & kurumlara ajan kurulum paketi." }
     ];
 
-    let mode = "offline"; // 'local' | 'github' | 'offline'
+    let mode = "offline";
+    let pendingReset = null;
+
+    // Saf JS SHA-256 (file://, http:// ve https:// her ortamda sorunsuz çalışır)
+    function sha256Sync(ascii) {
+      function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+      const maxWord = Math.pow(2, 32);
+      let result = "";
+      const words = [];
+      const asciiBitLength = ascii.length * 8;
+      let hash = sha256Sync.h = sha256Sync.h || [];
+      const k = sha256Sync.k = sha256Sync.k || [];
+      let primeCounter = k.length;
+      const isComposite = {};
+      for (let candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      ascii += "\x80";
+      while ((ascii.length % 64) - 56) ascii += "\x00";
+      for (let i = 0; i < ascii.length; i++) {
+        const j = ascii.charCodeAt(i);
+        words[i >> 2] |= j << (((3 - i) % 4) * 8);
+      }
+      words[words.length] = (asciiBitLength / maxWord) | 0;
+      words[words.length] = asciiBitLength;
+      const h = hash.slice(0, 8);
+      for (let j = 0; j < words.length;) {
+        const w = words.slice(j, (j += 16));
+        const oldHash = h.slice(0);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15], w2 = w[i - 2];
+          const a = h[0], e = h[4];
+          const temp1 =
+            h[7] +
+            (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) +
+            ((e & h[5]) ^ (~e & h[6])) +
+            k[i] +
+            (w[i] = i < 16 ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+          const temp2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & h[1]) ^ (a & h[2]) ^ (h[1] & h[2]));
+          h.unshift((temp1 + temp2) | 0);
+          h[4] = (h[4] + temp1) | 0;
+          h.pop();
+        }
+        for (let i = 0; i < 8; i++) h[i] = (h[i] + oldHash[i]) | 0;
+      }
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (h[i] >> (j * 8)) & 255;
+          result += (b < 16 ? "0" : "") + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    function hashCreds(email, pass) {
+      const utf8 = unescape(encodeURIComponent(`${AUTH_SALT}::${email.trim().toLowerCase()}::${pass}`));
+      return sha256Sync(utf8);
+    }
+
+    function getActiveHash() {
+      return localStorage.getItem(HASH_KEY) || DEFAULT_HASH;
+    }
 
     function showToast(msg) {
       const t = document.getElementById("toast");
       t.textContent = msg;
       t.style.display = "block";
       clearTimeout(window._tt);
-      window._tt = setTimeout(() => (t.style.display = "none"), 2800);
+      window._tt = setTimeout(() => (t.style.display = "none"), 3000);
     }
 
+    function isLoggedIn() {
+      return localStorage.getItem(SESSION_KEY) === "1" || sessionStorage.getItem(SESSION_KEY) === "1";
+    }
+
+    function openPanel() {
+      document.getElementById("authShell").classList.add("hidden");
+      document.getElementById("panelWrap").classList.remove("hidden");
+      document.getElementById("ceoWelcome").textContent = `Hoş geldin Erhan (${AUTH_EMAIL}) • 10 Departman Aktif`;
+      document.getElementById("ghToken").value = localStorage.getItem(TOKEN_KEY) || "";
+      document.getElementById("mailBridgeUrl").value = localStorage.getItem(MAIL_BRIDGE_KEY) || "";
+      syncAll();
+    }
+
+    function lockPanel() {
+      localStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
+      document.getElementById("panelWrap").classList.add("hidden");
+      document.getElementById("authShell").classList.remove("hidden");
+      document.getElementById("loginPass").value = "";
+      document.getElementById("loginMsg").classList.add("hidden");
+    }
+
+    // --- GİRİŞ & ŞİFREMİ UNUTTUM OLAYLARI ---
+    document.getElementById("loginCard").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("loginPass").value;
+      const msg = document.getElementById("loginMsg");
+
+      if (email !== AUTH_EMAIL || hashCreds(email, pass) !== getActiveHash()) {
+        msg.innerHTML = '❌ Kullanıcı adı veya şifre hatalı. Şifreni unuttuysan aşağıdan <strong>"Şifremi unuttum"</strong> ile e-postana yenileme kodu isteyebilirsin.';
+        msg.classList.remove("hidden");
+        return;
+      }
+
+      msg.classList.add("hidden");
+      if (document.getElementById("rememberMe").checked) {
+        localStorage.setItem(SESSION_KEY, "1");
+      } else {
+        sessionStorage.setItem(SESSION_KEY, "1");
+      }
+      openPanel();
+    });
+
+    document.getElementById("btnShowForgot").addEventListener("click", () => {
+      document.getElementById("loginCard").classList.add("hidden");
+      document.getElementById("forgotCard").classList.remove("hidden");
+      document.getElementById("resetEmail").value = document.getElementById("loginEmail").value.trim() || AUTH_EMAIL;
+      document.getElementById("forgotMsg").classList.add("hidden");
+      document.getElementById("forgotStep1").classList.remove("hidden");
+      document.getElementById("forgotStep2").classList.add("hidden");
+    });
+
+    document.getElementById("btnBackLogin").addEventListener("click", () => {
+      document.getElementById("forgotCard").classList.add("hidden");
+      document.getElementById("loginCard").classList.remove("hidden");
+    });
+
+    document.getElementById("btnSendResetCode").addEventListener("click", async () => {
+      const email = document.getElementById("resetEmail").value.trim().toLowerCase();
+      const box = document.getElementById("forgotMsg");
+      if (email !== AUTH_EMAIL) {
+        box.className = "auth-err";
+        box.textContent = "❌ Bu e-posta adresi yetkili CEO hesabı ile eşleşmiyor.";
+        return;
+      }
+
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      pendingReset = { code, expires: Date.now() + 10 * 60 * 1000 };
+      const bridgeUrl = (localStorage.getItem(MAIL_BRIDGE_KEY) || "").trim();
+
+      if (bridgeUrl) {
+        try {
+          await fetch(bridgeUrl, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              to: AUTH_EMAIL,
+              subject: "AjanEkibi CEO Paneli — Şifre Sıfırlama Kodu",
+              body: `Merhaba Erhan,\n\nAjanEkibi CEO Paneli şifre yenileme kodun: ${code}\n\nBu kod 10 dakika geçerlidir.`
+            })
+          });
+          box.className = "auth-ok";
+          box.textContent = `✅ 6 haneli şifre yenileme kodu ${AUTH_EMAIL} adresine gönderildi! E-postanı kontrol edip aşağıya gir.`;
+          document.getElementById("forgotStep2").classList.remove("hidden");
+          return;
+        } catch {}
+      }
+
+      // E-posta köprüsü henüz bağlanmadıysa dürüstçe bilgilendir + mailto yedek seçeneği sun
+      const mailto = `mailto:${encodeURIComponent(AUTH_EMAIL)}?subject=${encodeURIComponent("AjanEkibi Şifre Yenileme Kodu")}&body=${encodeURIComponent("Şifre sıfırlama kodum: " + code)}`;
+      box.className = "auth-err";
+      box.innerHTML =
+        `⚠️ Otomatik mail göndermek için panel içindeki <strong>Ayarlar → Ücretsiz Google Apps Script E-Posta Köprüsü</strong> henüz tanımlanmamış.<br><br>` +
+        `1) <a href="${mailto}" style="color:#fde68a;font-weight:700;">✉️ Kodu E-Posta Uygulamasında Kendine Gönder</a> veya paneli ilk kez açtığında 5 satırlık ücretsiz Gmail köprüsünü ekle.<br>` +
+        `2) Şifreni kaybettiysen bu cihazda ilk kurulum şifresine dönebilirsin: <button type="button" class="link-btn" id="btnRestoreDefaultPass">Varsayılan Şifreye Dön</button>`;
+      document.getElementById("forgotStep2").classList.remove("hidden");
+      const restoreBtn = document.getElementById("btnRestoreDefaultPass");
+      if (restoreBtn) {
+        restoreBtn.addEventListener("click", () => {
+          localStorage.removeItem(HASH_KEY);
+          box.className = "auth-ok";
+          box.textContent = "✅ İlk kurulum şifresi geri yüklendi. Giriş ekranından giriş yapabilirsin.";
+        });
+      }
+    });
+
+    document.getElementById("btnConfirmReset").addEventListener("click", () => {
+      const code = document.getElementById("resetCodeInput").value.trim();
+      const newPass = document.getElementById("resetNewPass").value;
+      const box = document.getElementById("forgotMsg");
+
+      if (!pendingReset || Date.now() > pendingReset.expires || code !== pendingReset.code) {
+        box.className = "auth-err";
+        box.textContent = "❌ Sıfırlama kodu hatalı veya süresi doldu.";
+        return;
+      }
+      if (newPass.length < 6) {
+        box.className = "auth-err";
+        box.textContent = "❌ Yeni şifre en az 6 karakter olmalı.";
+        return;
+      }
+
+      localStorage.setItem(HASH_KEY, hashCreds(AUTH_EMAIL, newPass));
+      localStorage.setItem(SESSION_KEY, "1");
+      pendingReset = null;
+      openPanel();
+      showToast("✅ Yeni şifren kaydedildi ve giriş yapıldı!");
+    });
+
+    document.getElementById("btnLogout").addEventListener("click", lockPanel);
+
+    document.getElementById("btnSaveMailBridge").addEventListener("click", () => {
+      localStorage.setItem(MAIL_BRIDGE_KEY, document.getElementById("mailBridgeUrl").value.trim());
+      showToast("✅ E-posta şifre kurtarma köprüsü kaydedildi!");
+    });
+
+    document.getElementById("btnChangePass").addEventListener("click", () => {
+      const np = document.getElementById("changeNewPass").value;
+      if (np.length < 6) return showToast("⚠️ Şifre en az 6 karakter olmalı.");
+      localStorage.setItem(HASH_KEY, hashCreds(AUTH_EMAIL, np));
+      document.getElementById("changeNewPass").value = "";
+      showToast("✅ Giriş şifren bu cihazda güncellendi!");
+    });
+
+    // --- CEO PANELİ & CANLI DOSYA SENKRONU ---
     function utf8ToB64(str) {
       const bytes = new TextEncoder().encode(str);
       let bin = "";
@@ -278,7 +640,6 @@
 
     async function syncAll() {
       const pill = document.getElementById("modePill");
-      // 1. Önce yerel panel-sunucu.js dene
       if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
         try {
           const res = await fetch("/api/state", { cache: "no-store" });
@@ -294,7 +655,6 @@
         } catch {}
       }
 
-      // 2. Telefondan / GitHub Pages üzerinden canlı oku
       try {
         const rawBase = `https://raw.githubusercontent.com/${GH_REPO}/main`;
         const ts = "?t=" + Date.now();
@@ -329,7 +689,6 @@
       renderDepts();
     }
 
-    document.getElementById("ghToken").value = localStorage.getItem(TOKEN_KEY) || "";
     document.getElementById("btnSaveToken").addEventListener("click", () => {
       localStorage.setItem(TOKEN_KEY, document.getElementById("ghToken").value.trim());
       syncAll();
@@ -344,7 +703,12 @@
     document.getElementById("btnDayEnd").addEventListener("click", () => dispatchCommand("Gün sonu", ""));
     document.getElementById("btnRefresh").addEventListener("click", syncAll);
 
-    syncAll();
+    // Başlangıç: Oturum açıksa paneli, değilse giriş ekranını göster
+    if (isLoggedIn()) {
+      openPanel();
+    } else {
+      document.getElementById("loginEmail").value = AUTH_EMAIL;
+    }
   </script>
 </body>
 </html>
