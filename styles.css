@@ -635,6 +635,106 @@ html, body {
   height: 100%;
   display: block;
   cursor: grab;
+  touch-action: none;
+}
+
+.overlay-3d {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 5;
+}
+
+.travian-hud {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 12;
+  background: rgba(34, 23, 13, 0.88);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(245, 158, 11, 0.65);
+  border-radius: 999px;
+  padding: 5px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: #fef3c7;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+.travian-hud b {
+  color: #fde68a;
+  font-variant-numeric: tabular-nums;
+}
+
+.lbl-3d-building {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: rgba(30, 20, 11, 0.84);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  color: #fef3c7;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+.lbl-3d-lv {
+  background: #fef08a;
+  color: #451a03;
+  border: 1px solid #a16207;
+  border-radius: 999px;
+  padding: 0 5px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.lbl-3d-agent {
+  position: absolute;
+  transform: translate(-50%, 0);
+  background: rgba(20, 15, 10, 0.84);
+  color: #fef3c7;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.lbl-3d-agent.selected {
+  background: #f59e0b;
+  color: #111827;
+  border-color: #fef08a;
+}
+
+.bubble-3d {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  max-width: 210px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #0f172a;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 2px solid #f59e0b;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+  line-height: 1.3;
+  text-align: center;
+}
+
+.bubble-3d.thought {
+  background: rgba(254, 249, 195, 0.96);
+  border-color: #b45309;
 }
 
 #villageCanvas:active {
