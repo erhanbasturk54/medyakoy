@@ -389,9 +389,20 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       <div class="grid" id="deptGrid"></div>
     </section>
 
-    <!-- 3. ORTAK MASA & KARAR MASASI -->
+    <!-- 3. YAPILAN İŞLER & CANLI ÖNİZLEME (YENİ SAYFADA AÇ) -->
     <section class="card">
-      <h2>🤝 3. Ortak Masa &amp; ✅ Karar Masası</h2>
+      <h2>
+        <span>📦 3. Yapılan İşler (Canlı Önizle / Oyna)</span>
+        <span style="font-size:11.5px;color:var(--muted);font-weight:500;">Website • Oyun • Video • Rapor</span>
+      </h2>
+      <div id="outputsBox" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="font-size:12.5px;color:var(--muted);">Ajanların bitirdiği web siteleri, oynanabilir oyunlar (`.html`), videolar, görseller ve raporlar burada listelenir — tıkladığında yeni sayfada canlı/oynanabilir hali açılır.</div>
+      </div>
+    </section>
+
+    <!-- 4. ORTAK MASA & KARAR MASASI -->
+    <section class="card">
+      <h2>🤝 4. Ortak Masa &amp; ✅ Karar Masası</h2>
       <pre id="sharedBox">Canlı şirket dosyaları yükleniyor...</pre>
     </section>
   </div>
@@ -696,6 +707,38 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       return put.ok;
     }
 
+    function renderOutputs(outputs = []) {
+      const box = document.getElementById("outputsBox");
+      if (!box) return;
+      if (!outputs || outputs.length === 0) {
+        box.innerHTML = `<div style="font-size:12.5px;color:var(--muted);">Henüz üretilmiş çıktı dosyası yok. Yukarıdan bir iş başlattığında biten web sitesi veya rapor burada belirir ve tek tıkla yeni sayfada canlı açılır.</div>`;
+        return;
+      }
+      box.innerHTML = outputs
+        .slice(0, 15)
+        .map((o) => {
+          const isWeb = o.ext === ".html";
+          const isGame = isWeb && /oyun|game|tetris|snake|yilan|arcade|flappy|savas/i.test(o.name);
+          const isImg = [".svg", ".png", ".jpg", ".jpeg", ".webp"].includes(o.ext);
+          const isVid = [".mp4", ".webm"].includes(o.ext);
+          const icon = isGame ? "🎮" : isWeb ? "🌐" : isImg ? "🎨" : isVid ? "🎬" : "📄";
+          const btnText = isGame
+            ? "🎮 Oyunu Aç (Yeni Sayfa) ↗"
+            : isWeb
+            ? "🌐 Canlı Siteyi Aç ↗"
+            : isVid
+            ? "🎬 Videoyu İzle ↗"
+            : isImg
+            ? "🎨 Görseli Aç ↗"
+            : "📄 Önizle (Yeni Sayfa) ↗";
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border);flex-wrap:wrap;">` +
+            `<div style="min-width:0;flex:1;"><strong style="font-size:13px;">${icon} ${o.name}</strong><div style="font-size:11px;color:var(--muted);">${o.dept}${o.sizeKB ? " • " + o.sizeKB + " KB" : ""}</div></div>` +
+            `<a class="btn ${isWeb || isVid ? "btn-green" : "btn-ghost"} btn-sm" href="${o.previewUrl}" target="_blank" rel="noreferrer">${btnText}</a>` +
+            `</div>`;
+        })
+        .join("");
+    }
+
     function renderLiveRuns(runs = []) {
       const box = document.getElementById("liveRunsBox");
       if (!box) return;
@@ -797,6 +840,7 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
             }
             renderDepts(data.deptNotes || {});
             renderLiveRuns(data.runs || []);
+            renderOutputs(data.outputs || []);
             document.getElementById("sharedBox").textContent =
               (data.ortakMasa || "").trim() + "\n\n---\n\n" + (data.kararMasasi || "").trim();
             return;
@@ -829,6 +873,27 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
             })
           );
           renderDepts(notes);
+          // GitHub'daki departmanlar/*/ciktilar/ dosyalarını da canlı önizleme için listele
+          try {
+            const treeRes = await fetch(`https://api.github.com/repos/${GH_REPO}/git/trees/main?recursive=1`);
+            if (treeRes.ok) {
+              const td = await treeRes.json();
+              const ghOuts = (td.tree || [])
+                .filter((x) => x.type === "blob" && (x.path.includes("/ciktilar/") || (x.path.startsWith("raporlar/") && !x.path.endsWith("README.md"))))
+                .map((x) => {
+                  const name = x.path.split("/").pop();
+                  const ext = name.includes(".") ? "." + name.split(".").pop().toLowerCase() : "";
+                  const dept = x.path.startsWith("departmanlar/") ? x.path.split("/")[1] : "raporlar";
+                  return {
+                    dept,
+                    name,
+                    ext,
+                    previewUrl: ext === ".html" ? `./${x.path}` : `https://github.com/${GH_REPO}/blob/main/${x.path}`
+                  };
+                });
+              renderOutputs(ghOuts);
+            }
+          } catch {}
           return;
         }
       } catch {}
