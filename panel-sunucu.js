@@ -17,10 +17,19 @@ const LESSONS_FILE = path.join(SKILLS_DIR, "ogrenilen-dersler.md");
 const EVOL_FILE = path.join(ROOT, "evrim-durumu.json");
 const GH_RAW_ORTAK = "https://raw.githubusercontent.com/erhanbasturk54/medyakoy/main/ORTAK_MASA.md";
 const PROCESSED_FILE = path.join(ROOT, ".processed_phone_orders.json");
+const BRIDGE_CONFIG_FILE = path.join(ROOT, ".bridge_config.json");
 
 const LS_ADDR = process.env.ANTIGRAVITY_LS_ADDRESS || "";
 const CSRF_TOKEN = process.env.ANTIGRAVITY_CSRF_TOKEN || "";
 const PROJECT_ID = process.env.ANTIGRAVITY_PROJECT_ID || "";
+
+function loadBridgeConfig() {
+  try {
+    if (fs.existsSync(BRIDGE_CONFIG_FILE)) return JSON.parse(fs.readFileSync(BRIDGE_CONFIG_FILE, "utf8"));
+  } catch {}
+  return null;
+}
+const BRIDGE_CFG = loadBridgeConfig();
 
 fs.mkdirSync(SKILLS_DIR, { recursive: true });
 
@@ -605,7 +614,117 @@ async function launchTask(dept, command, sourceLabel = "CEO Panel") {
   return await runSuperLocalPipeline(dept, command);
 }
 
-// Telefondan GitHub ORTAK_MASA.md'ye gönderilen yeni emirleri her 20 sn kontrol eder
+// Cloudflare Bulut Köprüsü: Telefondan GitHub Token OLMADAN gönderilen emirleri her 5 sn çeker
+function requestBridge(method, urlPath, bodyObj) {
+  return new Promise((resolve, reject) => {
+    if (!BRIDGE_CFG || !BRIDGE_CFG.workerUrl || !BRIDGE_CFG.pcKey) {
+      return reject(new Error("Bridge config yok"));
+    }
+    const u = new URL(urlPath, BRIDGE_CFG.workerUrl);
+    const payload = bodyObj ? JSON.stringify(bodyObj) : null;
+    const headers = { "X-PC-Key": BRIDGE_CFG.pcKey };
+    if (payload) {
+      headers["Content-Type"] = "application/json";
+      headers["Content-Length"] = Buffer.byteLength(payload);
+    }
+    const req = https.request(
+      { hostname: u.hostname, port: 443, path: u.pathname + u.search, method, headers, timeout: 10000 },
+      (res) => {
+        let data = "";
+        res.on("data", (c) => (data += c));
+        res.on("end", () => {
+          try { resolve(JSON.parse(data)); } catch { resolve({ raw: data }); }
+        });
+      }
+    );
+    req.on("error", reject);
+    req.on("timeout", () => { req.destroy(); reject(new Error("Bridge timeout")); });
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+
+async function pollCloudflarePhoneOrders() {
+  if (!BRIDGE_CFG) return;
+  try {
+    const res = await requestBridge("GET", "/api/pc/orders");
+    const orders = (res && res.orders) || [];
+    const ackIds = [];
+    for (const o of orders) {
+      if (!o || !o.id || processedPhoneOrders.has(o.id)) {
+        if (o && o.id) ackIds.push(o.id);
+        continue;
+      }
+      processedPhoneOrders.add(o.id);
+      saveProcessed(processedPhoneOrders);
+      ackIds.push(o.id);
+      console.log(`[BULUT TELEFON EMRİ] ${o.dept}: ${o.command}`);
+      try {
+        await launchTask(o.dept || "01-yonetim", o.command || "Yönetim, devam", "Telefon CEO");
+      } catch (err) {
+        console.error("[BULUT TELEFON EMRİ HATA]", err.message);
+      }
+    }
+    if (ackIds.length > 0) {
+      await requestBridge("POST", "/api/pc/ack", { ids: ackIds });
+    }
+  } catch {}
+}
+
+async function syncStateToCloudflare() {
+  if (!BRIDGE_CFG) return;
+  try {
+    const ollama = await checkOllama();
+    let agRuns = [];
+    if (LS_ADDR && CSRF_TOKEN) {
+      try {
+        const listRes = await callAntigravity("ListConversations", {
+          pageSize: 8,
+          tags: ["ajanekibi"],
+          includeArchived: false
+        });
+        agRuns = (listRes.conversations || []).map((c) => ({
+          id: c.id,
+          title: (c.annotations && c.annotations.title) || (c.state && c.state.summary) || "Ajan Görevi",
+          runState: (c.state && c.state.runState) || "RUN_STATE_IDLE",
+          updateTime: (c.state && c.state.updateTime) || ""
+        }));
+      } catch {}
+    }
+    const rawOutputs = listAllDepartmentOutputs();
+    const previews = [];
+    const cloudOutputs = rawOutputs.map((o) => {
+      if (o.ext === ".html") {
+        const slug = `${o.dept}_${o.name}`.replace(/[^a-zA-Z0-9._-]/g, "_");
+        try {
+          const html = fs.readFileSync(path.join(ROOT, o.rel), "utf8");
+          if (html.length < 380000) previews.push({ slug, html });
+        } catch {}
+        return { ...o, previewUrl: `${BRIDGE_CFG.workerUrl}/preview/${encodeURIComponent(slug)}` };
+      }
+      return { ...o, previewUrl: `https://github.com/erhanbasturk54/medyakoy/blob/main/${o.rel}` };
+    });
+
+    await requestBridge("POST", "/api/pc/sync", {
+      antigravityConnected: Boolean(LS_ADDR && CSRF_TOKEN),
+      ollama,
+      specialists: getSpecialistStatus(ollama.models || []),
+      evolution: loadEvolution(),
+      skillsCount: listDistilledSkills().length,
+      runs: [...localOllamaRuns, ...agRuns].slice(0, 10),
+      outputs: cloudOutputs,
+      previews
+    });
+  } catch {}
+}
+
+if (BRIDGE_CFG) {
+  setInterval(pollCloudflarePhoneOrders, 5000);
+  setInterval(syncStateToCloudflare, 12000);
+  setTimeout(syncStateToCloudflare, 1500);
+}
+
+// Yedek: Telefondan GitHub ORTAK_MASA.md'ye gönderilen yeni emirleri her 20 sn kontrol eder
 function pollPhoneOrdersFromGitHub() {
   https
     .get(`${GH_RAW_ORTAK}?t=${Date.now()}`, { timeout: 8000 }, (res) => {
