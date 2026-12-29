@@ -498,10 +498,15 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       </div>
     </section>
 
-    <!-- 2. 14 ŞİRKET DEPARTMANI MASASI -->
+    <!-- 2. 14 ŞİRKET DEPARTMANI MASASI (AÇILIR SEKME) -->
     <section class="card">
-      <h2>🗂️ 2. 14 Şirket Departmanı Masası</h2>
-      <div class="grid" id="deptGrid"></div>
+      <details id="deptDetails">
+        <summary style="font-size:15px;font-weight:700;color:var(--text);display:flex;justify-content:space-between;align-items:center;list-style:none;">
+          <span>🗂️ 2. 14 Şirket Departmanı Masası</span>
+          <span style="font-size:11.5px;color:var(--accent);font-weight:700;">▼ Aç / Kapat</span>
+        </summary>
+        <div class="grid" id="deptGrid" style="margin-top:12px;"></div>
+      </details>
     </section>
 
     <!-- 3. YAPILAN İŞLER & CANLI ÖNİZLEME (YENİ SAYFADA AÇ) -->
