@@ -6,3 +6,5 @@ hafiza.json
 .DS_Store
 Thumbs.db
 .bridge_config.json
+.active_runs.json
+.notify_config.json
