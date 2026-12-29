@@ -1010,6 +1010,37 @@ async function launchTask(dept, command, sourceLabel = "CEO Panel") {
     setTimeout(syncStateToCloudflare, 300);
     return { engine: "jupki", model: "auto", checker: "off", category: "Jupki Ayar" };
   }
+  const delCrm = cleanCmd.match(/^__del_crm__\s+(.+)$/i);
+  if (delCrm) {
+    const id = delCrm[1].trim();
+    saveCrm(loadCrm().filter((x) => x.id !== id));
+    setTimeout(syncStateToCloudflare, 250);
+    return { engine: "system", model: "crm", checker: "ok", category: "Silme" };
+  }
+  const delOut = cleanCmd.match(/^__del_out__\s+(.+)$/i);
+  if (delOut) {
+    const rel = delOut[1].trim();
+    const abs = path.resolve(ROOT, rel);
+    if (abs.startsWith(path.join(ROOT, "departmanlar")) && fs.existsSync(abs) && fs.statSync(abs).isFile()) {
+      try { fs.unlinkSync(abs); } catch {}
+    }
+    setTimeout(syncStateToCloudflare, 250);
+    return { engine: "system", model: "output", checker: "ok", category: "Silme" };
+  }
+  const delJupki = cleanCmd.match(/^__del_jupki__\s+(.+)$/i);
+  if (delJupki) {
+    await jupkiFactory.deleteGame(delJupki[1].trim());
+    setTimeout(syncStateToCloudflare, 250);
+    return { engine: "system", model: "jupki", checker: "ok", category: "Silme" };
+  }
+  const delRun = cleanCmd.match(/^__del_run__\s+(.+)$/i);
+  if (delRun) {
+    const rid = delRun[1].trim();
+    const idx = localRuns.findIndex((r) => r.id === rid);
+    if (idx >= 0) { localRuns.splice(idx, 1); saveLocalRuns(localRuns); }
+    setTimeout(syncStateToCloudflare, 250);
+    return { engine: "system", model: "run", checker: "ok", category: "Silme" };
+  }
   recordOrderToOrtakMasa(dept, command, sourceLabel);
   return await runSuperLocalPipeline(dept, command);
 }
@@ -1280,6 +1311,83 @@ const server = http.createServer(async (req, res) => {
       runs: getLiveRunsSnapshot(),
       outputs: listAllDepartmentOutputs()
     }));
+  }
+
+  if (req.url === "/api/crm-delete" && req.method === "POST") {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      try {
+        const { id } = JSON.parse(body);
+        const crm = loadCrm().filter((x) => x.id !== id);
+        saveCrm(crm);
+        setTimeout(syncStateToCloudflare, 200);
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, crm }));
+      } catch (err) {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  if (req.url === "/api/output-delete" && req.method === "POST") {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      try {
+        const { rel } = JSON.parse(body);
+        const abs = path.resolve(ROOT, String(rel || ""));
+        if (abs.startsWith(path.join(ROOT, "departmanlar")) && fs.existsSync(abs) && fs.statSync(abs).isFile()) {
+          fs.unlinkSync(abs);
+        }
+        setTimeout(syncStateToCloudflare, 200);
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, outputs: listAllDepartmentOutputs() }));
+      } catch (err) {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  if (req.url === "/api/jupki/delete" && req.method === "POST") {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", async () => {
+      try {
+        const { slug } = JSON.parse(body);
+        const st = await jupkiFactory.deleteGame(slug);
+        setTimeout(syncStateToCloudflare, 200);
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, jupki: st }));
+      } catch (err) {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  if (req.url === "/api/run-delete" && req.method === "POST") {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      try {
+        const { id } = JSON.parse(body);
+        const idx = localRuns.findIndex((r) => r.id === id);
+        if (idx >= 0) { localRuns.splice(idx, 1); saveLocalRuns(localRuns); }
+        setTimeout(syncStateToCloudflare, 200);
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, runs: getLiveRunsSnapshot() }));
+      } catch (err) {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
   }
 
   if (req.url === "/api/crm-status" && req.method === "POST") {
