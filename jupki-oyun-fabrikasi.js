@@ -363,7 +363,7 @@ function createJupkiFactory({ rootDir, callOllamaChat, generateCinematicImage, g
         const codeSys =
           `Sen uzman bir HTML5 oyun geliştiricisisin. Tek bir dosyada eksiksiz çalışan, hatasız \`<!DOCTYPE html>...</html>\` oyun kodu üret.\n` +
           `ZORUNLU KURALLAR:\n` +
-          `1. Oyun içindeki TÜM yazılar %100 TÜRKÇE olacak (Başlangıç ekranı, "▶ OYNA", "SKOR", "EN İYİ", "CAN", "OYUN BİTTİ", "🔄 TEKRAR OYNA").\n` +
+          `1. Oyun içindeki TÜM yazılar %100 TÜRKÇE olacak. Başlangıç ekranında mutlaka 3 net bölüm bulunsun: (a) Oyun Başlığı, (b) 1-2 cümlelik Türkçe Açıklama, (c) "🎮 Oynanış Tuşları" kutusu (PC klavye + mobil dokunmatik tuşları) ve büyük "▶ OYNA" butonu. Oyun içinde "SKOR", "EN İYİ", "CAN", bitişte "OYUN BİTTİ" ve "🔄 TEKRAR OYNA" bulunsun.\n` +
           `2. ${threeHint}\n` +
           `3. Tam ekran responsive (100vw x 100vh, overflow: hidden, touch-action: none). Jupki iframe içinde sıfır taşmayla çalışsın.\n` +
           `4. Hem PC klavye (Arrow/WASD/Space) HEM mobil dokunmatik butonlar (ekranın altında büyük şeffaf kontrol butonları) eksiksiz çalışsın.\n` +
