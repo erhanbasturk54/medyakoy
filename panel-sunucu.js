@@ -862,26 +862,7 @@ async function runAutonomousSelfTrainingCycle(manualDept = null) {
   const taskInfo = classifyTask(item.dept, item.topic);
   const { maker, checker } = selectBestLocalModels(taskInfo.category, ollama.models);
 
-  const runObj = {
-    id: "super_train_" + Date.now(),
-    dept: item.dept,
-    title: `🎓 [Öz-Eğitim] ${item.dept}: ${item.topic.slice(0, 62)}`,
-    engine: `${maker} ⇄ ${checker}`,
-    category: "Otonom Öz-Eğitim",
-    runState: "RUN_STATE_RUNNING",
-    stage: `🎓 [1/2] ${maker} uzmanlık pratiği yapıyor...`,
-    pct: 35,
-    startedAt: Date.now(),
-    elapsedSec: 1,
-    outputUrl: null,
-    outputName: null,
-    updateTime: new Date().toISOString()
-  };
-  localRuns.unshift(runObj);
-  if (localRuns.length > 12) localRuns.pop();
-  saveLocalRuns(localRuns);
-  setTimeout(syncStateToCloudflare, 400);
-
+  // Arka planda sessizce kendini eğitir (Canlı İş İlerleme listesini doldurmaz!)
   (async () => {
     try {
       const existingBook = readSafe(path.join(DEPT_PLAYBOOKS_DIR, `${item.dept}.md`));
@@ -895,11 +876,6 @@ async function runAutonomousSelfTrainingCycle(manualDept = null) {
         `UZMANLIK KONUSU: ${item.topic}\nBu konuda amatörleri eleyecek 5 somut profesyonel uygulama standardı ve kontrol maddesi yaz.`
       );
 
-      runObj.stage = `🛡️ [2/2] ${checker} değerlendirip kalıcı kural damıtıyor...`;
-      runObj.pct = 75;
-      saveLocalRuns(localRuns);
-      setTimeout(syncStateToCloudflare, 300);
-
       const examRaw = await callOllamaChat(
         checker,
         `Sen AjanEkibi Baş Eğitmeni ve Denetçisisin. Yanıtını MUTLAKA şu 3 satırla başlat:\nPUAN: X/10\nHATALAR: <varsa 1 eksik>\nDERS: <bu departmanın her gelecek işinde uygulayacağı 1 cümlelik net altın kural>`,
@@ -908,7 +884,6 @@ async function runAutonomousSelfTrainingCycle(manualDept = null) {
       const qa = parseQaResult(examRaw);
       const today = new Date().toISOString().slice(0, 10);
 
-      // Departmanın kendi kalıcı uzmanlık el kitabına kaydet!
       const bookPath = path.join(DEPT_PLAYBOOKS_DIR, `${item.dept}.md`);
       let book = readSafe(bookPath);
       if (!book) book = `# 🎓 Uzmanlık El Kitabı — ${item.dept}\n\nBu dosya ajanların otonom öz-eğitim turlarıyla kendi kendine büyür.\n`;
@@ -930,19 +905,10 @@ async function runAutonomousSelfTrainingCycle(manualDept = null) {
       evNow.deptLevels = evNow.deptLevels || {};
       evNow.deptLevels[item.dept] = Number(evNow.deptLevels[item.dept] || 1) + 1;
       saveEvolution(evNow);
-
-      runObj.runState = "RUN_STATE_IDLE";
-      runObj.pct = 100;
-      runObj.elapsedSec = Math.max(1, Math.round((Date.now() - runObj.startedAt) / 1000));
-      runObj.stage = `🎓 Öz-Eğitim Tamamlandı (${qa.score.toFixed(1)}/10 • Seviye +1)`;
-      saveLocalRuns(localRuns);
-      setTimeout(syncStateToCloudflare, 300);
-      console.log(`[OTONOM ÖZ-EĞİTİM BİTTİ] ${item.dept} (${maker} ⇄ ${checker}, ${qa.score}/10)`);
+      triggerCloudSync();
+      console.log(`[SESSİZ ÖZ-EĞİTİM BİTTİ] ${item.dept} (${maker} ⇄ ${checker}, ${qa.score}/10)`);
     } catch (err) {
-      runObj.runState = "RUN_STATE_IDLE";
-      runObj.pct = 100;
-      runObj.stage = `⚠️ Öz-Eğitim hatası: ${err.message.slice(0, 50)}`;
-      saveLocalRuns(localRuns);
+      console.error("[ÖZ-EĞİTİM HATA]", err.message);
     } finally {
       selfTrainingRunning = false;
     }
@@ -998,7 +964,14 @@ async function launchTask(dept, command, sourceLabel = "CEO Panel") {
   const pubMatch = cleanCmd.match(/jupki\s*yayınla\s+([a-z0-9-]+)/i);
   if (pubMatch) {
     const pub = await jupkiFactory.publishGameToJupki(pubMatch[1]);
+    triggerCloudSync();
     return { engine: "jupki", model: "GitHub", checker: "Jupki", category: "Jupki Yayını", published: true, game: pub };
+  }
+  const unpubMatch = cleanCmd.match(/jupki\s*kaldır\s+([a-z0-9-]+)/i);
+  if (unpubMatch) {
+    await jupkiFactory.unpublishFromJupki(unpubMatch[1]);
+    triggerCloudSync();
+    return { engine: "jupki", model: "GitHub", checker: "Jupki", category: "Jupki Kaldırma", unpublished: true };
   }
   if (/jupki\s*oto\s*aç/i.test(cleanCmd)) {
     jupkiFactory.updateConfig({ autoEnabled: true, autoPublish: true });
@@ -1194,9 +1167,24 @@ async function uploadChangedAssetsToCloudflare() {
 }
 
 let syncInFlight = false;
+let syncRequestedAgain = false;
+
+function triggerCloudSync() {
+  if (syncInFlight) {
+    syncRequestedAgain = true;
+    return;
+  }
+  syncStateToCloudflare();
+}
+
 async function syncStateToCloudflare() {
-  if (!BRIDGE_CFG || syncInFlight) return;
+  if (!BRIDGE_CFG) return;
+  if (syncInFlight) {
+    syncRequestedAgain = true;
+    return;
+  }
   syncInFlight = true;
+  syncRequestedAgain = false;
   try {
     const ollama = await checkOllama();
     const rawOutputs = listAllDepartmentOutputs();
@@ -1231,6 +1219,10 @@ async function syncStateToCloudflare() {
     console.error("[BULUT SYNC İSTİSNA]", err.message);
   } finally {
     syncInFlight = false;
+    if (syncRequestedAgain) {
+      syncRequestedAgain = false;
+      setTimeout(syncStateToCloudflare, 300);
+    }
   }
 }
 
@@ -1347,6 +1339,24 @@ const server = http.createServer(async (req, res) => {
         res.end(JSON.stringify({ ok: true, outputs: listAllDepartmentOutputs() }));
       } catch (err) {
         res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  if (req.url === "/api/jupki/unpublish" && req.method === "POST") {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", async () => {
+      try {
+        const { slug } = JSON.parse(body);
+        const st = await jupkiFactory.unpublishFromJupki(slug);
+        triggerCloudSync();
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, jupki: st }));
+      } catch (err) {
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
         res.end(JSON.stringify({ ok: false, error: err.message }));
       }
     });
