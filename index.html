@@ -424,19 +424,31 @@
       </details>
 
       <details style="margin-top:12px;">
-        <summary>⚙️ Bağlantı, E-Posta Kurtarma Köprüsü &amp; Şifre Ayarları</summary>
+        <summary>⚙️ Bildirim (Telefon Push / Telegram), E-Posta &amp; Şifre Ayarları</summary>
         <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
-          <div class="row">
-            <input id="ghToken" type="password" placeholder="GitHub Token (telefondan direkt Ortak Masa'ya yazmak için)" style="flex:1;min-width:200px;width:auto;" />
-            <button class="btn btn-green btn-sm" id="btnSaveToken">💾 Token Kaydet</button>
-            <a class="btn btn-ghost btn-sm" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Token Al</a>
+          <div style="padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.28);font-size:12px;">
+            <strong>📲 0 TL Anında Telefon Bildirimi (ntfy):</strong>
+            <div style="color:var(--muted);margin-top:4px;">iPhone'a ücretsiz <strong>ntfy</strong> uygulamasını indirip şu özel kanala abone ol — ajan iş bitirdiği saniye telefonuna bildirim düşer:</div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:7px;">
+              <code id="ntfyTopicCode" style="background:rgba(0,0,0,0.35);padding:5px 9px;border-radius:7px;color:#34d399;font-size:12px;">Yükleniyor...</code>
+              <button type="button" class="btn btn-green btn-sm" id="btnTestNotify">📲 Test Bildirimi Gönder</button>
+            </div>
           </div>
           <div class="row">
-            <input id="mailBridgeUrl" type="url" placeholder="Ücretsiz Google Apps Script E-Posta Köprü URL (Şifre yenileme maili için)" style="flex:1;min-width:220px;width:auto;" />
+            <input id="tgToken" type="password" placeholder="Opsiyonel: Telegram Bot Token" style="flex:1;min-width:160px;width:auto;" />
+            <input id="tgChatId" type="text" placeholder="Telegram Chat ID" style="flex:0.7;min-width:130px;width:auto;" />
+            <button type="button" class="btn btn-ghost btn-sm" id="btnSaveTelegram">💾 Telegram Kaydet</button>
+          </div>
+          <div class="row">
+            <input id="mailBridgeUrl" type="url" placeholder="Ücretsiz Google Apps Script E-Posta Köprü URL (Tek tıkla teklif maili için)" style="flex:1;min-width:220px;width:auto;" />
             <button class="btn btn-green btn-sm" id="btnSaveMailBridge">📧 Mail Köprüsü Kaydet</button>
           </div>
           <pre style="max-height:110px;">// script.google.com -> Yeni Proje -> Dağıt -> Web Uygulaması (Herkes):
 function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to,d.subject,d.body);return ContentService.createTextOutput('{"ok":true}');}</pre>
+          <div class="row">
+            <input id="ghToken" type="password" placeholder="Opsiyonel: GitHub Token" style="flex:1;min-width:200px;width:auto;" />
+            <button class="btn btn-ghost btn-sm" id="btnSaveToken">💾 Token Kaydet</button>
+          </div>
           <div class="row">
             <input id="changeNewPass" type="password" placeholder="Yeni giriş şifresi (en az 6 karakter)" style="flex:1;min-width:200px;width:auto;" />
             <button class="btn btn-ghost btn-sm" id="btnChangePass">🔑 Şifreyi Güncelle</button>
@@ -519,10 +531,28 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       </div>
     </section>
 
-    <!-- 4. ORTAK MASA & KARAR MASASI -->
+    <!-- 4. MÜŞTERİ TEKLİF & CRM (TEK TIKLA ONAYLI GÖNDER) -->
     <section class="card">
-      <h2>🤝 4. Ortak Masa &amp; ✅ Karar Masası</h2>
-      <pre id="sharedBox">Canlı şirket dosyaları yükleniyor...</pre>
+      <details id="crmDetails">
+        <summary style="font-size:15px;font-weight:700;color:var(--text);display:flex;justify-content:space-between;align-items:center;list-style:none;">
+          <span>📧 4. Müşteri Teklif &amp; CRM <span id="crmCountBadge" style="font-size:11.5px;color:#34d399;font-weight:700;"></span></span>
+          <span style="font-size:11.5px;color:var(--accent);font-weight:700;">▼ Aç / Kapat</span>
+        </summary>
+        <div id="crmBox" style="display:flex;flex-direction:column;gap:9px;margin-top:12px;">
+          <div style="font-size:12.5px;color:var(--muted);">CRM listesi yükleniyor...</div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 5. ORTAK MASA & KARAR MASASI (AÇILIR SEKME) -->
+    <section class="card">
+      <details>
+        <summary style="font-size:15px;font-weight:700;color:var(--text);display:flex;justify-content:space-between;align-items:center;list-style:none;">
+          <span>🤝 5. Ortak Masa &amp; ✅ Karar Masası</span>
+          <span style="font-size:11.5px;color:var(--accent);font-weight:700;">▼ Aç / Kapat</span>
+        </summary>
+        <pre id="sharedBox" style="margin-top:10px;">Canlı şirket dosyaları yükleniyor...</pre>
+      </details>
     </section>
   </div>
 
@@ -912,6 +942,107 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       box.innerHTML = cardsHtml + pagerHtml;
     }
 
+    let lastCrmList = [];
+    let openCrmId = null;
+
+    window.toggleCrmPreview = function (id) {
+      openCrmId = openCrmId === id ? null : id;
+      renderCrm(lastCrmList);
+    };
+
+    window.updateCrmStatus = async function (id, status) {
+      const item = lastCrmList.find((x) => x.id === id);
+      if (item) item.status = status;
+      renderCrm(lastCrmList);
+      try {
+        if (mode === "local") {
+          await fetch("/api/crm-status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, status }) });
+        } else if (getBridgeKey()) {
+          await fetch(`${BRIDGE_URL}/api/crm-status`, { method: "POST", headers: { "Content-Type": "application/json", "X-Bridge-Key": getBridgeKey() }, body: JSON.stringify({ id, status }) });
+        }
+        showToast("✅ Müşteri CRM durumu güncellendi!");
+      } catch {}
+    };
+
+    window.sendCrmMailBridge = async function (id) {
+      const item = lastCrmList.find((x) => x.id === id);
+      if (!item) return;
+      const bridgeUrl = (localStorage.getItem(MAIL_BRIDGE_KEY) || "").trim();
+      if (!bridgeUrl) {
+        const mailto = `mailto:${encodeURIComponent(item.email)}?subject=${encodeURIComponent(item.subject)}&body=${encodeURIComponent(item.body)}`;
+        window.location.href = mailto;
+        window.updateCrmStatus(id, "sent");
+        showToast("✉️ Mail uygulaması teklif metniyle açıldı!");
+        return;
+      }
+      try {
+        showToast(`📧 ${item.name} firmasına teklif gönderiliyor...`);
+        await fetch(bridgeUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ to: item.email, subject: item.subject, body: item.body })
+        });
+        await window.updateCrmStatus(id, "sent");
+        showToast(`✅ ${item.name} (${item.email}) teklif maili gönderildi!`);
+      } catch {
+        showToast("⚠️ Mail köprüsüne ulaşılamadı.");
+      }
+    };
+
+    function renderCrm(crm = []) {
+      const box = document.getElementById("crmBox");
+      const badge = document.getElementById("crmCountBadge");
+      if (!box) return;
+      lastCrmList = crm || [];
+      if (badge) {
+        const sent = lastCrmList.filter((x) => x.status === "sent" || x.status === "replied" || x.status === "won").length;
+        badge.textContent = lastCrmList.length ? `(${sent}/${lastCrmList.length} gönderildi)` : "";
+      }
+      if (lastCrmList.length === 0) {
+        box.innerHTML = `<div style="font-size:12.5px;color:var(--muted);">Henüz CRM kaydı yok.</div>`;
+        return;
+      }
+      const statusLabels = { ready: "⏳ Hazır", sent: "✅ Gönderildi", replied: "💬 Yanıt Geldi", won: "🤝 Anlaşıldı" };
+      box.innerHTML = lastCrmList.map((c) => {
+        const st = c.status || "ready";
+        const isOpen = openCrmId === c.id;
+        const mailto = `mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent(c.subject)}&body=${encodeURIComponent(c.body)}`;
+        const waBtn = c.whatsapp
+          ? `<a class="btn btn-green btn-sm" href="https://wa.me/${c.whatsapp}?text=${encodeURIComponent(c.body)}" target="_blank" rel="noreferrer" onclick="window.updateCrmStatus('${c.id}','sent')">💬 WhatsApp</a>`
+          : "";
+        const previewHtml = isOpen
+          ? `<div style="margin-top:8px;padding:10px;border-radius:9px;background:rgba(0,0,0,0.28);border:1px solid var(--border);font-size:12px;">` +
+              `<div style="margin-bottom:6px;color:#fbbf24;"><strong>Konu:</strong> ${c.subject}</div>` +
+              `<pre style="max-height:170px;margin-bottom:8px;">${c.body.replace(/</g, "&lt;")}</pre>` +
+              `<div style="display:flex;gap:6px;flex-wrap:wrap;">` +
+                `<button type="button" class="btn btn-green btn-sm" onclick="window.sendCrmMailBridge('${c.id}')">⚡ Onayla &amp; Gönder</button>` +
+                `<a class="btn btn-ghost btn-sm" href="${mailto}" onclick="window.updateCrmStatus('${c.id}','sent')">✉️ Mail Uygulamasında Aç</a>` +
+                waBtn +
+              `</div>` +
+            `</div>`
+          : "";
+        return (
+          `<div style="padding:10px 11px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border);">` +
+            `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
+              `<div style="min-width:0;flex:1;">` +
+                `<strong style="font-size:13px;">${c.name}</strong> <span style="font-size:11px;color:var(--muted);">(${c.district} • ${c.sector})</span>` +
+                `<div style="font-size:11.5px;color:#94a3b8;overflow-wrap:anywhere;">📧 ${c.email} • 📞 ${c.phone}</div>` +
+              `</div>` +
+              `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">` +
+                `<select onchange="window.updateCrmStatus('${c.id}', this.value)" style="width:auto;padding:5px 8px;font-size:12px;border-radius:8px;">` +
+                  Object.entries(statusLabels).map(([k, v]) => `<option value="${k}" ${st === k ? "selected" : ""}>${v}</option>`).join("") +
+                `</select>` +
+                `<a class="btn btn-ghost btn-sm" href="${c.demoUrl}" target="_blank" rel="noreferrer">🌐 Demo</a>` +
+                `<button type="button" class="btn btn-sm" onclick="window.toggleCrmPreview('${c.id}')">${isOpen ? "▲ Gizle" : "📧 Teklif"}</button>` +
+              `</div>` +
+            `</div>` +
+            previewHtml +
+          `</div>`
+        );
+      }).join("");
+    }
+
     function renderSpecialists(specialists = [], evolution = null) {
       const box = document.getElementById("specialistsBox");
       if (!box || !specialists || specialists.length === 0) return;
@@ -1151,10 +1282,13 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
                 `Ort. QA: <strong>${ev.avgQaScore || 9.5}/10</strong> • ` +
                 `0 TL Uzmanlar: <strong>${olOk ? data.ollama.models.join(", ") : "Ollama bekleniyor"}</strong>`;
             }
+            const ntfyEl = document.getElementById("ntfyTopicCode");
+            if (ntfyEl && data.notifyTopic) ntfyEl.textContent = data.notifyTopic;
             renderSpecialists(data.specialists || [], data.evolution || null);
             renderDepts(data.deptNotes || {});
             renderLiveRuns(data.runs || []);
             renderOutputs(data.outputs || []);
+            if (data.crm) renderCrm(data.crm);
             document.getElementById("sharedBox").textContent =
               (data.ortakMasa || "").trim() + "\n\n---\n\n" + (data.kararMasasi || "").trim();
             return;
@@ -1192,9 +1326,12 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
                 `🎓 <strong>${ev.trainingRounds || 0}</strong> eğitim turu • Ort. QA: <strong>${ev.avgQaScore || 9.5}/10</strong> • ` +
                 `PC: <strong>${cloudData.pcOnline ? "🟢 Çevrimiçi (0 TL Yerel AI)" : "🟡 PC bekleniyor"}</strong>`;
             }
+            const ntfyEl = document.getElementById("ntfyTopicCode");
+            if (ntfyEl && cloudData.notifyTopic) ntfyEl.textContent = cloudData.notifyTopic;
             renderSpecialists(cloudData.specialists || [], cloudData.evolution || null);
             renderLiveRuns(cloudData.runs || [], cloudData.pendingOrders || []);
             if (cloudData.outputs && cloudData.outputs.length) renderOutputs(cloudData.outputs);
+            if (cloudData.crm) renderCrm(cloudData.crm);
           } else {
             pill.textContent = bKey ? "🟢 Telefon Bulut Bağlı" : "🔐 Çıkış + Tekrar Giriş Yap";
           }
@@ -1255,6 +1392,30 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       dispatchCommand(cmd, task);
     });
     document.getElementById("btnDayEnd").addEventListener("click", () => dispatchCommand("Gün sonu", ""));
+    document.getElementById("btnSaveTelegram")?.addEventListener("click", async () => {
+      const telegramToken = document.getElementById("tgToken")?.value.trim() || "";
+      const telegramChatId = document.getElementById("tgChatId")?.value.trim() || "";
+      if (mode === "local") {
+        await fetch("/api/notify-config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ telegramToken, telegramChatId }) });
+        showToast("✅ Telegram bildirim ayarları kaydedildi!");
+      } else {
+        showToast("ℹ️ Telegram token ayarı güvenlik için PC panelinden (localhost:3456) kaydedilir.");
+      }
+    });
+    document.getElementById("btnTestNotify")?.addEventListener("click", async () => {
+      if (mode === "local") {
+        await fetch("/api/notify-config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ test: true }) });
+        showToast("📲 Test bildirimi telefonuna gönderildi!");
+      } else {
+        const topic = document.getElementById("ntfyTopicCode")?.textContent?.trim();
+        if (topic && topic.startsWith("ajanekibi-")) {
+          try {
+            await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, { method: "POST", body: "AjanEkibi bildirim testi basarili!" });
+            showToast("📲 Test bildirimi ntfy kanalına gönderildi!");
+          } catch { showToast("⚠️ Test bildirimi gönderilemedi."); }
+        }
+      }
+    });
     document.getElementById("btnRefresh").addEventListener("click", syncAll);
 
     // --- 3D TRAVİAN KÖYÜ CANLI MOTORU (THREE.JS WEBGL + PROSEDÜREL DOKULAR + GÖLGELER) ---
