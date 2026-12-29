@@ -16,6 +16,7 @@ const path = require("path");
 const crypto = require("crypto");
 const os = require("os");
 const { execFileSync } = require("child_process");
+const { createJupkiFactory } = require("./jupki-oyun-fabrikasi");
 
 const PORT = 3456;
 const ROOT = __dirname;
@@ -950,15 +951,64 @@ async function runAutonomousSelfTrainingCycle(manualDept = null) {
   return { started: true, dept: item.dept, maker, checker, topic: item.topic };
 }
 
+const jupkiFactory = createJupkiFactory({
+  rootDir: ROOT,
+  callOllamaChat,
+  generateCinematicImage,
+  getBridgeConfig: () => loadBridgeConfig(),
+  checkOllama,
+  recordEvolutionLesson,
+  sendPushNotification,
+  onRunsChanged: () => {
+    saveLocalRuns(localRuns);
+    setTimeout(syncStateToCloudflare, 300);
+  }
+});
+
+// 🎮 Jupki.com Günlük 5 Türkçe Oyun Otomatik Zamanlayıcısı (0 TL)
+setInterval(() => {
+  try {
+    const st = jupkiFactory.getState();
+    if (!st.autoEnabled) return;
+    if (st.todayCount >= (st.dailyTarget || 5)) return;
+    if (jupkiFactory.isBusy() || selfTrainingRunning) return;
+    if (localRuns.some((r) => r.runState === "RUN_STATE_RUNNING")) return;
+    // Oyunlar arası en az 20 dk aralık (bilgisayarı yormadan günde 5 oyun!)
+    if (Date.now() - (st.lastRunAt || 0) < 20 * 60 * 1000) return;
+    jupkiFactory.generateOneTurkishGame({ localRuns, trigger: "daily-auto" }).catch(() => {});
+  } catch {}
+}, 10 * 60 * 1000);
+
 // Bilgisayar boştayken her 25 dakikada bir 14 departmanı sırayla kendi kendine eğitir (0 TL!)
 setInterval(() => {
-  runAutonomousSelfTrainingCycle().catch(() => {});
+  if (!jupkiFactory.isBusy()) runAutonomousSelfTrainingCycle().catch(() => {});
 }, 25 * 60 * 1000);
 
 async function launchTask(dept, command, sourceLabel = "CEO Panel") {
-  if (/^(eğitim|öz-eğitim|kendini eğit)/i.test(String(command || "").trim())) {
+  const cleanCmd = String(command || "").trim();
+  if (/^(eğitim|öz-eğitim|kendini eğit)/i.test(cleanCmd)) {
     const t = await runAutonomousSelfTrainingCycle();
     return { engine: "ollama", model: t.maker || "yerel", checker: t.checker || "Nehir", category: "Otonom Öz-Eğitim", ...t };
+  }
+  if (/jupki.*oyun\s*üret|jupki.*yeni\s*oyun/i.test(cleanCmd)) {
+    const custom = cleanCmd.replace(/^.*?jupki.*?oyun\s*üret\s*:?\s*/i, "").trim();
+    const g = await jupkiFactory.generateOneTurkishGame({ customPrompt: custom, localRuns, trigger: sourceLabel });
+    return { engine: "ollama", model: "qwen2.5-coder:7b", checker: "deepseek-r1:8b", category: "Jupki Türkçe Oyun", ...g };
+  }
+  const pubMatch = cleanCmd.match(/jupki\s*yayınla\s+([a-z0-9-]+)/i);
+  if (pubMatch) {
+    const pub = await jupkiFactory.publishGameToJupki(pubMatch[1]);
+    return { engine: "jupki", model: "GitHub", checker: "Jupki", category: "Jupki Yayını", published: true, game: pub };
+  }
+  if (/jupki\s*oto\s*aç/i.test(cleanCmd)) {
+    jupkiFactory.updateConfig({ autoEnabled: true, autoPublish: true });
+    setTimeout(syncStateToCloudflare, 300);
+    return { engine: "jupki", model: "auto", checker: "on", category: "Jupki Ayar" };
+  }
+  if (/jupki\s*oto\s*kapat/i.test(cleanCmd)) {
+    jupkiFactory.updateConfig({ autoEnabled: false });
+    setTimeout(syncStateToCloudflare, 300);
+    return { engine: "jupki", model: "auto", checker: "off", category: "Jupki Ayar" };
   }
   recordOrderToOrtakMasa(dept, command, sourceLabel);
   return await runSuperLocalPipeline(dept, command);
@@ -1137,6 +1187,7 @@ async function syncStateToCloudflare() {
       skillsCount: listDistilledSkills().length,
       notifyTopic: BRIDGE_CFG ? BRIDGE_CFG.ntfyTopic : "",
       crm: loadCrm(),
+      jupki: jupkiFactory.getState(),
       runs: cloudRuns,
       outputs: cloudOutputs
     });
@@ -1222,6 +1273,7 @@ const server = http.createServer(async (req, res) => {
       notifyTopic: BRIDGE_CFG ? BRIDGE_CFG.ntfyTopic : "",
       notifyConfig: { hasTelegram: Boolean(loadNotifyConfig().telegramToken) },
       crm: loadCrm(),
+      jupki: jupkiFactory.getState(),
       deptNotes,
       ortakMasa: readSafe(path.join(ROOT, "ORTAK_MASA.md")),
       kararMasasi: readSafe(path.join(ROOT, "KARAR_MASASI.md")),
@@ -1268,6 +1320,77 @@ const server = http.createServer(async (req, res) => {
         }
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
         res.end(JSON.stringify({ ok: true, ntfyTopic: BRIDGE_CFG ? BRIDGE_CFG.ntfyTopic : "" }));
+      } catch (err) {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  if (req.url === "/api/jupki/generate-one" && req.method === "POST") {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", async () => {
+      try {
+        const parsed = body ? JSON.parse(body) : {};
+        const info = await jupkiFactory.generateOneTurkishGame({ customPrompt: parsed.prompt || "", localRuns, trigger: "manual" });
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, ...info }));
+      } catch (err) {
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  if (req.url === "/api/jupki/publish" && req.method === "POST") {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", async () => {
+      try {
+        const { slug } = JSON.parse(body);
+        const game = await jupkiFactory.publishGameToJupki(slug);
+        setTimeout(syncStateToCloudflare, 300);
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, game }));
+      } catch (err) {
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  if (req.url === "/api/jupki/config" && req.method === "POST") {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      try {
+        const st = jupkiFactory.updateConfig(JSON.parse(body || "{}"));
+        setTimeout(syncStateToCloudflare, 300);
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, jupki: st }));
+      } catch (err) {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  if (req.url === "/api/github-token" && req.method === "POST") {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      try {
+        const { token } = JSON.parse(body);
+        const cfg = loadBridgeConfig() || {};
+        cfg.githubToken = String(token || "").trim();
+        fs.writeFileSync(BRIDGE_CONFIG_FILE, JSON.stringify(cfg, null, 2), "utf8");
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true }));
       } catch (err) {
         res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
         res.end(JSON.stringify({ ok: false, error: err.message }));
