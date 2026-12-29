@@ -53,8 +53,8 @@ function buildStack3D(meta) {
       scene.add(sun);
 
       const BOX_H = 0.65, BASE_SIZE = 4.2;
-      let stack = [], debris = [], rings = [], moving = null;
-      let axis = 'x', moveDir = 1, moveSpd = 5.2, perfectStreak = 0, camTargetY = 6.5;
+      let stack = [], debris = [], rings = [], moving = null, startAt = 0;
+      let axis = 'x', moveDir = 1, moveSpd = 4.6, perfectStreak = 0, camTargetY = 6.5;
 
       function colorForFloor(idx) {
         const sk = G.activeSkin();
@@ -87,8 +87,8 @@ function buildStack3D(meta) {
         const floorIdx = stack.length;
         axis = floorIdx % 2 === 1 ? 'x' : 'z';
         moveDir = 1;
-        moveSpd = Math.min(10.5, 5.2 + floorIdx * 0.14);
-        const startOff = -6.2;
+        moveSpd = Math.min(9.5, 4.4 + floorIdx * 0.14);
+        const startOff = -3.9;
         const x = axis === 'x' ? startOff : top.x;
         const z = axis === 'z' ? startOff : top.z;
         moving = makeBlock(top.w, top.d, top.y + BOX_H, x, z, floorIdx);
@@ -123,16 +123,21 @@ function buildStack3D(meta) {
 
       function dropBlock() {
         if (G.state !== 'playing' || !moving) return;
+        if (performance.now() - startAt < 320) return;
         const top = stack[stack.length - 1];
         const diff = axis === 'x' ? moving.x - top.x : moving.z - top.z;
         const size = axis === 'x' ? top.w : top.d;
         const overlap = size - Math.abs(diff);
 
         if (overlap <= 0.08) {
-          // Iskaladı → blok düşer ve oyun biter
           debris.push({ mesh: moving.mesh, vy: -1, rx: (Math.random() - 0.5) * 4, rz: (Math.random() - 0.5) * 4 });
-          moving = null; G.lives = 0; G.shake = 12; SFX.hit(); screenFlash('#ef4444', 0.35);
-          G.gameOver({ star2: 450, star3: 1200 });
+          moving = null; G.lives--; G.shake = 12; SFX.hit(); screenFlash('#ef4444', 0.35); G.setHud();
+          if (G.lives <= 0) {
+            G.gameOver({ star2: 450, star3: 1200 });
+          } else {
+            spawnFloat(W * 0.5, H * 0.4, '⚠️ ISKALADIN! KALAN CAN: ' + G.lives, '#f43f5e', 22);
+            spawnNext();
+          }
           return;
         }
 
@@ -185,7 +190,7 @@ function buildStack3D(meta) {
       canvas.addEventListener('pointerdown', () => dropBlock());
       document.getElementById('tDrop')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); dropBlock(); });
 
-      G.onReset = () => { G.lives = 1; initBase(); spawnNext(); };
+      G.onReset = () => { startAt = performance.now(); initBase(); spawnNext(); };
       initBase();
 
       let menuA = 0, last = performance.now();
