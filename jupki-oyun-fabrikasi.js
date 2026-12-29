@@ -485,6 +485,34 @@ function createJupkiFactory({ rootDir, callOllamaChat, generateCinematicImage, g
     },
     generateOneTurkishGame,
     publishGameToJupki,
+    async deleteGame(slug) {
+      const st = loadState();
+      const target = (st.games || []).find((g) => g.slug === slug);
+      if (target) {
+        try { if (target.htmlPath && fs.existsSync(target.htmlPath)) fs.unlinkSync(target.htmlPath); } catch {}
+        try { if (target.coverPath && fs.existsSync(target.coverPath)) fs.unlinkSync(target.coverPath); } catch {}
+        if (target.published) {
+          try {
+            const catFile = await ghApiRequest("GET", `/repos/${JUPKI_REPO}/contents/src/games/aiCatalog.json`);
+            if (catFile && catFile.content) {
+              const catalog = JSON.parse(Buffer.from(catFile.content.replace(/\s/g, ""), "base64").toString("utf8"));
+              const filtered = catalog.filter((x) => x.slug !== slug);
+              if (filtered.length !== catalog.length) {
+                await putGitHubFile(
+                  "src/games/aiCatalog.json",
+                  Buffer.from(JSON.stringify(filtered, null, 2) + "\n", "utf8"),
+                  `chore(catalog): ${target.title} Jupki.com katalogundan kaldirildi`
+                );
+              }
+            }
+          } catch {}
+        }
+        st.games = (st.games || []).filter((g) => g.slug !== slug);
+        st.totalPublished = st.games.filter((g) => g.published).length;
+        saveState(st);
+      }
+      return st;
+    },
     isBusy: () => factoryBusy
   };
 }
