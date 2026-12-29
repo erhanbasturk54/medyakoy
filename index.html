@@ -1021,6 +1021,25 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       }
     };
 
+    window.fixJupkiGame = async function (slug, title) {
+      const feedback = prompt(
+        `"${title}" oyununda ne düzeltilsin?\n\nÖrnekler:\n• "Daha yavaş ve kolay olsun (5 can)"\n• "Gün batımı teması ve yeni kapak yap"\n• "3D yarış / 3D koşu / kristal bulmaca / penaltı yap"\n• "Başlığı ve açıklamayı daha heyecanlı yap"`,
+        "Yeni kapak üret, ışığı parlak gün batımı yap ve daha akıcı olsun"
+      );
+      if (feedback === null) return;
+      showToast(`🛠️ "${title}" düzeltiliyor...`);
+      if (mode === "local") {
+        try {
+          const r = await fetch("/api/jupki/fix", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, feedback }) });
+          const d = await r.json();
+          await syncAll();
+          showToast(d.ok ? `✅ "${title}" düzeltildi ve güncellendi!` : `⚠️ ${d.error || "Düzeltilemedi"}`);
+        } catch { showToast("⚠️ Düzeltme isteği başarısız."); }
+      } else {
+        dispatchCommand("Web", `Jupki düzelt ${slug} | ${feedback}`);
+      }
+    };
+
     window.deleteJupkiGame = async function (slug, title) {
       if (!confirm(`"${title}" oyununu hem listeden hem de yayındaysa Jupki.com'dan silmek istediğine emin misin?`)) return;
       if (lastJupkiState && lastJupkiState.games) {
@@ -1070,6 +1089,7 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
             `</div>` +
             `<div style="display:flex;gap:7px;flex-wrap:wrap;padding-top:4px;border-top:1px solid rgba(255,255,255,0.06);">` +
               `<a class="btn btn-ghost btn-sm" href="${playUrl}" target="_blank" rel="noreferrer">▶ Oyna ↗</a>` +
+              `<button type="button" class="btn btn-ghost btn-sm" style="color:#93c5fd;border-color:rgba(56,189,248,0.45);" onclick="window.fixJupkiGame('${g.slug}','${safeTitle}')">🛠️ Düzelt</button>` +
               pubBtns +
               `<button type="button" class="btn btn-ghost btn-sm" style="color:#fda4af;border-color:rgba(244,63,94,0.35);" onclick="window.deleteJupkiGame('${g.slug}','${safeTitle}')">🗑️ Sil</button>` +
             `</div>` +
