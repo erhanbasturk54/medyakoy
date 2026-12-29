@@ -17,6 +17,7 @@ const crypto = require("crypto");
 const os = require("os");
 const { execFileSync } = require("child_process");
 const { createJupkiFactory } = require("./jupki-oyun-fabrikasi");
+const { testWebsiteLikeHuman } = require("./ajan-insan-testi");
 
 const PORT = 3456;
 const ROOT = __dirname;
@@ -786,12 +787,41 @@ async function runSuperLocalPipeline(dept, command) {
       }
 
       // Çıktıyı diske kaydet (Website/Oyun ise canlı .html, metin/mail ise temiz önizlenebilir .html!)
-      const htmlDoc = extractHtmlDocument(finalOutput);
-      const finalScore = revised ? Math.min(9.8, qa.score + 1.0) : qa.score;
+      let htmlDoc = extractHtmlDocument(finalOutput);
+      let finalScore = revised ? Math.min(9.8, qa.score + 1.0) : qa.score;
+      let humanQaNote = "";
       let fileName;
       if (htmlDoc) {
         fileName = `${taskInfo.isGame ? "oyun" : "website"}-${ts}.html`;
-        fs.writeFileSync(path.join(outDir, fileName), htmlDoc, "utf8");
+        const fullOutPath = path.join(outDir, fileName);
+        fs.writeFileSync(fullOutPath, htmlDoc, "utf8");
+
+        // Kural #9: Gerçek tarayıcıda insan gibi canlı test (Masaüstü + Mobil 390px + Görseller + JS Hatası)
+        runObj.stage = `🧪 [4/4] Gerçek Chrome tarayıcısında kullanıcı gibi test ediliyor (PC+Mobil)...`;
+        runObj.pct = 90;
+        saveLocalRuns(localRuns); setTimeout(syncStateToCloudflare, 300);
+
+        let liveTest = await testWebsiteLikeHuman(fullOutPath);
+        if (!liveTest.ok && !liveTest.skipped) {
+          revised = true;
+          runObj.stage = `🔧 [4/4] Canlı testte hata yakalandı — otomatik düzeltilip tekrar test ediliyor...`;
+          runObj.pct = 94;
+          saveLocalRuns(localRuns); setTimeout(syncStateToCloudflare, 300);
+
+          const fixPrompt =
+            `Az önce ürettiğin HTML sayfası gerçek Chrome tarayıcısında kullanıcı gibi test edildi ve şu hatalar bulundu:\n` +
+            liveTest.errors.map((e, i) => `${i + 1}. ${e}`).join("\n") +
+            `\n\nGÖREV: Bu hataların TAMAMINI düzelt (yatay taşma yok, tüm input/select/textarea >= 16px, kırık görsel yok, 0 JS hatası) ve eksiksiz tek-dosya HTML çıktısını tekrar üret.\n\nMEVCUT HTML:\n${htmlDoc.slice(0, 6500)}`;
+          const repaired = await callOllamaChat(maker, makerSys, fixPrompt);
+          const repairedHtml = extractHtmlDocument(repaired);
+          if (repairedHtml) {
+            htmlDoc = repairedHtml;
+            fs.writeFileSync(fullOutPath, htmlDoc, "utf8");
+            liveTest = await testWebsiteLikeHuman(fullOutPath);
+          }
+        }
+        humanQaNote = liveTest.summary ? ` • ${liveTest.summary}` : "";
+        if (liveTest.ok) finalScore = Math.max(finalScore, 9.5);
       } else {
         // Metin/mail/senaryo çıktılarını da doğrudan şık, mobil uyumlu canlı HTML sayfası olarak kaydet!
         fileName = `cikti-${ts}.html`;
@@ -813,7 +843,7 @@ async function runSuperLocalPipeline(dept, command) {
       runObj.runState = "RUN_STATE_IDLE";
       runObj.pct = 100;
       runObj.elapsedSec = Math.max(1, Math.round((Date.now() - runObj.startedAt) / 1000));
-      runObj.stage = `✅ Tamamlandı (${finalScore.toFixed(1)}/10 QA)`;
+      runObj.stage = `✅ Tamamlandı (${finalScore.toFixed(1)}/10 QA${humanQaNote})`;
       runObj.outputName = fileName;
       runObj.outputUrl = `/dosya/${encodeURI(`departmanlar/${dept}/ciktilar/${fileName}`)}`;
       runObj.updateTime = new Date().toISOString();
