@@ -909,17 +909,27 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       renderOutputs(lastOutputsList);
     };
 
+    async function cloudDelete(kind, key) {
+      if (!getBridgeKey()) return false;
+      const r = await fetch(`${BRIDGE_URL}/api/delete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Bridge-Key": getBridgeKey() },
+        body: JSON.stringify({ kind, key })
+      });
+      return r.ok;
+    }
+
     window.deleteOutputItem = async function (rel, name) {
-      if (!confirm(`"${name}" dosyasını silmek istediğine emin misin?`)) return;
+      if (!confirm(`"${name}" dosyasını kalıcı olarak silmek istediğine emin misin?`)) return;
       lastOutputsList = lastOutputsList.filter((o) => o.rel !== rel && o.name !== name);
       renderOutputs(lastOutputsList);
       try {
         if (mode === "local") {
           await fetch("/api/output-delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rel }) });
-        } else if (getBridgeKey()) {
-          await fetch(`${BRIDGE_URL}/api/order`, { method: "POST", headers: { "Content-Type": "application/json", "X-Bridge-Key": getBridgeKey() }, body: JSON.stringify({ dept: "01-yonetim", command: `__del_out__ ${rel}` }) });
+        } else {
+          await cloudDelete("output", rel);
         }
-        showToast(`🗑️ "${name}" silindi.`);
+        showToast(`🗑️ "${name}" kalıcı olarak silindi.`);
       } catch {}
     };
 
@@ -996,8 +1006,23 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       }
     };
 
+    window.unpublishJupkiGame = async function (slug, title) {
+      if (!confirm(`"${title}" oyununu Jupki.com sitesinden kaldırmak istediğine emin misin?`)) return;
+      showToast(`🚫 "${title}" Jupki.com sitesinden kaldırılıyor (~60 sn)...`);
+      if (mode === "local") {
+        try {
+          const r = await fetch("/api/jupki/unpublish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug }) });
+          const d = await r.json();
+          await syncAll();
+          showToast(d.ok ? `✅ "${title}" Jupki.com'dan kaldırıldı!` : `⚠️ ${d.error || "Kaldırılamadı"}`);
+        } catch { showToast("⚠️ Siteden kaldırma başarısız."); }
+      } else {
+        dispatchCommand("Web", `Jupki kaldır ${slug}`);
+      }
+    };
+
     window.deleteJupkiGame = async function (slug, title) {
-      if (!confirm(`"${title}" oyununu listeden silmek istediğine emin misin?`)) return;
+      if (!confirm(`"${title}" oyununu hem listeden hem de yayındaysa Jupki.com'dan silmek istediğine emin misin?`)) return;
       if (lastJupkiState && lastJupkiState.games) {
         lastJupkiState.games = lastJupkiState.games.filter((g) => g.slug !== slug);
         renderJupki(lastJupkiState);
@@ -1005,10 +1030,10 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       try {
         if (mode === "local") {
           await fetch("/api/jupki/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug }) });
-        } else if (getBridgeKey()) {
-          await fetch(`${BRIDGE_URL}/api/order`, { method: "POST", headers: { "Content-Type": "application/json", "X-Bridge-Key": getBridgeKey() }, body: JSON.stringify({ dept: "04-teknoloji-web", command: `__del_jupki__ ${slug}` }) });
+        } else {
+          await cloudDelete("jupki", slug);
         }
-        showToast(`🗑️ "${title}" silindi.`);
+        showToast(`🗑️ "${title}" kalıcı olarak silindi.`);
       } catch {}
     };
 
@@ -1019,21 +1044,22 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       const btnAuto = document.getElementById("btnJupkiToggleAuto");
       const box = document.getElementById("jupkiGamesBox");
       if (badge) badge.textContent = `(Bugün ${st.todayCount || 0}/${st.dailyTarget || 5} • Toplam ${st.totalPublished || 0} yayında)`;
-      if (btnAuto) btnAuto.textContent = st.autoEnabled ? `🤖 Günlük ${st.dailyTarget || 5} Oyun: AÇIK` : "⏸️ Günlük 5 Oyun: KAPALI";
+      if (btnAuto) btnAuto.textContent = st.autoEnabled ? `🤖 Günlük ${st.dailyTarget || 5} Oyun: AÇIK` : "⏸️ Günlük 5 Oyun: KAPALI (Onaylı)";
       if (!box) return;
       const games = st.games || [];
       if (games.length === 0) {
-        box.innerHTML = `<div style="font-size:12px;color:var(--muted);">Henüz üretilen Türkçe oyun yok — yukarıdaki "🎮 Şimdi 1 Türkçe Oyun Üret" butonuyla hemen ilk oyunu başlatabilirsin.</div>`;
+        box.innerHTML = `<div style="font-size:12px;color:var(--muted);">Henüz üretilen Türkçe oyun yok — "🎮 Şimdi 1 Türkçe Oyun Üret" ile 100% çalışır ilk oyunu üretip önce kendin dene, beğenirsen tek tıkla Jupki.com'a yayınla.</div>`;
         return;
       }
-      box.innerHTML = games.slice(0, 6).map((g) => {
+      box.innerHTML = games.slice(0, 8).map((g) => {
         const playUrl = mode === "local"
           ? `/dosya/departmanlar/04-teknoloji-web/ciktilar/${encodeURIComponent(g.htmlFile)}`
           : `${BRIDGE_URL}/preview/04-teknoloji-web/${encodeURIComponent(g.htmlFile)}`;
-        const pubBtn = g.published
-          ? `<a class="btn btn-green btn-sm" href="${g.jupkiUrl || "https://jupki.com"}" target="_blank" rel="noreferrer">✅ Jupki'de Aç ↗</a>`
-          : `<button type="button" class="btn btn-sm" onclick="window.publishJupkiGame('${g.slug}')">🚀 Jupki'ye Yayınla</button>`;
         const safeTitle = (g.title || "").replace(/'/g, "\\'");
+        const pubBtns = g.published
+          ? `<a class="btn btn-green btn-sm" href="${g.jupkiUrl || "https://jupki.com"}" target="_blank" rel="noreferrer">✅ Jupki'de Aç ↗</a>` +
+            `<button type="button" class="btn btn-ghost btn-sm" style="color:#fda4af;border-color:rgba(244,63,94,0.5);" onclick="window.unpublishJupkiGame('${g.slug}','${safeTitle}')">🚫 Siteden Kaldır</button>`
+          : `<button type="button" class="btn btn-sm" onclick="window.publishJupkiGame('${g.slug}')">🚀 Jupki'ye Yayınla</button>`;
         return (
           `<div style="display:flex;flex-direction:column;gap:8px;padding:11px 12px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border);">` +
             `<div style="width:100%;">` +
@@ -1044,7 +1070,7 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
             `</div>` +
             `<div style="display:flex;gap:7px;flex-wrap:wrap;padding-top:4px;border-top:1px solid rgba(255,255,255,0.06);">` +
               `<a class="btn btn-ghost btn-sm" href="${playUrl}" target="_blank" rel="noreferrer">▶ Oyna ↗</a>` +
-              pubBtn +
+              pubBtns +
               `<button type="button" class="btn btn-ghost btn-sm" style="color:#fda4af;border-color:rgba(244,63,94,0.35);" onclick="window.deleteJupkiGame('${g.slug}','${safeTitle}')">🗑️ Sil</button>` +
             `</div>` +
           `</div>`
@@ -1101,17 +1127,17 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
     };
 
     window.deleteCrmItem = async function (id, name) {
-      if (!confirm(`"${name}" firmasını CRM listesinden silmek istediğine emin misin?`)) return;
+      if (!confirm(`"${name}" firmasını CRM listesinden kalıcı olarak silmek istediğine emin misin?`)) return;
       lastCrmList = lastCrmList.filter((x) => x.id !== id);
       if (openCrmId === id) openCrmId = null;
       renderCrm(lastCrmList);
       try {
         if (mode === "local") {
           await fetch("/api/crm-delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
-        } else if (getBridgeKey()) {
-          await fetch(`${BRIDGE_URL}/api/order`, { method: "POST", headers: { "Content-Type": "application/json", "X-Bridge-Key": getBridgeKey() }, body: JSON.stringify({ dept: "08-musteri-eposta", command: `__del_crm__ ${id}` }) });
+        } else {
+          await cloudDelete("crm", id);
         }
-        showToast(`🗑️ "${name}" CRM'den silindi.`);
+        showToast(`🗑️ "${name}" CRM'den kalıcı silindi.`);
       } catch {}
     };
 
@@ -1220,16 +1246,16 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
     let optimisticRuns = [];
 
     window.deleteRunItem = async function (id) {
-      if (!confirm("Bu görev kaydını listeden silmek istediğine emin misin?")) return;
+      if (!confirm("Bu görev kaydını kalıcı olarak silmek istediğine emin misin?")) return;
       lastRunsArgs.runs = (lastRunsArgs.runs || []).filter((r) => r.id !== id);
       renderLiveRuns(lastRunsArgs.runs, lastRunsArgs.pending);
       try {
         if (mode === "local") {
           await fetch("/api/run-delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
-        } else if (getBridgeKey()) {
-          await fetch(`${BRIDGE_URL}/api/order`, { method: "POST", headers: { "Content-Type": "application/json", "X-Bridge-Key": getBridgeKey() }, body: JSON.stringify({ dept: "01-yonetim", command: `__del_run__ ${id}` }) });
+        } else {
+          await cloudDelete("run", id);
         }
-        showToast("🗑️ Görev kaydı silindi.");
+        showToast("🗑️ Görev kaydı kalıcı silindi.");
       } catch {}
     };
 
