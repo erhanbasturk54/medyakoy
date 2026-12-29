@@ -386,7 +386,6 @@
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <span class="pill" id="modePill">Yükleniyor...</span>
-        <button class="btn btn-green btn-sm" id="btnTrainNow">🎓 Şimdi Eğit</button>
         <button class="btn btn-ghost btn-sm" id="btnRefresh">🔄 Yenile</button>
         <button class="btn btn-ghost btn-sm" id="btnDayEnd">📊 Gün Sonu</button>
         <button class="btn btn-ghost btn-sm" id="btnLogout">🔒 Çıkış</button>
@@ -957,11 +956,20 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       return `${Math.floor(s / 60)} dk ${s % 60} sn`;
     }
 
+    const RUNS_PER_PAGE = 2;
+    let runsPage = 1;
+    let lastRunsArgs = { runs: [], pending: [] };
     let optimisticRuns = [];
+
+    window.setRunsPage = function (p) {
+      runsPage = p;
+      renderLiveRuns(lastRunsArgs.runs, lastRunsArgs.pending);
+    };
 
     function renderLiveRuns(runs = [], pendingOrders = []) {
       const box = document.getElementById("liveRunsBox");
       if (!box) return;
+      lastRunsArgs = { runs: runs || [], pending: pendingOrders || [] };
       const queuedCards = (pendingOrders || []).map((o) => ({
         id: o.id,
         title: o.command,
@@ -971,7 +979,7 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
         pct: 12,
         elapsedSec: Math.max(1, Math.round((Date.now() - Date.parse(o.createdAt || new Date().toISOString())) / 1000))
       }));
-      const merged = [...runs];
+      const merged = [...(runs || [])];
       for (const q of [...queuedCards, ...optimisticRuns]) {
         if (!merged.some((m) => (m.title || "").includes((q.title || "").slice(0, 24)))) {
           merged.unshift(q);
@@ -981,8 +989,13 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
         box.innerHTML = `<div style="font-size:12.5px;color:var(--muted);">Şu an aktif görev yok. Yukarıdan bir iş başlattığında ilerleme çubuğu, aşaması ve sonucu burada canlı görünür.</div>`;
         return;
       }
-      box.innerHTML = merged
-        .slice(0, 6)
+      const totalPages = Math.max(1, Math.ceil(merged.length / RUNS_PER_PAGE));
+      if (runsPage > totalPages) runsPage = totalPages;
+      if (runsPage < 1) runsPage = 1;
+      const start = (runsPage - 1) * RUNS_PER_PAGE;
+      const pageRuns = merged.slice(start, start + RUNS_PER_PAGE);
+
+      const cardsHtml = pageRuns
         .map((r) => {
           const running = r.runState === "RUN_STATE_RUNNING";
           const pct = running ? Math.max(10, Math.min(96, Number(r.pct || 30))) : 100;
@@ -990,18 +1003,18 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
           const elapsed = r.elapsedSec ? ` • ⏱️ ${formatElapsed(r.elapsedSec)}` : "";
           const stageTxt = r.stage || (running ? "🧠 Uzman AI çalışıyor..." : "✅ Tamamlandı");
           const outBtn = r.outputUrl
-            ? `<a class="btn btn-green btn-sm" style="margin-top:8px;" href="${r.outputUrl}" target="_blank" rel="noreferrer">🌐 Sonucu Yeni Sayfada Aç ↗</a>`
+            ? `<a class="btn btn-green btn-sm" style="margin-top:6px;" href="${r.outputUrl}" target="_blank" rel="noreferrer">🌐 Sonucu Aç ↗</a>`
             : "";
           return (
-            `<div style="padding:11px 12px;border-radius:11px;background:rgba(255,255,255,0.035);border:1px solid ${running ? "rgba(245,158,11,0.45)" : "rgba(16,185,129,0.35)"};">` +
+            `<div style="padding:9px 11px;border-radius:10px;background:rgba(255,255,255,0.035);border:1px solid ${running ? "rgba(245,158,11,0.45)" : "rgba(16,185,129,0.35)"};">` +
               `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">` +
-                `<strong style="font-size:13px;line-height:1.35;overflow-wrap:anywhere;">${r.title || "Ajan Görevi"}</strong>` +
-                `<span style="flex-shrink:0;font-size:11.5px;font-weight:800;color:${running ? "#fbbf24" : "#34d399"};">${running ? "🔄 %" + pct : "✅ %100"}</span>` +
+                `<strong style="font-size:12.5px;line-height:1.35;overflow-wrap:anywhere;">${r.title || "Ajan Görevi"}</strong>` +
+                `<span style="flex-shrink:0;font-size:11px;font-weight:800;color:${running ? "#fbbf24" : "#34d399"};">${running ? "🔄 %" + pct : "✅ %100"}</span>` +
               `</div>` +
-              `<div style="height:7px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;margin:8px 0 6px;">` +
+              `<div style="height:6px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;margin:6px 0 5px;">` +
                 `<div style="height:100%;width:${pct}%;background:${barColor};transition:width .5s ease;"></div>` +
               `</div>` +
-              `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:11.5px;color:var(--muted);">` +
+              `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--muted);">` +
                 `<span>${stageTxt}${elapsed}</span>` +
                 `<span style="color:#cbd5e1;font-weight:600;">${r.engine || "Otomatik Uzman AI"}</span>` +
               `</div>` +
@@ -1010,6 +1023,16 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
           );
         })
         .join("");
+
+      const pagerHtml = totalPages > 1
+        ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:6px;border-top:1px solid var(--border);flex-wrap:wrap;">` +
+            `<button type="button" class="btn btn-ghost btn-sm" onclick="window.setRunsPage(${runsPage - 1})" ${runsPage <= 1 ? 'disabled style="opacity:0.4;pointer-events:none;"' : ""}>← Önceki</button>` +
+            `<span style="font-size:11.5px;color:var(--muted);font-weight:700;">Sayfa ${runsPage} / ${totalPages} (${merged.length} görev)</span>` +
+            `<button type="button" class="btn btn-ghost btn-sm" onclick="window.setRunsPage(${runsPage + 1})" ${runsPage >= totalPages ? 'disabled style="opacity:0.4;pointer-events:none;"' : ""}>Sonraki →</button>` +
+          `</div>`
+        : "";
+
+      box.innerHTML = cardsHtml + pagerHtml;
     }
 
     async function dispatchCommand(cmd, task) {
@@ -1232,19 +1255,6 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       dispatchCommand(cmd, task);
     });
     document.getElementById("btnDayEnd").addEventListener("click", () => dispatchCommand("Gün sonu", ""));
-    document.getElementById("btnTrainNow").addEventListener("click", async () => {
-      if (mode === "local") {
-        showToast("🎓 Otonom öz-eğitim turu başlatılıyor (2 farklı uzman AI birbirini eğitiyor)...");
-        try {
-          const r = await fetch("/api/train-now", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-          const d = await r.json();
-          await syncAll();
-          showToast(d.started ? `🎓 Öz-eğitim başladı: ${d.dept} (${d.maker} ⇄ ${d.checker})` : `ℹ️ ${d.reason || "Beklemede"}`);
-        } catch { showToast("⚠️ Eğitim başlatılamadı."); }
-      } else {
-        dispatchCommand("Eğitim", "");
-      }
-    });
     document.getElementById("btnRefresh").addEventListener("click", syncAll);
 
     // --- 3D TRAVİAN KÖYÜ CANLI MOTORU (THREE.JS WEBGL + PROSEDÜREL DOKULAR + GÖLGELER) ---
