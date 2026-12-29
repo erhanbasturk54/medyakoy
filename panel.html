@@ -531,6 +531,25 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       </div>
     </section>
 
+    <!-- 3.5 JUPKİ.COM GÜNLÜK 5 TÜRKÇE OYUN FABRİKASI -->
+    <section class="card">
+      <details id="jupkiDetails">
+        <summary style="font-size:15px;font-weight:700;color:var(--text);display:flex;justify-content:space-between;align-items:center;list-style:none;">
+          <span>🎮 Jupki.com Türkçe Oyun Fabrikası <span id="jupkiBadge" style="font-size:11.5px;color:#34d399;font-weight:700;"></span></span>
+          <span style="font-size:11.5px;color:var(--accent);font-weight:700;">▼ Aç / Kapat</span>
+        </summary>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="btn btn-green btn-sm" id="btnJupkiGen">🎮 Şimdi 1 Türkçe Oyun Üret</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnJupkiToggleAuto">🤖 Günlük 5 Oyun: AÇIK</button>
+            <a class="btn btn-ghost btn-sm" href="https://jupki.com" target="_blank" rel="noreferrer">🌐 Jupki.com ↗</a>
+          </div>
+          <div id="jupkiInfo" style="font-size:12px;color:var(--muted);">Her gün otomatik 5 adet %100 Türkçe 2D/3D HTML5 oyun + 0 TL FLUX kapak görseli üretilir, sentaks ve QA testinden geçip Jupki.com'a yayınlanır.</div>
+          <div id="jupkiGamesBox" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </details>
+    </section>
+
     <!-- 4. MÜŞTERİ TEKLİF & CRM (TEK TIKLA ONAYLI GÖNDER) -->
     <section class="card">
       <details id="crmDetails">
@@ -942,6 +961,58 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       box.innerHTML = cardsHtml + pagerHtml;
     }
 
+    let lastJupkiState = null;
+
+    window.publishJupkiGame = async function (slug) {
+      showToast("🚀 Oyun Jupki.com'a yayınlanıyor (~60 sn içinde canlıda)...");
+      if (mode === "local") {
+        try {
+          const r = await fetch("/api/jupki/publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug }) });
+          const d = await r.json();
+          await syncAll();
+          showToast(d.ok ? `✅ "${d.game.title}" Jupki.com'a yayınlandı!` : `⚠️ ${d.error || "Yayınlanamadı"}`);
+        } catch { showToast("⚠️ Jupki yayını başarısız."); }
+      } else {
+        dispatchCommand("Web", `Jupki yayınla ${slug}`);
+      }
+    };
+
+    function renderJupki(st) {
+      if (!st) return;
+      lastJupkiState = st;
+      const badge = document.getElementById("jupkiBadge");
+      const btnAuto = document.getElementById("btnJupkiToggleAuto");
+      const box = document.getElementById("jupkiGamesBox");
+      if (badge) badge.textContent = `(Bugün ${st.todayCount || 0}/${st.dailyTarget || 5} • Toplam ${st.totalPublished || 0} yayında)`;
+      if (btnAuto) btnAuto.textContent = st.autoEnabled ? `🤖 Günlük ${st.dailyTarget || 5} Oyun: AÇIK` : "⏸️ Günlük 5 Oyun: KAPALI";
+      if (!box) return;
+      const games = st.games || [];
+      if (games.length === 0) {
+        box.innerHTML = `<div style="font-size:12px;color:var(--muted);">Henüz üretilen Türkçe oyun yok — yukarıdaki "🎮 Şimdi 1 Türkçe Oyun Üret" butonuyla hemen ilk oyunu başlatabilirsin.</div>`;
+        return;
+      }
+      box.innerHTML = games.slice(0, 6).map((g) => {
+        const playUrl = mode === "local"
+          ? `/dosya/departmanlar/04-teknoloji-web/ciktilar/${encodeURIComponent(g.htmlFile)}`
+          : `${BRIDGE_URL}/preview/04-teknoloji-web/${encodeURIComponent(g.htmlFile)}`;
+        const pubBtn = g.published
+          ? `<a class="btn btn-green btn-sm" href="${g.jupkiUrl || "https://jupki.com"}" target="_blank" rel="noreferrer">✅ Jupki'de Aç ↗</a>`
+          : `<button type="button" class="btn btn-sm" onclick="window.publishJupkiGame('${g.slug}')">🚀 Jupki'ye Yayınla</button>`;
+        return (
+          `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border);flex-wrap:wrap;">` +
+            `<div style="min-width:0;flex:1;">` +
+              `<strong style="font-size:13px;">🎮 ${g.title}</strong> <span style="font-size:11px;color:var(--muted);">(${g.is3d ? "3D" : "2D"} • ${g.category})</span>` +
+              `<div style="font-size:11.5px;color:#94a3b8;overflow-wrap:anywhere;">${(g.descriptionTr || "").slice(0, 110)}</div>` +
+            `</div>` +
+            `<div style="display:flex;gap:6px;flex-wrap:wrap;">` +
+              `<a class="btn btn-ghost btn-sm" href="${playUrl}" target="_blank" rel="noreferrer">▶ Oyna ↗</a>` +
+              pubBtn +
+            `</div>` +
+          `</div>`
+        );
+      }).join("");
+    }
+
     let lastCrmList = [];
     let openCrmId = null;
 
@@ -1289,6 +1360,7 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
             renderLiveRuns(data.runs || []);
             renderOutputs(data.outputs || []);
             if (data.crm) renderCrm(data.crm);
+            if (data.jupki) renderJupki(data.jupki);
             document.getElementById("sharedBox").textContent =
               (data.ortakMasa || "").trim() + "\n\n---\n\n" + (data.kararMasasi || "").trim();
             return;
@@ -1332,6 +1404,7 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
             renderLiveRuns(cloudData.runs || [], cloudData.pendingOrders || []);
             if (cloudData.outputs && cloudData.outputs.length) renderOutputs(cloudData.outputs);
             if (cloudData.crm) renderCrm(cloudData.crm);
+            if (cloudData.jupki) renderJupki(cloudData.jupki);
           } else {
             pill.textContent = bKey ? "🟢 Telefon Bulut Bağlı" : "🔐 Çıkış + Tekrar Giriş Yap";
           }
@@ -1380,10 +1453,38 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       renderDepts();
     }
 
-    document.getElementById("btnSaveToken").addEventListener("click", () => {
-      localStorage.setItem(TOKEN_KEY, document.getElementById("ghToken").value.trim());
+    document.getElementById("btnSaveToken").addEventListener("click", async () => {
+      const tok = document.getElementById("ghToken").value.trim();
+      localStorage.setItem(TOKEN_KEY, tok);
+      if (mode === "local" && tok) {
+        try { await fetch("/api/github-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: tok }) }); } catch {}
+      }
       syncAll();
-      showToast("✅ GitHub yazma anahtarı bu cihaza kaydedildi!");
+      showToast("✅ GitHub anahtarı kaydedildi (Jupki.com oto-yayın aktif)!");
+    });
+    document.getElementById("btnJupkiGen")?.addEventListener("click", async () => {
+      if (mode === "local") {
+        showToast("🎮 Yeni %100 Türkçe 2D/3D oyun + 0 TL FLUX kapak üretimi başladı!");
+        try {
+          const r = await fetch("/api/jupki/generate-one", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+          const d = await r.json();
+          await syncAll();
+          showToast(d.started ? `🎮 "${d.title}" üretiliyor — Canlı İlerleme kartından takip et!` : `ℹ️ ${d.reason || "Beklemede"}`);
+        } catch { showToast("⚠️ Oyun üretimi başlatılamadı."); }
+      } else {
+        dispatchCommand("Web", "Jupki oyun üret");
+      }
+    });
+    document.getElementById("btnJupkiToggleAuto")?.addEventListener("click", async () => {
+      const next = !(lastJupkiState && lastJupkiState.autoEnabled);
+      if (mode === "local") {
+        const r = await fetch("/api/jupki/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ autoEnabled: next, autoPublish: next }) });
+        const d = await r.json();
+        if (d.jupki) renderJupki(d.jupki);
+        showToast(next ? "🤖 Jupki Günlük 5 Türkçe Oyun Otomatik AÇILDI!" : "⏸️ Jupki Otomatik Oyun Üretimi durduruldu.");
+      } else {
+        dispatchCommand("Web", next ? "Jupki oto aç" : "Jupki oto kapat");
+      }
     });
     document.getElementById("btnSendOrder").addEventListener("click", () => {
       const cmd = document.getElementById("selDept").value;
