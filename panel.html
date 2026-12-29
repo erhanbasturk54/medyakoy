@@ -1086,6 +1086,7 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
               `<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${g.is3d ? "3D" : "2D"} • Kategori: ${g.category}</div>` +
               `<div style="font-size:12px;color:#cbd5e1;margin-top:5px;line-height:1.45;"><strong>Açıklama:</strong> ${g.descriptionTr || ""}</div>` +
               `<div style="font-size:11.5px;color:#fbbf24;margin-top:4px;line-height:1.45;"><strong>🕹️ Oynanış Tuşları:</strong> ${g.instructionsTr || ""}</div>` +
+              (g.humanTestSummary ? `<div style="font-size:11px;color:#86efac;margin-top:4px;line-height:1.4;">🧪 ${g.humanTestSummary}</div>` : "") +
             `</div>` +
             `<div style="display:flex;gap:7px;flex-wrap:wrap;padding-top:4px;border-top:1px solid rgba(255,255,255,0.06);">` +
               `<a class="btn btn-ghost btn-sm" href="${playUrl}" target="_blank" rel="noreferrer">▶ Oyna ↗</a>` +
