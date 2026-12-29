@@ -382,10 +382,11 @@
     <header>
       <div>
         <h1>🏢 AjanEkibi — CEO Paneli</h1>
-        <small id="ceoWelcome">Antigravity 10 Departman • Telefondan &amp; Bilgisayardan Tek Ekran</small>
+        <small id="ceoWelcome">14 Departman • 16 Ajan • %100 Ücretsiz 3 Uzman AI • Kendi Kendini Eğiten Şirket</small>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <span class="pill" id="modePill">Yükleniyor...</span>
+        <button class="btn btn-green btn-sm" id="btnTrainNow">🎓 Şimdi Eğit</button>
         <button class="btn btn-ghost btn-sm" id="btnRefresh">🔄 Yenile</button>
         <button class="btn btn-ghost btn-sm" id="btnDayEnd">📊 Gün Sonu</button>
         <button class="btn btn-ghost btn-sm" id="btnLogout">🔒 Çıkış</button>
@@ -397,16 +398,20 @@
       <h2>⚡ 1. Ajanlara İş Ver</h2>
       <div class="row">
         <select id="selDept" class="dept-select">
-          <option value="Sakarya">🔍 Araştırma &amp; Lead (Kaan)</option>
-          <option value="Tasarım">🎨 Tasarım &amp; Görsel (Zeynep)</option>
-          <option value="Web">💻 Teknoloji &amp; Web (Oğuz)</option>
-          <option value="Film">🎬 Film &amp; Video (Mert &amp; Selin)</option>
-          <option value="Pazarlama">📱 Pazarlama &amp; Sosyal (Elif &amp; Arda)</option>
-          <option value="Finans">💰 Finans &amp; Gelir (Burak)</option>
-          <option value="Müşteri">📧 Müşteri &amp; E-Posta (Ceren)</option>
-          <option value="QA">🛡️ Hukuk &amp; QA Denetim (Nehir)</option>
-          <option value="Proje">📋 Proje &amp; B2B (Defne &amp; Burak)</option>
-          <option value="Yönetim">👑 Yönetim (Defne)</option>
+          <option value="Sakarya">🔍 Ar-Ge, Pazar &amp; Lead (Kaan)</option>
+          <option value="Tasarım">🎨 Tasarım &amp; Marka (Zeynep)</option>
+          <option value="Web">💻 Teknoloji, Yazılım &amp; Web (Oğuz)</option>
+          <option value="Film">🎬 Medya, Film &amp; Video (Mert &amp; Selin)</option>
+          <option value="Pazarlama">📱 Pazarlama, SEO &amp; Sosyal (Elif &amp; Arda)</option>
+          <option value="Finans">💰 Finans, Muhasebe &amp; Bütçe (Burak)</option>
+          <option value="Müşteri">📧 Satış, CRM &amp; E-Posta (Ceren)</option>
+          <option value="QA">🛡️ Hukuk, Uyumluluk &amp; QA (Nehir)</option>
+          <option value="Proje">📋 Proje Yönetimi &amp; B2B (Defne &amp; Burak)</option>
+          <option value="İK">🧑‍💼 İnsan Kaynakları &amp; Ajan Eğitimi (Seda)</option>
+          <option value="Operasyon">⚙️ Operasyon, Süreç &amp; Tedarik (Kerem)</option>
+          <option value="Destek">🎧 Müşteri Destek &amp; Satış Sonrası (Deniz)</option>
+          <option value="Veri">📊 Veri Analitiği &amp; İş Zekâsı (Emir)</option>
+          <option value="Yönetim">👑 Yönetim &amp; Strateji (Defne)</option>
         </select>
         <input id="txtTask" class="task-input" type="text" placeholder="Ne yapılsın? (en iyi uzman AI otomatik seçilir)" />
         <button class="btn" id="btnSendOrder">🚀 İşi Başlat</button>
@@ -415,7 +420,7 @@
       <details style="margin-top:8px;">
         <summary>🧠 Uzman AI Havuzu &amp; Öz-Evrim Durumu (Hangi AI Hangi İşe Bakar?)</summary>
         <div id="specialistsBox" style="display:flex;flex-direction:column;gap:7px;margin-top:8px;font-size:12px;color:var(--muted);">
-          <div>💻 <strong>Kod / Website / Oyun:</strong> qwen2.5-coder:7b • 🛡️ <strong>QA / Finans / Mantık:</strong> deepseek-r1:8b • ✍️ <strong>Türkçe Senaryo / Pazarlama / Mail:</strong> gemma3:4b • ⚡ <strong>Görsel / Canlı Web:</strong> Antigravity</div>
+          <div>💻 <strong>Kod / Website / Oyun:</strong> qwen2.5-coder:7b • 🛡️ <strong>QA / Finans / Mantık:</strong> deepseek-r1:8b • ✍️ <strong>Türkçe Senaryo / Pazarlama / Mail:</strong> gemma3:4b</div>
         </div>
       </details>
 
@@ -455,7 +460,7 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
     <!-- 1.5 3D TRAVİAN AJAN KÖYÜ GÖRÜNÜMÜ -->
     <section class="card">
       <h2>
-        <span>🏰 3D Travian Ajan Köyü (10 Departman • 12 Ajan)</span>
+        <span>🏰 3D Travian Ajan Köyü (14 Departman • 16 Ajan)</span>
         <button class="btn btn-ghost btn-sm" id="btnToggleVillage">👁️ Gizle / Göster</button>
       </h2>
       <div id="villageBox">
@@ -493,9 +498,9 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       </div>
     </section>
 
-    <!-- 2. 10 DEPARTMAN MASASI -->
+    <!-- 2. 14 ŞİRKET DEPARTMANI MASASI -->
     <section class="card">
-      <h2>🗂️ 2. 10 Departman Masası</h2>
+      <h2>🗂️ 2. 14 Şirket Departmanı Masası</h2>
       <div class="grid" id="deptGrid"></div>
     </section>
 
@@ -534,16 +539,20 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
     const MAIL_BRIDGE_KEY = "ajanekibi_mail_bridge_v1";
 
     const DEPTS = [
-      { id: "01-yonetim", cmd: "Yönetim", name: "👑 Yönetim", lead: "Defne", summary: "Öncelikler, koordinasyon ve gün sonu raporu." },
-      { id: "02-arastirma-lead", cmd: "Sakarya", name: "🔍 Araştırma & Lead", lead: "Kaan", summary: "Sakarya websitesiz gerçek firmalar & pazar araştırması." },
-      { id: "03-tasarim-gorsel", cmd: "Tasarım", name: "🎨 Tasarım & Görsel", lead: "Zeynep", summary: "Gerçek AI görseller, SVG logo & Google Flow promptları." },
-      { id: "04-teknoloji-web", cmd: "Web", name: "💻 Teknoloji & Web", lead: "Oğuz", summary: "Ajans kalitesi profesyonel web sitesi, demo & GitHub Pages." },
-      { id: "05-film-video", cmd: "Film", name: "🎬 Film & Video", lead: "Mert & Selin", summary: "Özgün video senaryo, sahne planı ve FFmpeg MP4 üretimi." },
-      { id: "06-pazarlama-sosyal", cmd: "Pazarlama", name: "📱 Pazarlama & Sosyal", lead: "Elif & Arda", summary: "SEO, viral Shorts/Reels kancaları & 7 günlük kampanya." },
-      { id: "07-finans-gelir", cmd: "Finans", name: "💰 Finans & Gelir", lead: "Burak", summary: "3 kademeli fiyat paketleri, teklifler & gelir takibi." },
-      { id: "08-musteri-eposta", cmd: "Müşteri", name: "📧 Müşteri & E-Posta", lead: "Ceren", summary: "Demo linkli teklif mailleri & WhatsApp mesajları." },
-      { id: "09-hukuk-qa", cmd: "QA", name: "🛡️ Hukuk & QA", lead: "Nehir", summary: "Çift kontrol: tutarlılık, kaynaksız rakam yasağı & kalite." },
-      { id: "10-proje-b2b", cmd: "Proje", name: "📋 Proje & B2B", lead: "Defne & Burak", summary: "Hibe/proje yazımı & kurumlara ajan kurulum paketi." }
+      { id: "01-yonetim", cmd: "Yönetim", name: "👑 Yönetim & Strateji", lead: "Defne", summary: "Şirket hedefleri, öncelikler, koordinasyon ve gün sonu raporu." },
+      { id: "02-arastirma-lead", cmd: "Sakarya", name: "🔍 Ar-Ge, Pazar & Lead", lead: "Kaan", summary: "Hedef pazar, rakip analizi ve websitesiz işletme araştırması." },
+      { id: "03-tasarim-gorsel", cmd: "Tasarım", name: "🎨 Tasarım & Marka", lead: "Zeynep", summary: "Marka kimliği, sinematik görsel rehberi ve SVG logo tasarımı." },
+      { id: "04-teknoloji-web", cmd: "Web", name: "💻 Teknoloji & Yazılım", lead: "Oğuz", summary: "Ajans kalitesi web sitesi, oyun, otomasyon ve kod geliştirme." },
+      { id: "05-film-video", cmd: "Film", name: "🎬 Medya, Film & Video", lead: "Mert & Selin", summary: "Viral video senaryosu, 3 sn kancalar ve prodüksiyon planı." },
+      { id: "06-pazarlama-sosyal", cmd: "Pazarlama", name: "📱 Pazarlama & SEO", lead: "Elif & Arda", summary: "Yerel SEO, Google Haritalar, Shorts/Reels ve büyüme kampanyaları." },
+      { id: "07-finans-gelir", cmd: "Finans", name: "💰 Finans & Muhasebe", lead: "Burak", summary: "Fiyat paketleri, teklif kârlılığı, nakit akışı ve bütçe planı." },
+      { id: "08-musteri-eposta", cmd: "Müşteri", name: "📧 Satış & CRM", lead: "Ceren", summary: "Kişiselleştirilmiş teklif mailleri, WhatsApp ve satış takibi." },
+      { id: "09-hukuk-qa", cmd: "QA", name: "🛡️ Hukuk & Kalite QA", lead: "Nehir", summary: "KVKK, telif güvenliği, kaynaksız rakam yasağı ve çift kontrol." },
+      { id: "10-proje-b2b", cmd: "Proje", name: "📋 Proje & Kurumsal B2B", lead: "Defne & Burak", summary: "Kurumsal teklifler, hibe/proje yazımı ve teslimat takibi." },
+      { id: "11-insan-kaynaklari", cmd: "İK", name: "🧑‍💼 İnsan Kaynakları & Eğitim", lead: "Seda", summary: "14 departmanın otonom öz-eğitim müfredatı, rol ve KPI gelişimi." },
+      { id: "12-operasyon-tedarik", cmd: "Operasyon", name: "⚙️ Operasyon & Tedarik", lead: "Kerem", summary: "Teslimat SOP'ları, domain/yayın süreci ve sıfır maliyet otomasyon." },
+      { id: "13-musteri-destek", cmd: "Destek", name: "🎧 Müşteri Destek", lead: "Deniz", summary: "6 aylık ücretsiz destek, hızlı çözüm, müşteri memnuniyeti & referans." },
+      { id: "14-veri-analitik", cmd: "Veri", name: "📊 Veri Analitiği & BI", lead: "Emir", summary: "Dönüşüm oranı, gelir/maliyet KPI panosu ve büyüme analizleri." }
     ];
 
     let mode = "offline";
@@ -637,7 +646,7 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
     function openPanel() {
       document.getElementById("authShell").classList.add("hidden");
       document.getElementById("panelWrap").classList.remove("hidden");
-      document.getElementById("ceoWelcome").textContent = `Hoş geldin Erhan (${AUTH_EMAIL}) • 10 Departman Aktif`;
+      document.getElementById("ceoWelcome").textContent = `Hoş geldin Erhan (${AUTH_EMAIL}) • 14 Departman • 3 Uzman Yerel AI Aktif`;
       document.getElementById("ghToken").value = localStorage.getItem(TOKEN_KEY) || "";
       document.getElementById("mailBridgeUrl").value = localStorage.getItem(MAIL_BRIDGE_KEY) || "";
       syncAll();
@@ -989,9 +998,7 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
           const data = await res.json();
           await syncAll();
           if (data.launched) {
-            const tag = data.engine === "ollama"
-              ? `🦙 Otomatik Uzman (${data.model} → Nehir:${data.checker})`
-              : `⚡ Otomatik Uzman [Antigravity • ${data.category || "Genel"}]`;
+            const tag = `🦙 Otomatik Uzman (${data.model} → Nehir:${data.checker})`;
             showToast(`✅ ${tag} işi 3 aşamalı QA ile başlattı!`);
           } else {
             showToast(`⚠️ ${data.error || "Başlatılamadı"}`);
@@ -1079,17 +1086,17 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
             mode = "local";
             const olOk = data.ollama && data.ollama.available;
             const readySpecs = (data.specialists || []).filter((s) => s.installed).length;
-            pill.textContent = data.antigravityConnected
-              ? (olOk ? `🟢 Hibrit (${readySpecs}/3 Uzman AI + AGY)` : "🟢 Antigravity + Yönlendirici Aktif")
-              : (olOk ? `🟢 0 TL Çok-Modelli (${readySpecs}/3 Uzman AI)` : "🟡 Yerel Klasör");
+            pill.textContent = olOk
+              ? `🟢 0 TL Süper Ekip (${readySpecs}/3 Uzman AI)`
+              : "🟡 Ollama Bekleniyor";
             const skEl = document.getElementById("skillsInfo");
             if (skEl) {
               const ev = data.evolution || {};
               skEl.innerHTML =
-                `🧬 <strong>Evrim:</strong> ${ev.lessonsLearned || 0} kalıcı ders • ` +
+                `🧬 <strong>Öz-Evrim:</strong> ${ev.lessonsLearned || 0} ders • ` +
+                `🎓 <strong>${ev.trainingRounds || 0}</strong> otonom eğitim turu (her 25 dk otomatik) • ` +
                 `Ort. QA: <strong>${ev.avgQaScore || 9.5}/10</strong> • ` +
-                `<strong>${data.skillsCount || 0}</strong> yetenek • ` +
-                `Yerel 0 TL Uzman AI: <strong>${olOk ? data.ollama.models.join(", ") : "İndiriliyor..."}</strong>`;
+                `0 TL Uzmanlar: <strong>${olOk ? data.ollama.models.join(", ") : "Ollama bekleniyor"}</strong>`;
             }
             renderSpecialists(data.specialists || [], data.evolution || null);
             renderDepts(data.deptNotes || {});
@@ -1128,8 +1135,9 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
             if (skEl) {
               const ev = cloudData.evolution || {};
               skEl.innerHTML =
-                `🧬 <strong>Evrim:</strong> ${ev.lessonsLearned || 0} ders • Ort. QA: <strong>${ev.avgQaScore || 9.5}/10</strong> • ` +
-                `PC Durumu: <strong>${cloudData.pcOnline ? "🟢 Çevrimiçi (5 sn oto-başlatma)" : "🟡 PC açılınca işler başlar"}</strong>`;
+                `🧬 <strong>Öz-Evrim:</strong> ${ev.lessonsLearned || 0} ders • ` +
+                `🎓 <strong>${ev.trainingRounds || 0}</strong> eğitim turu • Ort. QA: <strong>${ev.avgQaScore || 9.5}/10</strong> • ` +
+                `PC: <strong>${cloudData.pcOnline ? "🟢 Çevrimiçi (0 TL Yerel AI)" : "🟡 PC bekleniyor"}</strong>`;
             }
             renderSpecialists(cloudData.specialists || [], cloudData.evolution || null);
             renderLiveRuns(cloudData.runs || [], cloudData.pendingOrders || []);
@@ -1194,6 +1202,19 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       dispatchCommand(cmd, task);
     });
     document.getElementById("btnDayEnd").addEventListener("click", () => dispatchCommand("Gün sonu", ""));
+    document.getElementById("btnTrainNow").addEventListener("click", async () => {
+      if (mode === "local") {
+        showToast("🎓 Otonom öz-eğitim turu başlatılıyor (2 farklı uzman AI birbirini eğitiyor)...");
+        try {
+          const r = await fetch("/api/train-now", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+          const d = await r.json();
+          await syncAll();
+          showToast(d.started ? `🎓 Öz-eğitim başladı: ${d.dept} (${d.maker} ⇄ ${d.checker})` : `ℹ️ ${d.reason || "Beklemede"}`);
+        } catch { showToast("⚠️ Eğitim başlatılamadı."); }
+      } else {
+        dispatchCommand("Eğitim", "");
+      }
+    });
     document.getElementById("btnRefresh").addEventListener("click", syncAll);
 
     // --- 3D TRAVİAN KÖYÜ CANLI MOTORU (THREE.JS WEBGL + PROSEDÜREL DOKULAR + GÖLGELER) ---
@@ -1698,22 +1719,26 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       windmillGroup.add(windmillSails);
       scene.add(windmillGroup);
 
-      // 5. 10 Departman Binası (Her Biri Özgün 3D Travian Mimarisi + Prosedürel Kiremit & Sıva)
+      // 5. 14 Şirket Departmanı Binası (Her Biri Özgün 3D Travian Mimarisi + Prosedürel Kiremit & Sıva)
       const wallDayTex = makeWallTex(false);
       const wallNightTex = makeWallTex(true);
       const sharedWallMat = new THREE.MeshStandardMaterial({ map: wallDayTex, roughness: 0.82 });
 
       const SLOTS = [
-        { cmd: "Yönetim", name: "Merkez Binası", icon: "👑", x: 0, z: -2.2, roof: "#b91c1c", type: "main", lv: 5 },
-        { cmd: "Sakarya", name: "Akademi", icon: "🔍", x: -7.6, z: -5.6, roof: "#1d4ed8", type: "academy", lv: 4 },
-        { cmd: "Tasarım", name: "Atölye", icon: "🎨", x: 7.6, z: -5.6, roof: "#be185d", type: "workshop", lv: 4 },
-        { cmd: "Web", name: "Demirci (Web)", icon: "💻", x: 9.8, z: 0.8, roof: "#0f766e", type: "smithy", lv: 5 },
-        { cmd: "Film", name: "Kurgu Kışlası", icon: "🎬", x: -9.8, z: 0.8, roof: "#c2410c", type: "barracks", lv: 4 },
-        { cmd: "Pazarlama", name: "Haberci Ahırı", icon: "📱", x: -8.2, z: 6.8, roof: "#0369a1", type: "stable", lv: 3 },
-        { cmd: "Finans", name: "Pazar Yeri", icon: "💰", x: 8.2, z: 6.8, roof: "#b45309", type: "market", lv: 5 },
-        { cmd: "Müşteri", name: "Köy Hanı", icon: "📧", x: -3.8, z: 9.8, roof: "#9a3412", type: "inn", lv: 4 },
-        { cmd: "QA", name: "Elçilik (QA)", icon: "🛡️", x: 3.8, z: 9.8, roof: "#475569", type: "embassy", lv: 5 },
-        { cmd: "Proje", name: "Proje Konağı", icon: "📋", x: 0, z: -9.6, roof: "#6d28d9", type: "guild", lv: 3 }
+        { cmd: "Yönetim", name: "Merkez Binası", icon: "👑", x: 0, z: -1.8, roof: "#b91c1c", type: "main", lv: 5 },
+        { cmd: "Sakarya", name: "Ar-Ge Akademi", icon: "🔍", x: -7.8, z: -6.2, roof: "#1d4ed8", type: "academy", lv: 4 },
+        { cmd: "Tasarım", name: "Tasarım Atölyesi", icon: "🎨", x: 7.8, z: -6.2, roof: "#be185d", type: "workshop", lv: 4 },
+        { cmd: "Web", name: "Teknoloji Demirci", icon: "💻", x: 10.2, z: -0.6, roof: "#0f766e", type: "smithy", lv: 5 },
+        { cmd: "Film", name: "Medya Kışlası", icon: "🎬", x: -10.2, z: -0.6, roof: "#c2410c", type: "barracks", lv: 4 },
+        { cmd: "Pazarlama", name: "Pazarlama Ahırı", icon: "📱", x: -9.4, z: 5.2, roof: "#0369a1", type: "stable", lv: 3 },
+        { cmd: "Finans", name: "Finans Pazarı", icon: "💰", x: 9.4, z: 5.2, roof: "#b45309", type: "market", lv: 5 },
+        { cmd: "Müşteri", name: "Satış Hanı", icon: "📧", x: -5.4, z: 9.4, roof: "#9a3412", type: "inn", lv: 4 },
+        { cmd: "QA", name: "Hukuk & QA Kule", icon: "🛡️", x: 5.4, z: 9.4, roof: "#475569", type: "embassy", lv: 5 },
+        { cmd: "Proje", name: "Proje Konağı", icon: "📋", x: 0, z: -10.4, roof: "#6d28d9", type: "guild", lv: 3 },
+        { cmd: "İK", name: "İK & Eğitim Evi", icon: "🧑‍💼", x: -4.4, z: -9.4, roof: "#0d9488", type: "academy", lv: 4 },
+        { cmd: "Operasyon", name: "Operasyon Ambarı", icon: "⚙️", x: 4.4, z: -9.4, roof: "#4d7c0f", type: "workshop", lv: 4 },
+        { cmd: "Destek", name: "Destek Konağı", icon: "🎧", x: -5.2, z: 3.6, roof: "#2563eb", type: "inn", lv: 4 },
+        { cmd: "Veri", name: "Veri Gözlemevi", icon: "📊", x: 5.2, z: 3.6, roof: "#7c3aed", type: "embassy", lv: 4 }
       ];
 
       const clickableMeshes = [];
@@ -1846,20 +1871,24 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
         showToast(`🏰 ${s.name} seçildi — üstten hemen iş verebilirsin!`);
       }
 
-      // 6. 12 Hareketli 3D Ajan Köylüsü + Konuşma Baloncukları
+      // 6. 16 Hareketli 3D Şirket Ajanı + Konuşma Baloncukları
       const VILLAGE_AGENTS = [
-        { name: "Defne", cmd: "Yönetim", color: 0xf59e0b, home: 0, msg: "Ortak Masa güncel!" },
-        { name: "Kaan", cmd: "Sakarya", color: 0x3b82f6, home: 1, msg: "Sakarya firmalarını tarıyorum" },
-        { name: "Zeynep", cmd: "Tasarım", color: 0xec4899, home: 2, msg: "Hero görselleri hazır!" },
-        { name: "Oğuz", cmd: "Web", color: 0x14b8a6, home: 3, msg: "Demo site kodlandı" },
-        { name: "Mert", cmd: "Film", color: 0xef4444, home: 4, msg: "Kurgu ritmi tamam" },
+        { name: "Defne", cmd: "Yönetim", color: 0xf59e0b, home: 0, msg: "14 departman senkron!" },
+        { name: "Kaan", cmd: "Sakarya", color: 0x3b82f6, home: 1, msg: "Yeni pazar fırsatları hazır" },
+        { name: "Zeynep", cmd: "Tasarım", color: 0xec4899, home: 2, msg: "Sinematik tasarım rehberi tamam" },
+        { name: "Oğuz", cmd: "Web", color: 0x14b8a6, home: 3, msg: "Kod & site hazır" },
+        { name: "Mert", cmd: "Film", color: 0xef4444, home: 4, msg: "Kurgu temposu net" },
         { name: "Selin", cmd: "Film", color: 0x8b5cf6, home: 4, msg: "3 sn kanca yazıldı" },
-        { name: "Emre", cmd: "Film", color: 0x6366f1, home: 4, msg: "Ses miksajı net" },
-        { name: "Elif", cmd: "Pazarlama", color: 0x0ea5e9, home: 5, msg: "Shorts kancaları hazır" },
-        { name: "Arda", cmd: "Pazarlama", color: 0x10b981, home: 5, msg: "SEO başlıkları optimize" },
-        { name: "Burak", cmd: "Finans", color: 0xeab308, home: 6, msg: "Teklif paketi hazır" },
-        { name: "Ceren", cmd: "Müşteri", color: 0xf97316, home: 7, msg: "Teklif mailleri sırada" },
-        { name: "Nehir", cmd: "QA", color: 0x94a3b8, home: 8, msg: "Çift kontrol onaylandı ✅" }
+        { name: "Emre", cmd: "Film", color: 0x6366f1, home: 4, msg: "Ses miksajı tamam" },
+        { name: "Elif", cmd: "Pazarlama", color: 0x0ea5e9, home: 5, msg: "Shorts & SEO hazır" },
+        { name: "Arda", cmd: "Pazarlama", color: 0x10b981, home: 5, msg: "Reklam hunisi optimize" },
+        { name: "Burak", cmd: "Finans", color: 0xeab308, home: 6, msg: "Bütçe & teklifler güncel" },
+        { name: "Ceren", cmd: "Müşteri", color: 0xf97316, home: 7, msg: "CRM & mailler sırada" },
+        { name: "Nehir", cmd: "QA", color: 0x94a3b8, home: 8, msg: "QA çift kontrol onaylı ✅" },
+        { name: "Seda", cmd: "İK", color: 0x2dd4bf, home: 10, msg: "Öz-eğitim turu çalışıyor 🎓" },
+        { name: "Kerem", cmd: "Operasyon", color: 0x84cc16, home: 11, msg: "Teslimat süreci akıyor ⚙️" },
+        { name: "Deniz", cmd: "Destek", color: 0x60a5fa, home: 12, msg: "6 ay destek takibi aktif 🎧" },
+        { name: "Emir", cmd: "Veri", color: 0xa78bfa, home: 13, msg: "KPI & dönüşüm analizi hazır 📊" }
       ].map((a, i) => {
         const s = SLOTS[a.home];
         const ag = new THREE.Group();
@@ -2086,7 +2115,7 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       requestAnimationFrame(animate3D);
     }
 
-    // Yerel Antigravity görev durumlarını 6 saniyede bir canlı yenile
+    // Yerel görev durumlarını 6 saniyede bir canlı yenile
     setInterval(() => {
       if (isLoggedIn() && mode === "local") syncAll();
     }, 6000);
