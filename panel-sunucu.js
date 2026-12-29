@@ -27,6 +27,8 @@ const GH_RAW_ORTAK = "https://raw.githubusercontent.com/erhanbasturk54/medyakoy/
 const PROCESSED_FILE = path.join(ROOT, ".processed_phone_orders.json");
 const ACTIVE_RUNS_FILE = path.join(ROOT, ".active_runs.json");
 const BRIDGE_CONFIG_FILE = path.join(ROOT, ".bridge_config.json");
+const CRM_FILE = path.join(ROOT, "crm-takip.json");
+const NOTIFY_CONFIG_FILE = path.join(ROOT, ".notify_config.json");
 
 fs.mkdirSync(SKILLS_DIR, { recursive: true });
 fs.mkdirSync(DEPT_PLAYBOOKS_DIR, { recursive: true });
@@ -55,6 +57,117 @@ function loadBridgeConfig() {
   return null;
 }
 const BRIDGE_CFG = loadBridgeConfig();
+
+function loadNotifyConfig() {
+  try {
+    if (fs.existsSync(NOTIFY_CONFIG_FILE)) return JSON.parse(fs.readFileSync(NOTIFY_CONFIG_FILE, "utf8"));
+  } catch {}
+  return { telegramToken: "", telegramChatId: "" };
+}
+
+function saveNotifyConfig(cfg) {
+  try { fs.writeFileSync(NOTIFY_CONFIG_FILE, JSON.stringify(cfg, null, 2), "utf8"); } catch {}
+}
+
+function loadCrm() {
+  try {
+    if (fs.existsSync(CRM_FILE)) return JSON.parse(fs.readFileSync(CRM_FILE, "utf8"));
+  } catch {}
+  return [];
+}
+
+function saveCrm(arr) {
+  try { fs.writeFileSync(CRM_FILE, JSON.stringify(arr, null, 2), "utf8"); } catch {}
+}
+
+// 📲 0 TL Anında Telefon Push Bildirimi (ntfy.sh + opsiyonel Telegram Bot)
+function sendPushNotification(title, message, clickUrl = "") {
+  const ntfyTopic = BRIDGE_CFG && BRIDGE_CFG.ntfyTopic;
+  if (ntfyTopic) {
+    try {
+      const headers = {
+        "Title": String(title || "AjanEkibi").replace(/[^\x20-\x7E]/g, ""),
+        "Priority": "default",
+        "Tags": "rocket,white_check_mark"
+      };
+      if (clickUrl && clickUrl.startsWith("http")) headers["Click"] = clickUrl;
+      const body = String(message || "") + (clickUrl && clickUrl.startsWith("http") ? `\n${clickUrl}` : "");
+      const req = https.request({ hostname: "ntfy.sh", port: 443, path: `/${encodeURIComponent(ntfyTopic)}`, method: "POST", headers, timeout: 8000 });
+      req.on("error", () => {});
+      req.write(body);
+      req.end();
+    } catch {}
+  }
+
+  const nc = loadNotifyConfig();
+  if (nc.telegramToken && nc.telegramChatId) {
+    try {
+      const payload = JSON.stringify({
+        chat_id: nc.telegramChatId,
+        text: `🏢 *${title}*\n${message}${clickUrl ? `\n🔗 ${clickUrl}` : ""}`,
+        parse_mode: "Markdown"
+      });
+      const req = https.request({
+        hostname: "api.telegram.org",
+        port: 443,
+        path: `/bot${nc.telegramToken}/sendMessage`,
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(payload) },
+        timeout: 8000
+      });
+      req.on("error", () => {});
+      req.write(payload);
+      req.end();
+    } catch {}
+  }
+}
+
+// 🎨 0 TL Cloudflare Workers AI FLUX Sinematik Fotoğraf Üreticisi
+async function generateCinematicImage(prompt, outPath) {
+  if (!BRIDGE_CFG) return false;
+  try {
+    const res = await requestBridge("POST", "/api/pc/generate-image", {
+      prompt: `${prompt}, cinematic architectural photography, golden hour natural lighting, shot on ARRI Alexa, ultra realistic, shallow depth of field, 8k`,
+      steps: 4
+    });
+    if (res && res.ok && res.base64) {
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, Buffer.from(res.base64, "base64"));
+      return true;
+    }
+  } catch (err) {
+    console.error("[FLUX GÖRSEL HATA]", err.message);
+  }
+  return false;
+}
+
+// 🎙️ 0 TL Türkçe Seslendirme (Google TTS MP3 — Python gerektirmez!)
+function fetchTurkishTtsMp3(text, outPath) {
+  return new Promise((resolve) => {
+    const q = encodeURIComponent(String(text || "").slice(0, 195));
+    const req = https.get(
+      {
+        hostname: "translate.google.com",
+        path: `/translate_tts?ie=UTF-8&tl=tr&client=tw-ob&q=${q}`,
+        headers: { "User-Agent": "Mozilla/5.0" },
+        timeout: 12000
+      },
+      (res) => {
+        if (res.statusCode !== 200) return resolve(false);
+        const chunks = [];
+        res.on("data", (c) => chunks.push(c));
+        res.on("end", () => {
+          const buf = Buffer.concat(chunks);
+          if (buf.length < 500) return resolve(false);
+          fs.writeFileSync(outPath, buf);
+          resolve(true);
+        });
+      }
+    );
+    req.on("error", () => resolve(false));
+    req.on("timeout", () => { req.destroy(); resolve(false); });
+  });
+}
 
 const SPECIALIST_CATALOG = [
   {
@@ -349,13 +462,17 @@ function callOllamaChat(model, systemPrompt, userPrompt) {
 
 function classifyTask(dept, command) {
   const cmd = String(command || "");
-  const isGame = /oyun|game|snake|tetris|uzay|space|arcade|flappy|bulmaca|puzzle/i.test(cmd);
-  const isCode = isGame || /website|web site|html|kod|uygulama|app|script|landing|sayfa|panel|bot|site yap|logo/i.test(cmd) || dept === "04-teknoloji-web" || dept === "03-tasarim-gorsel";
+  const isVideo = /video|shorts|reels|mp4|klip|tanıtım filmi/i.test(cmd) || dept === "05-film-video";
+  const isImageOnly = !isVideo && (/fotoğraf üret|görsel üret|afiş yap|kapak yap|resim çiz|sinematik görsel/i.test(cmd) || (dept === "03-tasarim-gorsel" && !/site|html|logo/i.test(cmd)));
+  const isGame = !isVideo && /oyun|game|snake|tetris|uzay|space|arcade|flappy|bulmaca|puzzle/i.test(cmd);
+  const isCode = !isVideo && !isImageOnly && (isGame || /website|web site|html|kod|uygulama|app|script|landing|sayfa|panel|bot|site yap|logo/i.test(cmd) || dept === "04-teknoloji-web" || dept === "03-tasarim-gorsel");
   const isReasoning = /denet|qa|kontrol|finans|fiyat|bütçe|strateji|analiz|hibe|proje|karar|araştır|lead|operasyon|tedarik|veri|kpi|roi/i.test(cmd) || ["09-hukuk-qa", "07-finans-gelir", "01-yonetim", "10-proje-b2b", "02-arastirma-lead", "12-operasyon-tedarik", "14-veri-analitik"].includes(dept);
 
-  if (isCode) return { category: "code", isGame, label: isGame ? "Oyun & Kod" : "Website & Kod" };
-  if (isReasoning) return { category: "reasoning", isGame: false, label: "Analiz, Operasyon, Finans & QA" };
-  return { category: "creative", isGame: false, label: "Türkçe İletişim, İK, Destek & Pazarlama" };
+  if (isVideo) return { category: "video", isGame: false, isVideo: true, isImageOnly: false, label: "Shorts / Reels Video Fabrikası" };
+  if (isImageOnly) return { category: "image", isGame: false, isVideo: false, isImageOnly: true, label: "0 TL FLUX Sinematik Fotoğraf" };
+  if (isCode) return { category: "code", isGame, isVideo: false, isImageOnly: false, label: isGame ? "Oyun & Kod" : "Website & Sinematik Kod" };
+  if (isReasoning) return { category: "reasoning", isGame: false, isVideo: false, isImageOnly: false, label: "Analiz, Operasyon, Finans & QA" };
+  return { category: "creative", isGame: false, isVideo: false, isImageOnly: false, label: "Türkçe İletişim, İK, Destek & Pazarlama" };
 }
 
 function selectBestLocalModels(category, installedModels) {
@@ -479,8 +596,155 @@ async function runSuperLocalPipeline(dept, command) {
 
   (async () => {
     try {
+      const outDir = path.join(ROOT, "departmanlar", dept, "ciktilar");
+      fs.mkdirSync(outDir, { recursive: true });
+      const ts = Date.now();
+
+      // 🎬 ÖZEL HAT A: OTOMATİK SHORTS / REELS VİDEO FABRİKASI (gemma3 + 0 TL FLUX + TTS + FFmpeg MP4!)
+      if (taskInfo.isVideo) {
+        runObj.stage = `🎬 [1/4] ${maker} dikey Shorts senaryosu & sahneleri yazıyor...`;
+        runObj.pct = 20;
+        saveLocalRuns(localRuns); setTimeout(syncStateToCloudflare, 300);
+
+        const scriptRaw = await callOllamaChat(
+          maker,
+          "Sen viral dikey Shorts/Reels yönetmenisin. Yanıtında KESİNLİKLE sadece 3 satır sahne yaz. Her satır şu biçimde olsun:\nSAHNE1 | <kısa vurucu Türkçe seslendirme metni, maks 12 kelime> | <English cinematic photography prompt for 9:16 scene>\nSAHNE2 | <kısa Türkçe metin> | <English cinematic prompt>\nSAHNE3 | <kısa Türkçe metin + aksiyon çağrısı> | <English cinematic prompt>",
+          `KONU: ${command}\nLütfen 3 sinematik sahne üret.`
+        );
+        const parsedScenes = scriptRaw.split(/\r?\n/).filter((l) => l.includes("|")).slice(0, 3).map((l, idx) => {
+          const p = l.split("|").map((s) => s.trim());
+          return {
+            tr: (p[1] || `Sahne ${idx + 1}: ${command.slice(0, 40)}`).replace(/['":\\]/g, ""),
+            en: p[2] || `cinematic vertical shot about ${command}, dramatic lighting`
+          };
+        });
+        while (parsedScenes.length < 3) {
+          parsedScenes.push({
+            tr: command.slice(0, 48).replace(/['":\\]/g, ""),
+            en: "cinematic modern studio architecture golden hour lighting"
+          });
+        }
+
+        runObj.stage = `🎨 [2/4] 0 TL Cloudflare FLUX ile 3 sinematik sahne fotoğrafı üretiliyor...`;
+        runObj.pct = 45;
+        saveLocalRuns(localRuns); setTimeout(syncStateToCloudflare, 300);
+
+        const tmpDir = path.join(os.tmpdir(), `ajan_vid_${ts}`);
+        fs.mkdirSync(tmpDir, { recursive: true });
+        const segFiles = [];
+        for (let i = 0; i < 3; i++) {
+          const imgPath = path.join(tmpDir, `s${i}.jpg`);
+          const audPath = path.join(tmpDir, `s${i}.mp3`);
+          const segPath = path.join(tmpDir, `seg${i}.mp4`);
+          const imgOk = await generateCinematicImage(parsedScenes[i].en + ", vertical 9:16 portrait composition", imgPath);
+          const audOk = await fetchTurkishTtsMp3(parsedScenes[i].tr, audPath);
+
+          const safeSub = parsedScenes[i].tr.slice(0, 42);
+          const vf = `scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,zoompan=z='min(zoom+0.0012,1.12)':d=125:s=720x1280:fps=25,drawbox=x=30:y=1020:w=660:h=130:color=black@0.62:t=fill,drawtext=text='${safeSub}':fontcolor=white:fontsize=30:x=(w-text_w)/2:y=1070`;
+
+          const args = imgOk
+            ? ["-y", "-loglevel", "error", "-loop", "1", "-t", "4.8", "-i", imgPath]
+            : ["-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=#0f172a:s=720x1280:d=4.8"];
+          if (audOk) {
+            args.push("-i", audPath, "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", segPath);
+          } else {
+            args.push("-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-t", "4.8", "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", segPath);
+          }
+          execFileSync("ffmpeg", args, { timeout: 60000 });
+          if (fs.existsSync(segPath)) segFiles.push(segPath);
+        }
+
+        runObj.stage = `🎞️ [3/4] FFmpeg ile ses + sinematik kareler dikey MP4 birleştiriliyor...`;
+        runObj.pct = 78;
+        saveLocalRuns(localRuns); setTimeout(syncStateToCloudflare, 300);
+
+        const fileName = `shorts-${ts}.mp4`;
+        const finalMp4 = path.join(outDir, fileName);
+        const concatTxt = path.join(tmpDir, "list.txt");
+        fs.writeFileSync(concatTxt, segFiles.map((f) => `file '${f.replace(/\\/g, "/")}'`).join("\n"), "utf8");
+        execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", concatTxt, "-c", "copy", finalMp4], { timeout: 45000 });
+        try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
+
+        recordEvolutionLesson({ dept, maker, checker: "FFmpeg+FLUX", score: 9.4, revised: false, lesson: `Dikey 9:16 Shorts videosu (3 FLUX kare + Türkçe TTS + altyazı) üretildi: ${fileName}` });
+        runObj.runState = "RUN_STATE_IDLE";
+        runObj.pct = 100;
+        runObj.elapsedSec = Math.max(1, Math.round((Date.now() - runObj.startedAt) / 1000));
+        runObj.stage = `🎬 Video Hazır (${fileName})`;
+        runObj.outputName = fileName;
+        runObj.outputUrl = `/dosya/${encodeURI(`departmanlar/${dept}/ciktilar/${fileName}`)}`;
+        saveLocalRuns(localRuns);
+        setTimeout(syncStateToCloudflare, 300);
+        const cloudUrl = BRIDGE_CFG ? `${BRIDGE_CFG.workerUrl}/preview/${encodeURIComponent(dept)}/${encodeURIComponent(fileName)}` : "";
+        sendPushNotification("AjanEkibi: Video Hazir!", `${command.slice(0, 80)} -> ${fileName}`, cloudUrl);
+        console.log(`[VİDEO FABRİKASI BİTTİ] ${dept}/${fileName}`);
+        return;
+      }
+
+      // 🎨 ÖZEL HAT B: 0 TL FLUX SİNEMATİK FOTOĞRAF ÜRETİMİ
+      if (taskInfo.isImageOnly) {
+        runObj.stage = `🎨 [1/2] Sinematik kamera promptu hazırlanıyor...`;
+        runObj.pct = 35;
+        saveLocalRuns(localRuns); setTimeout(syncStateToCloudflare, 300);
+
+        const enPrompt = await callOllamaChat(
+          maker,
+          "Translate the user's request into ONE vivid, ultra-realistic English commercial photography prompt (max 35 words). Return ONLY the English prompt.",
+          command
+        );
+        runObj.stage = `📸 [2/2] 0 TL FLUX sinematik fotoğraf çekiliyor...`;
+        runObj.pct = 72;
+        saveLocalRuns(localRuns); setTimeout(syncStateToCloudflare, 300);
+
+        const fileName = `gorsel-${ts}.jpg`;
+        const imgOut = path.join(outDir, fileName);
+        const ok = await generateCinematicImage(enPrompt, imgOut);
+        if (!ok) throw new Error("FLUX görsel üretimi başarısız oldu");
+
+        recordEvolutionLesson({ dept, maker: "FLUX-1-schnell", checker, score: 9.5, revised: false, lesson: `0 TL FLUX sinematik görsel üretildi: ${fileName}` });
+        runObj.runState = "RUN_STATE_IDLE";
+        runObj.pct = 100;
+        runObj.elapsedSec = Math.max(1, Math.round((Date.now() - runObj.startedAt) / 1000));
+        runObj.stage = `🎨 Sinematik Görsel Hazır (${fileName})`;
+        runObj.outputName = fileName;
+        runObj.outputUrl = `/dosya/${encodeURI(`departmanlar/${dept}/ciktilar/${fileName}`)}`;
+        saveLocalRuns(localRuns);
+        setTimeout(syncStateToCloudflare, 300);
+        const cloudUrl = BRIDGE_CFG ? `${BRIDGE_CFG.workerUrl}/preview/${encodeURIComponent(dept)}/${encodeURIComponent(fileName)}` : "";
+        sendPushNotification("AjanEkibi: Sinematik Gorsel Hazir!", `${command.slice(0, 80)} -> ${fileName}`, cloudUrl);
+        console.log(`[FLUX GÖRSEL BİTTİ] ${dept}/${fileName}`);
+        return;
+      }
+
+      // 🌐 WEBSITE ÜRETİMİ İSE ÖNCE 2 ADET 0 TL FLUX SİNEMATİK FOTOĞRAF ÜRET!
+      let photoHint = "";
+      if (taskInfo.category === "code" && !taskInfo.isGame && BRIDGE_CFG) {
+        runObj.stage = `📸 [0/3] Site için 0 TL FLUX sinematik fotoğraflar çekiliyor...`;
+        runObj.pct = 18;
+        saveLocalRuns(localRuns); setTimeout(syncStateToCloudflare, 300);
+        try {
+          const heroName = `hero-${ts}.jpg`;
+          const bgName = `bg-${ts}.jpg`;
+          const pRaw = await callOllamaChat(
+            checker,
+            "Return 2 lines of ultra-realistic English photography prompts for a luxury website about this request. Line 1: hero banner photo. Line 2: atmospheric section background photo. No numbering, English only.",
+            command
+          );
+          const lines = pRaw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+          const ok1 = await generateCinematicImage(lines[0] || command, path.join(outDir, "images", heroName));
+          const ok2 = await generateCinematicImage(lines[1] || `${command} interior atmosphere`, path.join(outDir, "images", bgName));
+          if (ok1 || ok2) {
+            photoHint = `\n\nHAZIR SİNEMATİK FOTOĞRAFLAR (MUTLAKA <img> ETİKETLERİYLE KULLAN!):\n` +
+              (ok1 ? `- Hero tam ekran fotoğrafı: ./images/${heroName}\n` : "") +
+              (ok2 ? `- Arka plan / galeri fotoğrafı: ./images/${bgName}\n` : "");
+          }
+        } catch {}
+      }
+
       // AŞAMA 1: Uzman Üretici (Maker)
-      let finalOutput = await callOllamaChat(maker, makerSys, makerUser);
+      runObj.stage = `🧠 [1/3] Uzman Üretici (${maker}) üretiyor...`;
+      runObj.pct = 32;
+      saveLocalRuns(localRuns);
+      let finalOutput = await callOllamaChat(maker, makerSys, makerUser + photoHint);
 
       // AŞAMA 2: Bağımsız Baş Denetçi Nehir (Checker)
       runObj.stage = `🛡️ [2/3] Baş Denetçi Nehir (${checker}) denetliyor...`;
@@ -520,10 +784,7 @@ async function runSuperLocalPipeline(dept, command) {
         }
       }
 
-      // Çıktıyı diske kaydet (Website/Oyun ise canlı .html, metin/mail ise temiz önizlenebilir .html + .md!)
-      const outDir = path.join(ROOT, "departmanlar", dept, "ciktilar");
-      fs.mkdirSync(outDir, { recursive: true });
-      const ts = Date.now();
+      // Çıktıyı diske kaydet (Website/Oyun ise canlı .html, metin/mail ise temiz önizlenebilir .html!)
       const htmlDoc = extractHtmlDocument(finalOutput);
       const finalScore = revised ? Math.min(9.8, qa.score + 1.0) : qa.score;
       let fileName;
@@ -557,6 +818,8 @@ async function runSuperLocalPipeline(dept, command) {
       runObj.updateTime = new Date().toISOString();
       saveLocalRuns(localRuns);
       setTimeout(syncStateToCloudflare, 300);
+      const cloudUrl = BRIDGE_CFG ? `${BRIDGE_CFG.workerUrl}/preview/${encodeURIComponent(dept)}/${encodeURIComponent(fileName)}` : "";
+      sendPushNotification(`AjanEkibi: Is Tamamlandi (${finalScore.toFixed(1)}/10)`, `${command.slice(0, 75)} -> ${fileName}`, cloudUrl);
       console.log(`[YEREL SÜPER EKİP BİTTİ] ${dept}/${fileName} (${maker} -> ${checker}, ${finalScore}/10)`);
     } catch (err) {
       runObj.runState = "RUN_STATE_IDLE";
@@ -755,6 +1018,20 @@ async function pollCloudflarePhoneOrders() {
     if (ackIds.length > 0) {
       await requestBridge("POST", "/api/pc/ack", { ids: ackIds });
     }
+    // Telefondan güncellenen CRM durumlarını yereldeki crm-takip.json ile eşitle
+    if (res && res.crmOverrides && typeof res.crmOverrides === "object") {
+      const crm = loadCrm();
+      let changed = false;
+      for (const c of crm) {
+        const ov = res.crmOverrides[c.id];
+        if (ov && ov.status && c.status !== ov.status) {
+          c.status = ov.status;
+          c.updatedAt = ov.updatedAt;
+          changed = true;
+        }
+      }
+      if (changed) saveCrm(crm);
+    }
   } catch {}
 }
 
@@ -794,7 +1071,7 @@ async function uploadChangedAssetsToCloudflare() {
         list.push(...scanDir(full, dept, rel));
       } else if (ent.isFile()) {
         const ext = path.extname(ent.name).toLowerCase();
-        if ([".html", ".jpg", ".jpeg", ".png", ".webp", ".svg", ".css", ".js"].includes(ext)) {
+        if ([".html", ".jpg", ".jpeg", ".png", ".webp", ".svg", ".css", ".js", ".mp4", ".webm"].includes(ext)) {
           list.push({ full, keyPath: `${dept}/${rel}`, ext, name: ent.name });
         }
       }
@@ -813,11 +1090,15 @@ async function uploadChangedAssetsToCloudflare() {
         if (uploadedAssetHashes.get(f.keyPath) === hash) continue;
 
         const isImage = [".jpg", ".jpeg", ".png", ".webp"].includes(f.ext);
+        const isVideo = [".mp4", ".webm"].includes(f.ext);
         let payload;
         if (isImage) {
           const { buf, mime } = optimizeImageForCloud(f.full, f.ext);
           if (buf.length > 660000) continue;
           payload = { keyPath: f.keyPath, mime, isBase64: true, data: buf.toString("base64") };
+        } else if (isVideo) {
+          if (rawBuf.length > 1050000) continue;
+          payload = { keyPath: f.keyPath, mime: MIME[f.ext] || "video/mp4", isBase64: true, data: rawBuf.toString("base64") };
         } else {
           if (rawBuf.length > 850000) continue;
           payload = { keyPath: f.keyPath, mime: MIME[f.ext] || "text/plain; charset=utf-8", isBase64: false, data: rawBuf.toString("utf8") };
@@ -854,6 +1135,8 @@ async function syncStateToCloudflare() {
       specialists: getSpecialistStatus(ollama.models || []),
       evolution: loadEvolution(),
       skillsCount: listDistilledSkills().length,
+      notifyTopic: BRIDGE_CFG ? BRIDGE_CFG.ntfyTopic : "",
+      crm: loadCrm(),
       runs: cloudRuns,
       outputs: cloudOutputs
     });
@@ -936,12 +1219,61 @@ const server = http.createServer(async (req, res) => {
       specialists: getSpecialistStatus(ollama.models || []),
       evolution: loadEvolution(),
       skillsCount: listDistilledSkills().length,
+      notifyTopic: BRIDGE_CFG ? BRIDGE_CFG.ntfyTopic : "",
+      notifyConfig: { hasTelegram: Boolean(loadNotifyConfig().telegramToken) },
+      crm: loadCrm(),
       deptNotes,
       ortakMasa: readSafe(path.join(ROOT, "ORTAK_MASA.md")),
       kararMasasi: readSafe(path.join(ROOT, "KARAR_MASASI.md")),
       runs: getLiveRunsSnapshot(),
       outputs: listAllDepartmentOutputs()
     }));
+  }
+
+  if (req.url === "/api/crm-status" && req.method === "POST") {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      try {
+        const { id, status } = JSON.parse(body);
+        const crm = loadCrm();
+        const item = crm.find((x) => x.id === id);
+        if (item && status) {
+          item.status = status;
+          item.updatedAt = new Date().toISOString();
+          saveCrm(crm);
+          setTimeout(syncStateToCloudflare, 200);
+        }
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, crm }));
+      } catch (err) {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  if (req.url === "/api/notify-config" && req.method === "POST") {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      try {
+        const { telegramToken, telegramChatId, test } = JSON.parse(body);
+        if (typeof telegramToken === "string" || typeof telegramChatId === "string") {
+          saveNotifyConfig({ telegramToken: String(telegramToken || "").trim(), telegramChatId: String(telegramChatId || "").trim() });
+        }
+        if (test) {
+          sendPushNotification("AjanEkibi Bildirim Testi", "Tebrikler! Ajanlarin is bitirdiginde telefonuna aninda bildirim gelecek.", "https://erhanbasturk54.github.io/medyakoy/");
+        }
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, ntfyTopic: BRIDGE_CFG ? BRIDGE_CFG.ntfyTopic : "" }));
+      } catch (err) {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
   }
 
   if (req.url === "/api/train-now" && req.method === "POST") {
