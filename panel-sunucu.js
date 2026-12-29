@@ -973,6 +973,12 @@ async function launchTask(dept, command, sourceLabel = "CEO Panel") {
     triggerCloudSync();
     return { engine: "jupki", model: "GitHub", checker: "Jupki", category: "Jupki Kaldırma", unpublished: true };
   }
+  const fixMatch = cleanCmd.match(/jupki\s*düzelt\s+([a-z0-9-]+)\s*\|?\s*(.*)/i);
+  if (fixMatch) {
+    await jupkiFactory.fixGame(fixMatch[1].trim(), (fixMatch[2] || "").trim(), localRuns);
+    triggerCloudSync();
+    return { engine: "jupki", model: "Poki 3D/HD Motor", checker: "Sentaks", category: "Jupki Oyun Düzeltme", fixed: true };
+  }
   if (/jupki\s*oto\s*aç/i.test(cleanCmd)) {
     jupkiFactory.updateConfig({ autoEnabled: true, autoPublish: true });
     setTimeout(syncStateToCloudflare, 300);
@@ -1015,6 +1021,10 @@ async function launchTask(dept, command, sourceLabel = "CEO Panel") {
     return { engine: "system", model: "run", checker: "ok", category: "Silme" };
   }
   recordOrderToOrtakMasa(dept, command, sourceLabel);
+  if (classifyTask(dept, cleanCmd).isGame) {
+    const g = await jupkiFactory.generateOneTurkishGame({ customPrompt: cleanCmd, localRuns, trigger: sourceLabel });
+    return { engine: "ollama", model: "Poki 3D/HD Motor + FLUX", checker: "Sentaks + QA", category: "Poki Türkçe Oyun", ...g };
+  }
   return await runSuperLocalPipeline(dept, command);
 }
 
@@ -1473,6 +1483,24 @@ const server = http.createServer(async (req, res) => {
         setTimeout(syncStateToCloudflare, 300);
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
         res.end(JSON.stringify({ ok: true, game }));
+      } catch (err) {
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  if (req.url === "/api/jupki/fix" && req.method === "POST") {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", async () => {
+      try {
+        const { slug, feedback } = JSON.parse(body || "{}");
+        const st = await jupkiFactory.fixGame(slug, feedback, localRuns);
+        triggerCloudSync();
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, jupki: st }));
       } catch (err) {
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
         res.end(JSON.stringify({ ok: false, error: err.message }));
