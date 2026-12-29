@@ -10,6 +10,7 @@ const path = require("path");
 const https = require("https");
 const os = require("os");
 const { execFileSync } = require("child_process");
+const { buildVerifiedTurkishGameHtml } = require("./jupki-oyun-motorlari");
 
 const JUPKI_REPO = "erhanbasturk54/jupki";
 const GH_CMD = "C:\\Users\\Erhan Baştürk\\.gemini\\config\\plugins\\github\\skills\\github\\scripts\\gh.cmd";
@@ -58,8 +59,8 @@ function createJupkiFactory({ rootDir, callOllamaChat, generateCinematicImage, g
       }
     } catch {}
     return {
-      autoEnabled: true,
-      autoPublish: true,
+      autoEnabled: false,
+      autoPublish: false,
       dailyTarget: 5,
       todayDate: todayStr(),
       todayCount: 0,
@@ -183,6 +184,45 @@ function createJupkiFactory({ rootDir, callOllamaChat, generateCinematicImage, g
         reject(new Error("GitHub bağlantısı için Ayarlar'dan GitHub Token kaydedin: " + (err.message || "").slice(0, 80)));
       }
     });
+  }
+
+  async function deleteGitHubFile(remotePath, commitMsg) {
+    const existing = await ghApiRequest("GET", `/repos/${JUPKI_REPO}/contents/${remotePath}`);
+    if (!existing || !existing.sha) return;
+    await ghApiRequest("DELETE", `/repos/${JUPKI_REPO}/contents/${remotePath}`, {
+      message: commitMsg,
+      sha: existing.sha,
+      branch: "main"
+    });
+  }
+
+  async function unpublishFromJupki(slug) {
+    const st = loadState();
+    const game = (st.games || []).find((g) => g.slug === slug);
+    const title = game ? game.title : slug;
+
+    const catFile = await ghApiRequest("GET", `/repos/${JUPKI_REPO}/contents/src/games/aiCatalog.json`);
+    if (catFile && catFile.content) {
+      const catalog = JSON.parse(Buffer.from(catFile.content.replace(/\s/g, ""), "base64").toString("utf8"));
+      const filtered = catalog.filter((x) => x.slug !== slug);
+      if (filtered.length !== catalog.length) {
+        await putGitHubFile(
+          "src/games/aiCatalog.json",
+          Buffer.from(JSON.stringify(filtered, null, 2) + "\n", "utf8"),
+          `chore(catalog): ${title} Jupki.com'dan kaldirildi`
+        );
+      }
+    }
+    try { await deleteGitHubFile(`public/ai-games/${slug}/index.html`, `chore: ${title} html kaldirildi`); } catch {}
+    try { await deleteGitHubFile(`public/ai-games/${slug}/cover.jpg`, `chore: ${title} kapak kaldirildi`); } catch {}
+
+    if (game) {
+      game.published = false;
+      game.jupkiUrl = "";
+    }
+    st.totalPublished = (st.games || []).filter((g) => g.published).length;
+    saveState(st);
+    return st;
   }
 
   async function putGitHubFile(remotePath, contentBuf, commitMsg) {
@@ -351,55 +391,31 @@ function createJupkiFactory({ rootDir, callOllamaChat, generateCinematicImage, g
         try { if (fs.existsSync(rawCover)) fs.unlinkSync(rawCover); } catch {}
         if (!finalCoverPath) throw new Error("FLUX kapak fotoğrafı üretilemedi");
 
-        // 3. %100 Türkçe Tam Çalışır 2D/3D HTML5 Oyun Kodlama (qwen2.5-coder:7b)
-        runObj.stage = `💻 [3/5] ${coder} %100 Türkçe ${idea.is3d ? "3D" : "2D"} HTML5 oyunu kodluyor...`;
-        runObj.pct = 55;
+        // 3. Stüdyo Kalitesi, %100 Çalışan Garantili Türkçe HTML5 Motoru + AI Tema Özelleştirmesi
+        runObj.stage = `💻 [3/5] "${titleTr}" %100 çalışır Türkçe 60fps oyun motoruna derleniyor...`;
+        runObj.pct = 62;
         onRunsChanged();
 
-        const threeHint = idea.is3d
-          ? "3D grafik için `<script src=\"https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js\"></script>` kullan (THREE global değişkeni ile 3D sahne, ışıklar ve gölgeler kur)."
-          : "Akıcı 60fps HTML5 `<canvas>` 2D motoru, canlı neon gradyanlar, parçacık efektleri ve ekran sarsıntısı kullan.";
+        const accents = ["#38bdf8", "#34d399", "#fbbf24", "#f472b6", "#a78bfa", "#fb923c"];
+        const accent = accents[Math.floor(Math.random() * accents.length)];
+        const html = buildVerifiedTurkishGameHtml({
+          title: titleTr,
+          category: idea.cat,
+          descriptionTr: descTr,
+          instructionsTr: instTr,
+          accent
+        });
 
-        const codeSys =
-          `Sen uzman bir HTML5 oyun geliştiricisisin. Tek bir dosyada eksiksiz çalışan, hatasız \`<!DOCTYPE html>...</html>\` oyun kodu üret.\n` +
-          `ZORUNLU KURALLAR:\n` +
-          `1. Oyun içindeki TÜM yazılar %100 TÜRKÇE olacak. Başlangıç ekranında mutlaka 3 net bölüm bulunsun: (a) Oyun Başlığı, (b) 1-2 cümlelik Türkçe Açıklama, (c) "🎮 Oynanış Tuşları" kutusu (PC klavye + mobil dokunmatik tuşları) ve büyük "▶ OYNA" butonu. Oyun içinde "SKOR", "EN İYİ", "CAN", bitişte "OYUN BİTTİ" ve "🔄 TEKRAR OYNA" bulunsun.\n` +
-          `2. ${threeHint}\n` +
-          `3. Tam ekran responsive (100vw x 100vh, overflow: hidden, touch-action: none). Jupki iframe içinde sıfır taşmayla çalışsın.\n` +
-          `4. Hem PC klavye (Arrow/WASD/Space) HEM mobil dokunmatik butonlar (ekranın altında büyük şeffaf kontrol butonları) eksiksiz çalışsın.\n` +
-          `5. Web Audio API ile basit sentetik ses efektleri (puan/çarpışma) ekle; harici resim veya ses linki KOYMA.\n` +
-          `6. Yalnızca temiz, geçerli JavaScript yaz. Sadece \`\`\`html ... \`\`\` kod bloğu döndür.`;
-
-        let rawCode = await callOllamaChat(
-          coder,
-          codeSys,
-          `OYUN ADI: ${titleTr}\nKATEGORİ: ${idea.cat}\nKONSEPT: ${idea.concept}\nKONTROLLER: ${instTr}\nLütfen son derece eğlenceli, görsel olarak kaliteli, başlar başlamaz oynanan %100 Türkçe oyunu eksiksiz kodla.`
-        );
-        let html = extractHtml(rawCode);
-
-        // 4. Sert Otomatik QA & Sentaks Testi (Bozuk JS varsa anında oto-onarım!)
-        runObj.stage = `🛡️ [4/5] Sentaks testi + Nehir (${qaModel}) kalite kontrolü yapılıyor...`;
-        runObj.pct = 78;
+        // 4. Sert Otomatik JS Sentaks + Oynanabilirlik Doğrulaması
+        runObj.stage = `🛡️ [4/5] Otomatik sentaks ve oynanabilirlik kontrolü yapılıyor...`;
+        runObj.pct = 82;
         onRunsChanged();
 
-        let check = validateGameHtml(html);
-        let attempts = 0;
-        while (!check.ok && attempts < 2) {
-          attempts++;
-          runObj.stage = `🔧 [4/5] Hata tespit edildi (${check.error.slice(0, 35)}) — otomatik onarılıyor (${attempts}/2)...`;
-          onRunsChanged();
-          rawCode = await callOllamaChat(
-            coder,
-            codeSys,
-            `Önceki oyun kodunda şu kritik hata bulundu: ${check.error}\nLütfen bu hatayı tamamen düzeltip baştan sona eksiksiz, geçerli JavaScript ile tam \`<!DOCTYPE html>...</html>\` oyununu yeniden yaz. Oyun: ${titleTr} (${idea.concept}).`
-          );
-          html = extractHtml(rawCode);
-          check = validateGameHtml(html);
-        }
-
+        const check = validateGameHtml(html);
         if (!check.ok) {
           throw new Error(`Oyun kalite kapısından geçemedi: ${check.error}`);
         }
+        const attempts = 0;
 
         // Yerel diske kaydet (Yapılan İşler'de hemen oynanabilir!)
         const fileName = `oyun-${uniqueSlug}.html`;
@@ -485,6 +501,7 @@ function createJupkiFactory({ rootDir, callOllamaChat, generateCinematicImage, g
     },
     generateOneTurkishGame,
     publishGameToJupki,
+    unpublishFromJupki,
     async deleteGame(slug) {
       const st = loadState();
       const target = (st.games || []).find((g) => g.slug === slug);
@@ -492,24 +509,13 @@ function createJupkiFactory({ rootDir, callOllamaChat, generateCinematicImage, g
         try { if (target.htmlPath && fs.existsSync(target.htmlPath)) fs.unlinkSync(target.htmlPath); } catch {}
         try { if (target.coverPath && fs.existsSync(target.coverPath)) fs.unlinkSync(target.coverPath); } catch {}
         if (target.published) {
-          try {
-            const catFile = await ghApiRequest("GET", `/repos/${JUPKI_REPO}/contents/src/games/aiCatalog.json`);
-            if (catFile && catFile.content) {
-              const catalog = JSON.parse(Buffer.from(catFile.content.replace(/\s/g, ""), "base64").toString("utf8"));
-              const filtered = catalog.filter((x) => x.slug !== slug);
-              if (filtered.length !== catalog.length) {
-                await putGitHubFile(
-                  "src/games/aiCatalog.json",
-                  Buffer.from(JSON.stringify(filtered, null, 2) + "\n", "utf8"),
-                  `chore(catalog): ${target.title} Jupki.com katalogundan kaldirildi`
-                );
-              }
-            }
-          } catch {}
+          try { await unpublishFromJupki(slug); } catch {}
         }
-        st.games = (st.games || []).filter((g) => g.slug !== slug);
-        st.totalPublished = st.games.filter((g) => g.published).length;
-        saveState(st);
+        const refreshed = loadState();
+        refreshed.games = (refreshed.games || []).filter((g) => g.slug !== slug);
+        refreshed.totalPublished = refreshed.games.filter((g) => g.published).length;
+        saveState(refreshed);
+        return refreshed;
       }
       return st;
     },
