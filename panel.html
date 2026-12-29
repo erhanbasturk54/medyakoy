@@ -909,6 +909,20 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       renderOutputs(lastOutputsList);
     };
 
+    window.deleteOutputItem = async function (rel, name) {
+      if (!confirm(`"${name}" dosyasını silmek istediğine emin misin?`)) return;
+      lastOutputsList = lastOutputsList.filter((o) => o.rel !== rel && o.name !== name);
+      renderOutputs(lastOutputsList);
+      try {
+        if (mode === "local") {
+          await fetch("/api/output-delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rel }) });
+        } else if (getBridgeKey()) {
+          await fetch(`${BRIDGE_URL}/api/order`, { method: "POST", headers: { "Content-Type": "application/json", "X-Bridge-Key": getBridgeKey() }, body: JSON.stringify({ dept: "01-yonetim", command: `__del_out__ ${rel}` }) });
+        }
+        showToast(`🗑️ "${name}" silindi.`);
+      } catch {}
+    };
+
     function renderOutputs(outputs = []) {
       const box = document.getElementById("outputsBox");
       if (!box) return;
@@ -935,17 +949,22 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
           const isVid = [".mp4", ".webm"].includes(o.ext);
           const icon = isGame ? "🎮" : isWeb ? "🌐" : isImg ? "🎨" : isVid ? "🎬" : "📄";
           const btnText = isGame
-            ? "🎮 Oyunu Aç (Yeni Sayfa) ↗"
+            ? "🎮 Oyunu Aç ↗"
             : isWeb
             ? "🌐 Canlı Siteyi Aç ↗"
             : isVid
             ? "🎬 Videoyu İzle ↗"
             : isImg
             ? "🎨 Görseli Aç ↗"
-            : "📄 Önizle (Yeni Sayfa) ↗";
-          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border);flex-wrap:wrap;">` +
-            `<div style="min-width:0;flex:1;"><strong style="font-size:13px;overflow-wrap:anywhere;">${icon} ${o.name}</strong><div style="font-size:11px;color:var(--muted);">${o.dept}${o.sizeKB ? " • " + o.sizeKB + " KB" : ""}</div></div>` +
-            `<a class="btn ${isWeb || isVid ? "btn-green" : "btn-ghost"} btn-sm" href="${o.previewUrl}" target="_blank" rel="noreferrer">${btnText}</a>` +
+            : "📄 Önizle ↗";
+          const safeRel = (o.rel || "").replace(/'/g, "\\'");
+          const safeName = (o.name || "").replace(/'/g, "\\'");
+          return `<div style="display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border);">` +
+            `<div style="width:100%;"><strong style="font-size:13.5px;display:block;overflow-wrap:anywhere;">${icon} ${o.name}</strong><div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${o.dept}${o.sizeKB ? " • " + o.sizeKB + " KB" : ""}</div></div>` +
+            `<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">` +
+              `<a class="btn ${isWeb || isVid ? "btn-green" : "btn-ghost"} btn-sm" href="${o.previewUrl}" target="_blank" rel="noreferrer">${btnText}</a>` +
+              `<button type="button" class="btn btn-ghost btn-sm" style="color:#fda4af;border-color:rgba(244,63,94,0.35);" onclick="window.deleteOutputItem('${safeRel}','${safeName}')">🗑️ Sil</button>` +
+            `</div>` +
             `</div>`;
         })
         .join("");
@@ -977,6 +996,22 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       }
     };
 
+    window.deleteJupkiGame = async function (slug, title) {
+      if (!confirm(`"${title}" oyununu listeden silmek istediğine emin misin?`)) return;
+      if (lastJupkiState && lastJupkiState.games) {
+        lastJupkiState.games = lastJupkiState.games.filter((g) => g.slug !== slug);
+        renderJupki(lastJupkiState);
+      }
+      try {
+        if (mode === "local") {
+          await fetch("/api/jupki/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug }) });
+        } else if (getBridgeKey()) {
+          await fetch(`${BRIDGE_URL}/api/order`, { method: "POST", headers: { "Content-Type": "application/json", "X-Bridge-Key": getBridgeKey() }, body: JSON.stringify({ dept: "04-teknoloji-web", command: `__del_jupki__ ${slug}` }) });
+        }
+        showToast(`🗑️ "${title}" silindi.`);
+      } catch {}
+    };
+
     function renderJupki(st) {
       if (!st) return;
       lastJupkiState = st;
@@ -998,16 +1033,19 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
         const pubBtn = g.published
           ? `<a class="btn btn-green btn-sm" href="${g.jupkiUrl || "https://jupki.com"}" target="_blank" rel="noreferrer">✅ Jupki'de Aç ↗</a>`
           : `<button type="button" class="btn btn-sm" onclick="window.publishJupkiGame('${g.slug}')">🚀 Jupki'ye Yayınla</button>`;
+        const safeTitle = (g.title || "").replace(/'/g, "\\'");
         return (
-          `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border);flex-wrap:wrap;">` +
-            `<div style="min-width:0;flex:1;">` +
-              `<strong style="font-size:13px;">🎮 ${g.title}</strong> <span style="font-size:11px;color:var(--muted);">(${g.is3d ? "3D" : "2D"} • Kategori: ${g.category})</span>` +
-              `<div style="font-size:11.5px;color:#cbd5e1;margin-top:3px;overflow-wrap:anywhere;"><strong>Açıklama:</strong> ${g.descriptionTr || ""}</div>` +
-              `<div style="font-size:11px;color:#fbbf24;margin-top:3px;overflow-wrap:anywhere;"><strong>🕹️ Oynanış Tuşları:</strong> ${g.instructionsTr || ""}</div>` +
+          `<div style="display:flex;flex-direction:column;gap:8px;padding:11px 12px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border);">` +
+            `<div style="width:100%;">` +
+              `<strong style="font-size:13.5px;display:block;">🎮 ${g.title}</strong>` +
+              `<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${g.is3d ? "3D" : "2D"} • Kategori: ${g.category}</div>` +
+              `<div style="font-size:12px;color:#cbd5e1;margin-top:5px;line-height:1.45;"><strong>Açıklama:</strong> ${g.descriptionTr || ""}</div>` +
+              `<div style="font-size:11.5px;color:#fbbf24;margin-top:4px;line-height:1.45;"><strong>🕹️ Oynanış Tuşları:</strong> ${g.instructionsTr || ""}</div>` +
             `</div>` +
-            `<div style="display:flex;gap:6px;flex-wrap:wrap;">` +
+            `<div style="display:flex;gap:7px;flex-wrap:wrap;padding-top:4px;border-top:1px solid rgba(255,255,255,0.06);">` +
               `<a class="btn btn-ghost btn-sm" href="${playUrl}" target="_blank" rel="noreferrer">▶ Oyna ↗</a>` +
               pubBtn +
+              `<button type="button" class="btn btn-ghost btn-sm" style="color:#fda4af;border-color:rgba(244,63,94,0.35);" onclick="window.deleteJupkiGame('${g.slug}','${safeTitle}')">🗑️ Sil</button>` +
             `</div>` +
           `</div>`
         );
@@ -1062,6 +1100,21 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       }
     };
 
+    window.deleteCrmItem = async function (id, name) {
+      if (!confirm(`"${name}" firmasını CRM listesinden silmek istediğine emin misin?`)) return;
+      lastCrmList = lastCrmList.filter((x) => x.id !== id);
+      if (openCrmId === id) openCrmId = null;
+      renderCrm(lastCrmList);
+      try {
+        if (mode === "local") {
+          await fetch("/api/crm-delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+        } else if (getBridgeKey()) {
+          await fetch(`${BRIDGE_URL}/api/order`, { method: "POST", headers: { "Content-Type": "application/json", "X-Bridge-Key": getBridgeKey() }, body: JSON.stringify({ dept: "08-musteri-eposta", command: `__del_crm__ ${id}` }) });
+        }
+        showToast(`🗑️ "${name}" CRM'den silindi.`);
+      } catch {}
+    };
+
     function renderCrm(crm = []) {
       const box = document.getElementById("crmBox");
       const badge = document.getElementById("crmCountBadge");
@@ -1083,6 +1136,7 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
         const waBtn = c.whatsapp
           ? `<a class="btn btn-green btn-sm" href="https://wa.me/${c.whatsapp}?text=${encodeURIComponent(c.body)}" target="_blank" rel="noreferrer" onclick="window.updateCrmStatus('${c.id}','sent')">💬 WhatsApp</a>`
           : "";
+        const safeName = (c.name || "").replace(/'/g, "\\'");
         const previewHtml = isOpen
           ? `<div style="margin-top:8px;padding:10px;border-radius:9px;background:rgba(0,0,0,0.28);border:1px solid var(--border);font-size:12px;">` +
               `<div style="margin-bottom:6px;color:#fbbf24;"><strong>Konu:</strong> ${c.subject}</div>` +
@@ -1095,19 +1149,20 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
             `</div>`
           : "";
         return (
-          `<div style="padding:10px 11px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border);">` +
-            `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
-              `<div style="min-width:0;flex:1;">` +
-                `<strong style="font-size:13px;">${c.name}</strong> <span style="font-size:11px;color:var(--muted);">(${c.district} • ${c.sector})</span>` +
-                `<div style="font-size:11.5px;color:#94a3b8;overflow-wrap:anywhere;">📧 ${c.email} • 📞 ${c.phone}</div>` +
-              `</div>` +
-              `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">` +
-                `<select onchange="window.updateCrmStatus('${c.id}', this.value)" style="width:auto;padding:5px 8px;font-size:12px;border-radius:8px;">` +
-                  Object.entries(statusLabels).map(([k, v]) => `<option value="${k}" ${st === k ? "selected" : ""}>${v}</option>`).join("") +
-                `</select>` +
-                `<a class="btn btn-ghost btn-sm" href="${c.demoUrl}" target="_blank" rel="noreferrer">🌐 Demo</a>` +
-                `<button type="button" class="btn btn-sm" onclick="window.toggleCrmPreview('${c.id}')">${isOpen ? "▲ Gizle" : "📧 Teklif"}</button>` +
-              `</div>` +
+          `<div style="display:flex;flex-direction:column;gap:9px;padding:12px;border-radius:11px;background:rgba(255,255,255,0.03);border:1px solid var(--border);">` +
+            `<div style="width:100%;">` +
+              `<div style="font-size:14px;font-weight:800;color:var(--text);line-height:1.3;">${c.name}</div>` +
+              `<div style="font-size:12px;color:var(--accent);margin-top:2px;">${c.district} • ${c.sector}</div>` +
+              `<div style="font-size:12px;color:#cbd5e1;margin-top:5px;word-break:break-word;">📧 ${c.email}</div>` +
+              `<div style="font-size:12px;color:#94a3b8;margin-top:2px;">📞 ${c.phone}</div>` +
+            `</div>` +
+            `<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding-top:8px;border-top:1px solid rgba(255,255,255,0.07);">` +
+              `<select onchange="window.updateCrmStatus('${c.id}', this.value)" style="width:auto;min-width:118px;padding:6px 9px;font-size:13px;border-radius:8px;">` +
+                Object.entries(statusLabels).map(([k, v]) => `<option value="${k}" ${st === k ? "selected" : ""}>${v}</option>`).join("") +
+              `</select>` +
+              `<a class="btn btn-ghost btn-sm" href="${c.demoUrl}" target="_blank" rel="noreferrer">🌐 Demo</a>` +
+              `<button type="button" class="btn btn-sm" onclick="window.toggleCrmPreview('${c.id}')">${isOpen ? "▲ Gizle" : "📧 Teklif"}</button>` +
+              `<button type="button" class="btn btn-ghost btn-sm" style="color:#fda4af;border-color:rgba(244,63,94,0.35);" onclick="window.deleteCrmItem('${c.id}','${safeName}')">🗑️ Sil</button>` +
             `</div>` +
             previewHtml +
           `</div>`
@@ -1164,6 +1219,20 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
     let lastRunsArgs = { runs: [], pending: [] };
     let optimisticRuns = [];
 
+    window.deleteRunItem = async function (id) {
+      if (!confirm("Bu görev kaydını listeden silmek istediğine emin misin?")) return;
+      lastRunsArgs.runs = (lastRunsArgs.runs || []).filter((r) => r.id !== id);
+      renderLiveRuns(lastRunsArgs.runs, lastRunsArgs.pending);
+      try {
+        if (mode === "local") {
+          await fetch("/api/run-delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+        } else if (getBridgeKey()) {
+          await fetch(`${BRIDGE_URL}/api/order`, { method: "POST", headers: { "Content-Type": "application/json", "X-Bridge-Key": getBridgeKey() }, body: JSON.stringify({ dept: "01-yonetim", command: `__del_run__ ${id}` }) });
+        }
+        showToast("🗑️ Görev kaydı silindi.");
+      } catch {}
+    };
+
     window.setRunsPage = function (p) {
       runsPage = p;
       renderLiveRuns(lastRunsArgs.runs, lastRunsArgs.pending);
@@ -1206,8 +1275,12 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
           const elapsed = r.elapsedSec ? ` • ⏱️ ${formatElapsed(r.elapsedSec)}` : "";
           const stageTxt = r.stage || (running ? "🧠 Uzman AI çalışıyor..." : "✅ Tamamlandı");
           const outBtn = r.outputUrl
-            ? `<a class="btn btn-green btn-sm" style="margin-top:6px;" href="${r.outputUrl}" target="_blank" rel="noreferrer">🌐 Sonucu Aç ↗</a>`
+            ? `<a class="btn btn-green btn-sm" href="${r.outputUrl}" target="_blank" rel="noreferrer">🌐 Sonucu Aç ↗</a>`
             : "";
+          const delBtn = !running && r.id
+            ? `<button type="button" class="btn btn-ghost btn-sm" style="color:#fda4af;border-color:rgba(244,63,94,0.35);" onclick="window.deleteRunItem('${r.id}')">🗑️ Sil</button>`
+            : "";
+          const actionsRow = (outBtn || delBtn) ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;">${outBtn}${delBtn}</div>` : "";
           return (
             `<div style="padding:9px 11px;border-radius:10px;background:rgba(255,255,255,0.035);border:1px solid ${running ? "rgba(245,158,11,0.45)" : "rgba(16,185,129,0.35)"};">` +
               `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">` +
@@ -1221,7 +1294,7 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
                 `<span>${stageTxt}${elapsed}</span>` +
                 `<span style="color:#cbd5e1;font-weight:600;">${r.engine || "Otomatik Uzman AI"}</span>` +
               `</div>` +
-              outBtn +
+              actionsRow +
             `</div>`
           );
         })
