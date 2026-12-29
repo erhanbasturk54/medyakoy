@@ -11,6 +11,7 @@ const https = require("https");
 const os = require("os");
 const { execFileSync } = require("child_process");
 const { buildVerifiedTurkishGameHtml } = require("./jupki-oyun-motorlari");
+const { testGameLikeHuman } = require("./ajan-insan-testi");
 
 const JUPKI_REPO = "erhanbasturk54/jupki";
 const GH_CMD = "C:\\Users\\Erhan Baştürk\\.gemini\\config\\plugins\\github\\skills\\github\\scripts\\gh.cmd";
@@ -407,21 +408,45 @@ function createJupkiFactory({ rootDir, callOllamaChat, generateCinematicImage, g
           accent
         });
 
-        // 4. Sert Otomatik JS Sentaks + Oynanabilirlik Doğrulaması
-        runObj.stage = `🛡️ [4/5] Otomatik sentaks ve oynanabilirlik kontrolü yapılıyor...`;
+        // 4. Sert Otomatik JS Sentaks + GERÇEK İNSAN GİBİ CANLI CHROME OYNAMA TESTİ (Kural #9)
+        runObj.stage = `🧪 [4/5] Ajan oyunu gerçek Chrome tarayıcısında insan gibi oynayıp test ediyor...`;
         runObj.pct = 82;
         onRunsChanged();
 
         const check = validateGameHtml(html);
         if (!check.ok) {
-          throw new Error(`Oyun kalite kapısından geçemedi: ${check.error}`);
+          throw new Error(`Oyun sentaks kapısından geçemedi: ${check.error}`);
         }
-        const attempts = 0;
+        let attempts = 0;
 
-        // Yerel diske kaydet (Yapılan İşler'de hemen oynanabilir!)
+        // Yerel diske kaydet ve gerçek oyuncu gibi Chrome'da test et!
         const fileName = `oyun-${uniqueSlug}.html`;
         const htmlPath = path.join(OUT_DIR, fileName);
         fs.writeFileSync(htmlPath, html, "utf8");
+
+        let humanTest = await testGameLikeHuman(htmlPath);
+        if (!humanTest.ok && !humanTest.skipped) {
+          attempts++;
+          runObj.stage = `🔧 [4/5] Canlı testte sorun bulundu (${humanTest.errors[0] || "hata"}) — otomatik düzeltilip yeniden oynanıyor...`;
+          runObj.pct = 86;
+          onRunsChanged();
+          // Otomatik onarım: güvenli HD/3D motorla yeniden derle ve tekrar insan gibi oyna
+          const repairedHtml = buildVerifiedTurkishGameHtml({
+            title: titleTr,
+            category: /Three\.js/i.test(humanTest.errors.join(" ")) ? "shooter" : idea.cat,
+            concept: idea.concept,
+            descriptionTr: descTr,
+            instructionsTr: instTr,
+            accent
+          });
+          fs.writeFileSync(htmlPath, repairedHtml, "utf8");
+          humanTest = await testGameLikeHuman(htmlPath);
+          if (!humanTest.ok && !humanTest.skipped) {
+            try { fs.unlinkSync(htmlPath); } catch {}
+            throw new Error(`Gerçek oyuncu testinden geçemedi: ${humanTest.errors.join("; ")}`);
+          }
+        }
+        const humanSummary = humanTest.summary || "✅ Sentaks & motor doğrulandı";
 
         const stNow = loadState();
         const gameRecord = {
@@ -429,9 +454,10 @@ function createJupkiFactory({ rootDir, callOllamaChat, generateCinematicImage, g
           baseSlug: idea.slug,
           title: titleTr,
           category: idea.cat,
-          is3d: Boolean(idea.is3d),
+          is3d: ["racing", "action"].includes(idea.cat) || /gökdelen|stack/i.test(idea.concept || ""),
           descriptionTr: descTr,
           instructionsTr: instTr,
+          humanTestSummary: humanSummary,
           htmlFile: fileName,
           htmlPath,
           coverPath: finalCoverPath,
@@ -602,6 +628,14 @@ function createJupkiFactory({ rootDir, callOllamaChat, generateCinematicImage, g
         if (!check.ok) throw new Error("Düzeltilen oyun doğrulamadan geçemedi: " + check.error);
 
         fs.writeFileSync(game.htmlPath, html, "utf8");
+        runObj.stage = `🧪 [3/3] Düzeltilen "${game.title}" gerçek Chrome'da insan gibi oynanıp test ediliyor...`;
+        runObj.pct = 88;
+        onRunsChanged();
+        const fixTest = await testGameLikeHuman(game.htmlPath);
+        if (!fixTest.ok && !fixTest.skipped) {
+          throw new Error("Düzeltilen oyun canlı testten geçemedi: " + fixTest.errors.join("; "));
+        }
+        game.humanTestSummary = fixTest.summary || "✅ Gerçek oyuncu testinden geçti";
         game.category = nextCat;
         game.theme = nextTheme;
         game.speedMult = speedMult;
