@@ -847,10 +847,20 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
       return put.ok;
     }
 
+    const OUTPUTS_PER_PAGE = 5;
+    let outputsPage = 1;
+    let lastOutputsList = [];
+
+    window.setOutputsPage = function (p) {
+      outputsPage = p;
+      renderOutputs(lastOutputsList);
+    };
+
     function renderOutputs(outputs = []) {
       const box = document.getElementById("outputsBox");
       if (!box) return;
-      const visible = (outputs || []).filter((o) => {
+      lastOutputsList = outputs || [];
+      const visible = lastOutputsList.filter((o) => {
         const ext = (o.ext || "").toLowerCase();
         return ext !== ".csv" && ext !== ".md";
       });
@@ -858,8 +868,13 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
         box.innerHTML = `<div style="font-size:12.5px;color:var(--muted);">Henüz canlı önizlenebilir site, oyun veya görsel yok. Yukarıdan bir iş başlattığında biten proje burada belirir ve tek tıkla yeni sayfada açılır.</div>`;
         return;
       }
-      box.innerHTML = visible
-        .slice(0, 15)
+      const totalPages = Math.max(1, Math.ceil(visible.length / OUTPUTS_PER_PAGE));
+      if (outputsPage > totalPages) outputsPage = totalPages;
+      if (outputsPage < 1) outputsPage = 1;
+      const start = (outputsPage - 1) * OUTPUTS_PER_PAGE;
+      const pageItems = visible.slice(start, start + OUTPUTS_PER_PAGE);
+
+      const cardsHtml = pageItems
         .map((o) => {
           const isWeb = o.ext === ".html";
           const isGame = isWeb && /oyun|game|tetris|snake|yilan|arcade|flappy|savas/i.test(o.name);
@@ -876,11 +891,21 @@ function doPost(e){var d=JSON.parse(e.postData.contents);GmailApp.sendEmail(d.to
             ? "🎨 Görseli Aç ↗"
             : "📄 Önizle (Yeni Sayfa) ↗";
           return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border);flex-wrap:wrap;">` +
-            `<div style="min-width:0;flex:1;"><strong style="font-size:13px;">${icon} ${o.name}</strong><div style="font-size:11px;color:var(--muted);">${o.dept}${o.sizeKB ? " • " + o.sizeKB + " KB" : ""}</div></div>` +
+            `<div style="min-width:0;flex:1;"><strong style="font-size:13px;overflow-wrap:anywhere;">${icon} ${o.name}</strong><div style="font-size:11px;color:var(--muted);">${o.dept}${o.sizeKB ? " • " + o.sizeKB + " KB" : ""}</div></div>` +
             `<a class="btn ${isWeb || isVid ? "btn-green" : "btn-ghost"} btn-sm" href="${o.previewUrl}" target="_blank" rel="noreferrer">${btnText}</a>` +
             `</div>`;
         })
         .join("");
+
+      const pagerHtml = totalPages > 1
+        ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;padding-top:8px;border-top:1px solid var(--border);flex-wrap:wrap;">` +
+            `<button type="button" class="btn btn-ghost btn-sm" onclick="window.setOutputsPage(${outputsPage - 1})" ${outputsPage <= 1 ? 'disabled style="opacity:0.4;pointer-events:none;"' : ""}>← Önceki</button>` +
+            `<span style="font-size:12px;color:var(--muted);font-weight:700;">Sayfa ${outputsPage} / ${totalPages} (${visible.length} iş)</span>` +
+            `<button type="button" class="btn btn-ghost btn-sm" onclick="window.setOutputsPage(${outputsPage + 1})" ${outputsPage >= totalPages ? 'disabled style="opacity:0.4;pointer-events:none;"' : ""}>Sonraki →</button>` +
+          `</div>`
+        : "";
+
+      box.innerHTML = cardsHtml + pagerHtml;
     }
 
     function renderSpecialists(specialists = [], evolution = null) {
