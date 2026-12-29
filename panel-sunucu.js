@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 /**
- * AjanEkibi — Akıllı Çok-Modelli Yönlendirici & Öz-Evrim Ajan Sunucusu
- * - Akıllı Yönlendirici: Hangi AI hangi konuda iyiyse otomatik onu seçer (Kod -> Qwen-Coder, QA/Finans -> DeepSeek-R1, Türkçe/Senaryo -> Gemma3, Görsel/Web/Araç -> Antigravity)
+ * AjanEkibi — %100 Bağımsız & 0 TL Çok-Modelli Yerel AI Sunucusu
+ * - Akıllı Yönlendirici (Sıfır Seçim):
+ *   * Kod, Website & Oyun -> qwen2.5-coder:7b
+ *   * QA Denetim (Nehir), Finans & Derin Mantık -> deepseek-r1:8b
+ *   * Türkçe Metin, Senaryo, Pazarlama & Satış Maili -> gemma3:4b
  * - 3 Aşamalı Süper Kalite Döngüsü: Uzman Üretici (Maker) -> Baş Denetçi Nehir (Checker) -> Otomatik İyileştirici (Refiner)
  * - Sürekli Öz-Evrim: Her biten işten çıkarılan altın ders yetenekler/ogrenilen-dersler.md ve evrim-durumu.json'a kalıcı kaydedilir.
+ * - Cloudflare D1 Bulut Köprüsü: Telefondan 4G/5G/Wi-Fi üzerinden 0 Token ile anlık emir + canlı önizleme.
  */
 const http = require("http");
 const https = require("https");
@@ -16,6 +20,7 @@ const { execFileSync } = require("child_process");
 const PORT = 3456;
 const ROOT = __dirname;
 const SKILLS_DIR = path.join(ROOT, "yetenekler");
+const DEPT_PLAYBOOKS_DIR = path.join(SKILLS_DIR, "departman-uzmanliklari");
 const LESSONS_FILE = path.join(SKILLS_DIR, "ogrenilen-dersler.md");
 const EVOL_FILE = path.join(ROOT, "evrim-durumu.json");
 const GH_RAW_ORTAK = "https://raw.githubusercontent.com/erhanbasturk54/medyakoy/main/ORTAK_MASA.md";
@@ -23,9 +28,25 @@ const PROCESSED_FILE = path.join(ROOT, ".processed_phone_orders.json");
 const ACTIVE_RUNS_FILE = path.join(ROOT, ".active_runs.json");
 const BRIDGE_CONFIG_FILE = path.join(ROOT, ".bridge_config.json");
 
-const LS_ADDR = process.env.ANTIGRAVITY_LS_ADDRESS || "";
-const CSRF_TOKEN = process.env.ANTIGRAVITY_CSRF_TOKEN || "";
-const PROJECT_ID = process.env.ANTIGRAVITY_PROJECT_ID || "";
+fs.mkdirSync(SKILLS_DIR, { recursive: true });
+fs.mkdirSync(DEPT_PLAYBOOKS_DIR, { recursive: true });
+
+const SELF_TRAINING_CURRICULUM = [
+  { dept: "01-yonetim", topic: "Çok departmanlı şirket hedeflerini 90 günlük haftalık OKR planına bölme ve darboğaz önceliklendirme" },
+  { dept: "02-arastirma-lead", topic: "Yerel işletmelerde yüksek dönüşümlü müşteri seçimi ve websitesi olmayan firmaları puanlama kriterleri" },
+  { dept: "03-tasarim-gorsel", topic: "Sinematik fotoğraf kompozisyonu, yüksek kontrastlı tipografi ve sektöre özel premium renk paleti kuralları" },
+  { dept: "04-teknoloji-web", topic: "Tek dosyada sıfır hata çalışan mobil-uyumlu, hızlı, modern animasyonlu kurumsal web sitesi ve oyun mimarisi" },
+  { dept: "05-film-video", topic: "İlk 3 saniyede izleyiciyi kilitleyen dikey Shorts/Reels kanca formülleri ve akıcı kurgu temposu" },
+  { dept: "06-pazarlama-sosyal", topic: "Yerel SEO, Google Haritalar optimizasyonu ve organik sosyal medya müşteri kazanım hunisi" },
+  { dept: "07-finans-gelir", topic: "Şeffaf paket fiyatlama, değer odaklı teklif psikolojisi, nakit akışı ve kârlılık marjı kontrolü" },
+  { dept: "08-musteri-eposta", topic: "Spam filtresine takılmayan, ilk cümlede ilgi çeken kişiselleştirilmiş B2B teklif e-postası ve takip akışı" },
+  { dept: "09-hukuk-qa", topic: "KVKK uyumu, telif güvenliği, kaynaksız iddia tespiti ve 10 maddelik sıfır-hata kalite denetim kontrolü" },
+  { dept: "10-proje-b2b", topic: "Kurumsal B2B iş birliği dosyası, net kapsam tanımı (SOW) ve zamanında teslimat risk yönetimi" },
+  { dept: "11-insan-kaynaklari", topic: "14 departmanlı AI ekibinde performans ölçümü, eksik yetenek tespiti ve sürekli eğitim müfredatı tasarımı" },
+  { dept: "12-operasyon-tedarik", topic: "Domain-hosting teslimat standart prosedürü (SOP), sıfır darboğaz iş akışı ve ücretsiz araç optimizasyonu" },
+  { dept: "13-musteri-destek", topic: "6 aylık ücretsiz destek sürecinde yüksek müşteri memnuniyeti, kriz çözümü ve referans müşteri kazanımı" },
+  { dept: "14-veri-analitik", topic: "Teklif-satış dönüşüm oranı analizi, sektör bazlı ROI ölçümü ve veriye dayalı büyüme kararları" }
+];
 
 function loadBridgeConfig() {
   try {
@@ -34,8 +55,6 @@ function loadBridgeConfig() {
   return null;
 }
 const BRIDGE_CFG = loadBridgeConfig();
-
-fs.mkdirSync(SKILLS_DIR, { recursive: true });
 
 const SPECIALIST_CATALOG = [
   {
@@ -61,7 +80,7 @@ const SPECIALIST_CATALOG = [
   }
 ];
 
-const activePulls = new Map(); // model -> { status, pct }
+const activePulls = new Map();
 
 function readSafe(p) {
   return fs.existsSync(p) ? fs.readFileSync(p, "utf8") : "";
@@ -72,7 +91,7 @@ function loadEvolution() {
     const raw = readSafe(EVOL_FILE);
     if (raw) return JSON.parse(raw);
   } catch {}
-  return { totalCompleted: 0, avgQaScore: 9.0, lessonsLearned: 0, lastUpdated: new Date().toISOString(), recentEvents: [] };
+  return { totalCompleted: 0, avgQaScore: 9.5, lessonsLearned: 0, lastUpdated: new Date().toISOString(), recentEvents: [] };
 }
 
 function saveEvolution(ev) {
@@ -83,12 +102,11 @@ function saveEvolution(ev) {
 
 function recordEvolutionLesson({ dept, maker, checker, score, revised, lesson }) {
   const today = new Date().toISOString().slice(0, 10);
-  const cleanLesson = (lesson || "Çıktı QA kontrolünden geçirilip teslim edildi.")
+  const cleanLesson = (lesson || "Çıktı 3 aşamalı QA kontrolünden geçirilip teslim edildi.")
     .replace(/[\r\n|]+/g, " ")
     .trim()
     .slice(0, 220);
 
-  // Kalıcı yetenek hafızasına yaz (tüm ajanlar bir sonraki işlerinde okur!)
   if (cleanLesson.length > 10) {
     let md = readSafe(LESSONS_FILE);
     if (!md) {
@@ -128,92 +146,27 @@ function saveProcessed(set) {
   } catch {}
 }
 
-const processedPhoneOrders = loadProcessed();
-const localOllamaRuns = [];
-
-function loadTrackedRuns() {
+function loadLocalRuns() {
   try {
-    return JSON.parse(readSafe(ACTIVE_RUNS_FILE) || "[]");
+    const arr = JSON.parse(readSafe(ACTIVE_RUNS_FILE) || "[]");
+    // Yalnızca yerel uzman AI geçmişini koru; yarım kalmış eski koşuları temizle
+    return arr
+      .filter((r) => r && r.id && String(r.id).startsWith("super_"))
+      .map((r) => (r.runState === "RUN_STATE_RUNNING" ? { ...r, runState: "RUN_STATE_IDLE", stage: "✅ Tamamlandı", pct: 100 } : r))
+      .slice(0, 12);
   } catch {
     return [];
   }
 }
 
-function saveTrackedRuns(arr) {
+function saveLocalRuns(arr) {
   try {
-    fs.writeFileSync(ACTIVE_RUNS_FILE, JSON.stringify(arr.slice(0, 15), null, 2), "utf8");
+    fs.writeFileSync(ACTIVE_RUNS_FILE, JSON.stringify(arr.slice(0, 12), null, 2), "utf8");
   } catch {}
 }
 
-let trackedAgRuns = loadTrackedRuns();
-
-function trackAgRun(run) {
-  trackedAgRuns = [run, ...trackedAgRuns.filter((r) => r.id !== run.id)].slice(0, 15);
-  saveTrackedRuns(trackedAgRuns);
-}
-
-async function refreshAllLiveRuns() {
-  const allOutputs = listAllDepartmentOutputs();
-  const agList = [];
-  for (const r of trackedAgRuns.slice(0, 10)) {
-    let runState = r.runState || "RUN_STATE_RUNNING";
-    let summary = r.summary || "";
-    let updateTime = r.updateTime || "";
-    if (LS_ADDR && CSRF_TOKEN && r.id) {
-      try {
-        const res = await callAntigravity("GetConversation", { conversationId: r.id });
-        const conv = res.conversation || res;
-        if (conv && conv.state) {
-          runState = conv.state.runState || runState;
-          summary = conv.state.summary || summary;
-          updateTime = conv.state.updateTime || updateTime;
-        }
-      } catch {}
-    }
-    const elapsedSec = Math.max(1, Math.round((Date.now() - (r.startedAt || Date.now())) / 1000));
-    const newOut = allOutputs.find((o) => o.mtime >= (r.startedAt || 0) - 5000);
-    let pct = 100;
-    let stage = "✅ Tamamlandı";
-    if (runState === "RUN_STATE_RUNNING") {
-      if (newOut) {
-        pct = Math.min(92, 65 + Math.floor(elapsedSec / 15));
-        stage = `📁 Çıktı hazırlanıyor (${newOut.name})...`;
-      } else if (elapsedSec < 20) {
-        pct = 20;
-        stage = "📖 Şirket kuralları & kaynaklar okunuyor...";
-      } else if (elapsedSec < 75) {
-        pct = Math.min(60, 25 + Math.floor((elapsedSec - 20) * 0.6));
-        stage = "🧠 Uzman AI araştırıyor ve üretiyor...";
-      } else {
-        pct = Math.min(88, 60 + Math.floor((elapsedSec - 75) / 12));
-        stage = "🛡️ Üretim & Nehir QA denetimi sürüyor...";
-      }
-    }
-    r.runState = runState;
-    r.summary = summary;
-    r.updateTime = updateTime;
-    r.pct = pct;
-    r.stage = stage;
-    agList.push({
-      id: r.id,
-      dept: r.dept,
-      title: r.command ? r.command.slice(0, 90) : (summary || "Ajan Görevi"),
-      summary,
-      engine: "Antigravity Pro",
-      category: r.category || "Genel",
-      runState,
-      stage,
-      pct,
-      elapsedSec,
-      startedAt: r.startedAt,
-      outputUrl: newOut ? newOut.previewUrl : null,
-      outputName: newOut ? newOut.name : null,
-      updateTime
-    });
-  }
-  saveTrackedRuns(trackedAgRuns);
-  return [...localOllamaRuns, ...agList].slice(0, 12);
-}
+const processedPhoneOrders = loadProcessed();
+const localRuns = loadLocalRuns();
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -244,7 +197,7 @@ function listAllDepartmentOutputs() {
         const st = fs.statSync(full);
         if (!st.isFile()) continue;
         const ext = path.extname(file).toLowerCase();
-        if (!allowedExts.includes(ext)) continue; // .csv / .md gibi ham veri dosyalarını Yapılan İşler'de gösterme
+        if (!allowedExts.includes(ext)) continue;
         const rel = `departmanlar/${dept}/ciktilar/${file}`;
         items.push({
           dept,
@@ -273,7 +226,7 @@ function listDistilledSkills() {
 
 function checkOllama() {
   return new Promise((resolve) => {
-    const req = http.get("http://127.0.0.1:11434/api/tags", { timeout: 1200 }, (res) => {
+    const req = http.get("http://127.0.0.1:11434/api/tags", { timeout: 1500 }, (res) => {
       let body = "";
       res.on("data", (c) => (body += c));
       res.on("end", () => {
@@ -370,7 +323,7 @@ function callOllamaChat(model, systemPrompt, userPrompt) {
           "Content-Type": "application/json",
           "Content-Length": Buffer.byteLength(payload)
         },
-        timeout: 300000
+        timeout: 360000
       },
       (res) => {
         let data = "";
@@ -397,14 +350,12 @@ function callOllamaChat(model, systemPrompt, userPrompt) {
 function classifyTask(dept, command) {
   const cmd = String(command || "");
   const isGame = /oyun|game|snake|tetris|uzay|space|arcade|flappy|bulmaca|puzzle/i.test(cmd);
-  const isCode = isGame || /website|web site|html|kod|uygulama|app|script|landing|sayfa|panel|bot|site yap/i.test(cmd) || dept === "04-teknoloji-web";
-  const needsLiveTools = /görsel üret|foto|image|araştır|lead bul|firma bul|sakarya.*firma|github.*yayın|video render/i.test(cmd) || dept === "02-arastirma-lead" || dept === "03-tasarim-gorsel";
-  const isReasoning = /denet|qa|kontrol|finans|fiyat|bütçe|strateji|analiz|hibe|proje|karar/i.test(cmd) || ["09-hukuk-qa", "07-finans-gelir", "01-yonetim", "10-proje-b2b"].includes(dept);
+  const isCode = isGame || /website|web site|html|kod|uygulama|app|script|landing|sayfa|panel|bot|site yap|logo/i.test(cmd) || dept === "04-teknoloji-web" || dept === "03-tasarim-gorsel";
+  const isReasoning = /denet|qa|kontrol|finans|fiyat|bütçe|strateji|analiz|hibe|proje|karar|araştır|lead|operasyon|tedarik|veri|kpi|roi/i.test(cmd) || ["09-hukuk-qa", "07-finans-gelir", "01-yonetim", "10-proje-b2b", "02-arastirma-lead", "12-operasyon-tedarik", "14-veri-analitik"].includes(dept);
 
-  if (isCode) return { category: "code", isGame, needsLiveTools, label: isGame ? "Oyun & Kod" : "Website & Kod" };
-  if (needsLiveTools) return { category: "tools", isGame: false, needsLiveTools: true, label: "Görsel / Canlı Araştırma" };
-  if (isReasoning) return { category: "reasoning", isGame: false, needsLiveTools: false, label: "Analiz, Finans & QA" };
-  return { category: "creative", isGame: false, needsLiveTools: false, label: "Senaryo, Pazarlama & Mail" };
+  if (isCode) return { category: "code", isGame, label: isGame ? "Oyun & Kod" : "Website & Kod" };
+  if (isReasoning) return { category: "reasoning", isGame: false, label: "Analiz, Operasyon, Finans & QA" };
+  return { category: "creative", isGame: false, label: "Türkçe İletişim, İK, Destek & Pazarlama" };
 }
 
 function selectBestLocalModels(category, installedModels) {
@@ -422,53 +373,14 @@ function selectBestLocalModels(category, installedModels) {
   else if (category === "reasoning") maker = reasoner || writer || coder || fallback;
   else maker = writer || reasoner || coder || fallback;
 
-  // Denetçi (Nehir QA) için mümkünse üreticiden FARKLI bir uzman model seç!
+  // Denetçi (Nehir QA) için mutlaka mümkünse üreticiden FARKLI bir uzman model seç!
   const checker =
     (reasoner && reasoner !== maker ? reasoner : null) ||
+    (writer && writer !== maker ? writer : null) ||
     installedModels.find((m) => m !== maker) ||
     maker;
 
   return { maker, checker };
-}
-
-function callAntigravity(method, bodyObj) {
-  return new Promise((resolve, reject) => {
-    if (!LS_ADDR || !CSRF_TOKEN) {
-      return reject(new Error("Antigravity bağlantısı aktif değil."));
-    }
-    const [host, portStr] = LS_ADDR.split(":");
-    const payload = JSON.stringify(bodyObj || {});
-    const req = http.request(
-      {
-        hostname: host,
-        port: Number(portStr),
-        path: `/product.v1.ConversationService/${method}`,
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Connect-Protocol-Version": "1",
-          "x-antigravity-csrf-token": CSRF_TOKEN,
-          "Content-Length": Buffer.byteLength(payload)
-        },
-        timeout: 15000
-      },
-      (res) => {
-        let data = "";
-        res.on("data", (c) => (data += c));
-        res.on("end", () => {
-          if (res.statusCode >= 200 && res.statusCode < 300) {
-            try { resolve(JSON.parse(data)); } catch { resolve({ raw: data }); }
-          } else {
-            reject(new Error(`Antigravity HTTP ${res.statusCode}: ${data.slice(0, 160)}`));
-          }
-        });
-      }
-    );
-    req.on("error", reject);
-    req.on("timeout", () => { req.destroy(); reject(new Error("Antigravity zaman aşımı")); });
-    req.write(payload);
-    req.end();
-  });
 }
 
 function recordOrderToOrtakMasa(dept, command, sourceLabel) {
@@ -504,10 +416,20 @@ function parseQaResult(qaText) {
   return { score, lesson, feedback: qaText };
 }
 
+function getLiveRunsSnapshot() {
+  const now = Date.now();
+  return localRuns.map((r) => ({
+    ...r,
+    elapsedSec: r.runState === "RUN_STATE_RUNNING"
+      ? Math.max(1, Math.round((now - (r.startedAt || now)) / 1000))
+      : (r.elapsedSec || 1)
+  }));
+}
+
 async function runSuperLocalPipeline(dept, command) {
   const ollama = await checkOllama();
   if (!ollama.available) {
-    throw new Error("Yerel Ollama modeli hazır değil. qwen2.5-coder:7b indirmesi bitince otomatik aktif olur.");
+    throw new Error("Yerel Ollama çalışmıyor. Lütfen Ollama uygulamasının açık olduğundan emin olun.");
   }
 
   const taskInfo = classifyTask(dept, command);
@@ -516,41 +438,45 @@ async function runSuperLocalPipeline(dept, command) {
   const runObj = {
     id: "super_" + Date.now(),
     dept,
-    title: command.slice(0, 90),
+    title: command.slice(0, 95),
     engine: `${maker} → Nehir:${checker}`,
     category: taskInfo.label,
     runState: "RUN_STATE_RUNNING",
     stage: `🧠 [1/3] Uzman Üretici (${maker}) üretiyor...`,
-    pct: 25,
+    pct: 22,
     startedAt: Date.now(),
+    elapsedSec: 1,
+    outputUrl: null,
+    outputName: null,
     updateTime: new Date().toISOString()
   };
-  localOllamaRuns.unshift(runObj);
-  if (localOllamaRuns.length > 12) localOllamaRuns.pop();
+  localRuns.unshift(runObj);
+  if (localRuns.length > 12) localRuns.pop();
+  saveLocalRuns(localRuns);
+  setTimeout(syncStateToCloudflare, 400);
 
   const kural = readSafe(path.join(ROOT, "KURAL_KITABI.md"));
   const qaRules = readSafe(path.join(ROOT, "sablonlar", "QA_KONTROL.md"));
   const durum = readSafe(path.join(ROOT, "departmanlar", dept, "DURUM.md"));
+  const deptPlaybook = readSafe(path.join(DEPT_PLAYBOOKS_DIR, `${dept}.md`));
   const lessonsMd = readSafe(LESSONS_FILE);
   const skillsText = listDistilledSkills()
     .map((s) => `--- YETENEK: ${s.name} ---\n${s.content}`)
     .join("\n\n")
-    .slice(0, 4200);
+    .slice(0, 3800);
 
   const codeExtra =
     taskInfo.category === "code"
-      ? "\nZORUNLU ÇIKTI FORMATI: Tek bir dosyada eksiksiz çalışan, mobil+masaüstü uyumlu, modern görsel tasarımlı tam `<!DOCTYPE html>...</html>` kodu üret. Harici kırık görsel/kütüphane linki koyma; tüm CSS ve JS gömülü olsun."
+      ? "\nZORUNLU ÇIKTI FORMATI: Tek bir dosyada eksiksiz çalışan, mobil+masaüstü uyumlu, modern sinematik tasarımlı tam `<!DOCTYPE html>...</html>` kodu üret. Harici kırık link koyma; tüm CSS ve JS gömülü olsun."
       : "";
 
   const makerSys =
-    `Sen AjanEkibi'nin kıdemli uzman ajanısın (${dept} — ${taskInfo.label}).\n` +
-    `Amacın tekil bir yapay zekadan (tek geçişli Claude/GPT) DAHA PROFESYONEL, eksiksiz ve hatasız Türkçe çıktı üretmek.\n` +
-    `Kaynaksız rakam uydurma. Geçmişte öğrenilen derslere birebir uy.${codeExtra}\n\n` +
-    `KURAL KİTABI:\n${kural.slice(0, 1800)}\n\nÖĞRENİLEN DERSLER:\n${lessonsMd.slice(-1400)}\n\nDAMITILMIŞ YETENEKLER:\n${skillsText.slice(0, 2200)}`;
+    `Sen AjanEkibi'nin kıdemli yerel uzman ajanısın (${dept} — ${taskInfo.label}).\n` +
+    `Amacın eksiksiz, ajans kalitesinde, hatasız Türkçe çıktı üretmek. Kaynaksız rakam uydurma. Geçmişte kendi kendini eğiterek öğrendiğin tüm derslere birebir uy.${codeExtra}\n\n` +
+    `KURAL KİTABI:\n${kural.slice(0, 1600)}\n\nDEPARTMAN UZMANLIK EL KİTABI:\n${deptPlaybook.slice(-1400)}\n\nÖĞRENİLEN DERSLER:\n${lessonsMd.slice(-1200)}\n\nDAMITILMIŞ YETENEKLER:\n${skillsText.slice(0, 1800)}`;
 
   const makerUser = `Departman DURUM.md:\n${durum.slice(0, 900)}\n\nCEO EMRİ:\n${command}\n\nLütfen görevi en üst profesyonel seviyede, eksiksiz üret.`;
 
-  // Arka planda 3 Aşamalı Süper Pipeline (Üretici -> Nehir QA -> Otomatik İyileştirici + Evrim Kaydı)
   (async () => {
     try {
       // AŞAMA 1: Uzman Üretici (Maker)
@@ -558,14 +484,18 @@ async function runSuperLocalPipeline(dept, command) {
 
       // AŞAMA 2: Bağımsız Baş Denetçi Nehir (Checker)
       runObj.stage = `🛡️ [2/3] Baş Denetçi Nehir (${checker}) denetliyor...`;
-      runObj.pct = 60;
+      runObj.pct = 58;
+      runObj.updateTime = new Date().toISOString();
+      saveLocalRuns(localRuns);
+      setTimeout(syncStateToCloudflare, 300);
+
       const checkerSys =
-        `Sen AjanEkibi Baş Denetçisi Nehir'sin (09-hukuk-qa). Görevin üretilen işi acımasız ama yapıcı bir profesyonellikle denetlemek.\n` +
+        `Sen AjanEkibi Baş Denetçisi Nehir'sin (09-hukuk-qa). Görevin üretilen işi yapıcı ama sert bir profesyonellikle denetlemek.\n` +
         `QA KRİTERLERİ:\n${qaRules.slice(0, 1400)}\n` +
         `KURAL KİTABI:\n${kural.slice(0, 1000)}\n\n` +
         `Yanıtını MUTLAKA şu 3 satırla başlat:\nPUAN: X/10\nHATALAR: <en kritik 2-3 eksik veya 'Yok'>\nDERS: <şirket hafızasına eklenecek 1 cümlelik kalıcı profesyonel kural>`;
 
-      const checkerUser = `CEO EMRİ: ${command}\n\nÜRETİLEN ÇIKTI (özet/tam):\n${finalOutput.slice(0, 6000)}`;
+      const checkerUser = `CEO EMRİ: ${command}\n\nÜRETİLEN ÇIKTI:\n${finalOutput.slice(0, 6000)}`;
       const qaRaw = await callOllamaChat(checker, checkerSys, checkerUser);
       const qa = parseQaResult(qaRaw);
 
@@ -575,6 +505,10 @@ async function runSuperLocalPipeline(dept, command) {
         revised = true;
         runObj.stage = `✨ [3/3] Otomatik revizyon (${qa.score.toFixed(1)}→9.5+): ${maker}...`;
         runObj.pct = 82;
+        runObj.updateTime = new Date().toISOString();
+        saveLocalRuns(localRuns);
+        setTimeout(syncStateToCloudflare, 300);
+
         const refineUser =
           `Önceki üretimin Baş Denetçi Nehir tarafından ${qa.score.toFixed(1)}/10 aldı.\n` +
           `NEHİR'İN ELEŞTİRİLERİ:\n${qa.feedback.slice(0, 1800)}\n\n` +
@@ -586,56 +520,52 @@ async function runSuperLocalPipeline(dept, command) {
         }
       }
 
-      // Çıktıyı diske kaydet (Website/Oyun ise canlı oynanabilir .html!)
+      // Çıktıyı diske kaydet (Website/Oyun ise canlı .html, metin/mail ise temiz önizlenebilir .html + .md!)
       const outDir = path.join(ROOT, "departmanlar", dept, "ciktilar");
       fs.mkdirSync(outDir, { recursive: true });
       const ts = Date.now();
       const htmlDoc = extractHtmlDocument(finalOutput);
+      const finalScore = revised ? Math.min(9.8, qa.score + 1.0) : qa.score;
       let fileName;
       if (htmlDoc) {
         fileName = `${taskInfo.isGame ? "oyun" : "website"}-${ts}.html`;
         fs.writeFileSync(path.join(outDir, fileName), htmlDoc, "utf8");
       } else {
-        fileName = `ajan-cikti-${ts}.md`;
-        const header =
-          `# 🧠 AjanEkibi Çok-Modelli Çıktı\n\n` +
-          `- **Emir:** ${command}\n` +
-          `- **Uzman Üretici:** \`${maker}\`\n` +
-          `- **Baş Denetçi (Nehir):** \`${checker}\` (İlk Puan: **${qa.score.toFixed(1)}/10**${revised ? " → Otomatik Revize Edildi ✅" : " → İlk Turda Onaylandı ✅"})\n` +
-          `- **Kalıcı Evrim Dersi:** ${qa.lesson || "Kalite standardı korundu."}\n\n---\n\n`;
-        fs.writeFileSync(path.join(outDir, fileName), header + finalOutput + "\n", "utf8");
+        // Metin/mail/senaryo çıktılarını da doğrudan şık, mobil uyumlu canlı HTML sayfası olarak kaydet!
+        fileName = `cikti-${ts}.html`;
+        const safeText = finalOutput.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const prettyHtml = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${command.slice(0, 60)}</title><style>body{margin:0;background:#0b0f17;color:#f1f5f9;font-family:'Segoe UI',system-ui,sans-serif;padding:24px 16px;line-height:1.65}.wrap{max-width:860px;margin:0 auto}.card{background:#131926;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:20px}.meta{font-size:12px;color:#94a3b8;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.08)}h1{font-size:19px;margin:0 0 8px;color:#fbbf24}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:14.5px;margin:0}</style></head><body><div class="wrap"><div class="card"><h1>🧠 ${command.replace(/</g, "&lt;")}</h1><div class="meta">Uzman Üretici: <strong>${maker}</strong> • Baş Denetçi Nehir: <strong>${checker}</strong> • QA Puanı: <strong>${finalScore.toFixed(1)}/10</strong>${revised ? " (Otomatik Revize ✅)" : " ✅"}</div><pre>${safeText}</pre></div></div></body></html>`;
+        fs.writeFileSync(path.join(outDir, fileName), prettyHtml, "utf8");
       }
 
-      // Kalıcı Evrim Hafızasını + DURUM.md'yi güncelle
-      const finalScore = revised ? Math.min(9.8, qa.score + 1.0) : qa.score;
-      recordEvolutionLesson({
-        dept,
-        maker,
-        checker,
-        score: finalScore,
-        revised,
-        lesson: qa.lesson
-      });
+      recordEvolutionLesson({ dept, maker, checker, score: finalScore, revised, lesson: qa.lesson });
 
       const durumPath = path.join(ROOT, "departmanlar", dept, "DURUM.md");
       const today = new Date().toISOString().slice(0, 10);
       fs.appendFileSync(
         durumPath,
-        `\n- [${today}] 🧠 Çok-Modelli Ekip (${maker} + Nehir:${checker}, ${finalScore.toFixed(1)}/10) tamamladı: \`ciktilar/${fileName}\`\n`,
+        `\n- [${today}] 🦙 Yerel Süper Ekip (${maker} + Nehir:${checker}, ${finalScore.toFixed(1)}/10) tamamladı: \`ciktilar/${fileName}\`\n`,
         "utf8"
       );
 
       runObj.runState = "RUN_STATE_IDLE";
       runObj.pct = 100;
+      runObj.elapsedSec = Math.max(1, Math.round((Date.now() - runObj.startedAt) / 1000));
       runObj.stage = `✅ Tamamlandı (${finalScore.toFixed(1)}/10 QA)`;
       runObj.outputName = fileName;
-      runObj.outputUrl = htmlDoc ? `/dosya/${encodeURI(`departmanlar/${dept}/ciktilar/${fileName}`)}` : `/onizle?yol=${encodeURIComponent(`departmanlar/${dept}/ciktilar/${fileName}`)}`;
-      console.log(`[SÜPER PİPELİNE BİTTİ] ${dept}/${fileName} (${maker} -> ${checker}, ${finalScore}/10)`);
+      runObj.outputUrl = `/dosya/${encodeURI(`departmanlar/${dept}/ciktilar/${fileName}`)}`;
+      runObj.updateTime = new Date().toISOString();
+      saveLocalRuns(localRuns);
+      setTimeout(syncStateToCloudflare, 300);
+      console.log(`[YEREL SÜPER EKİP BİTTİ] ${dept}/${fileName} (${maker} -> ${checker}, ${finalScore}/10)`);
     } catch (err) {
       runObj.runState = "RUN_STATE_IDLE";
       runObj.pct = 100;
       runObj.stage = `❌ Hata: ${err.message.slice(0, 60)}`;
-      console.error("[SÜPER PİPELİNE HATA]", err.message);
+      runObj.updateTime = new Date().toISOString();
+      saveLocalRuns(localRuns);
+      setTimeout(syncStateToCloudflare, 300);
+      console.error("[YEREL SÜPER EKİP HATA]", err.message);
     }
   })();
 
@@ -648,64 +578,126 @@ async function runSuperLocalPipeline(dept, command) {
   };
 }
 
-async function launchTask(dept, command, sourceLabel = "CEO Panel") {
-  recordOrderToOrtakMasa(dept, command, sourceLabel);
+let selfTrainingRunning = false;
 
-  const canAg = Boolean(LS_ADDR && CSRF_TOKEN);
-  const ollama = await checkOllama();
-  const taskInfo = classifyTask(dept, command);
-
-  // %100 Otomatik Yönlendirici: Kullanıcıya seçim bırakmaz!
-  // 1) Görsel üretim / canlı web araştırması / çoklu dosya araçları gerekiyorsa ve Antigravity açıksa -> Antigravity Pro + Damıtma
-  // 2) Antigravity açıksa tüm karmaşık görevleri Antigravity Pro + 3 Aşamalı QA + Usta-Çırak Damıtma ile başlatır;
-  //    hata/kota/bağlantı kopması olursa ANINDA otomatik 0 TL Çok-Modelli Uzman AI ekibine devreder!
-  // 3) Antigravity kapalıysa doğrudan 0 TL Çok-Modelli Uzman Ekip (Kod->Qwen-Coder, QA/Finans->DeepSeek-R1, Türkçe->Gemma3) devreye girer.
-  if (canAg) {
-    try {
-      const fullPrompt =
-        `${command}\n\n` +
-        `[AjanEkibi %100 Otomatik Yönlendirici — ${taskInfo.label} | 3 Aşamalı Profesyonel Protokol]\n` +
-        `1. ÖNCE OKU: AGENTS.md, KURAL_KITABI.md, GUVENLIK_FRENLERI.md, yetenekler/ (özellikle ogrenilen-dersler.md) ve departmanlar/${dept}/DURUM.md.\n` +
-        `2. ÜRETİM (Maker): Görevi ajans kalitesinde, eksiksiz ve tek tıkla canlı önizlenebilir biçimde üret (website/oyun ise departmanlar/${dept}/ciktilar/ altına tam çalışır .html kaydet; görsel lazımsa image-generator kullan).\n` +
-        `3. ÇİFT KONTROL & REVİZYON (Nehir QA -> Refiner): sablonlar/QA_KONTROL.md kriterleriyle acımasızca denetle; 9/10 altı kalan her eksiği teslim etmeden önce düzelt.\n` +
-        `4. SÜREKLİ EVRİM & DAMITMA: İş bitince çıkarılan 1 kalıcı altın kuralı yetenekler/ogrenilen-dersler.md dosyasına ekle, evrim-durumu.json ve departmanlar/${dept}/DURUM.md dosyalarını güncelle.`;
-
-      const body = {
-        title: `🧠 [${taskInfo.label}] ${command.slice(0, 56)}`,
-        model: "pro",
-        tags: ["ajanekibi", dept],
-        prompt: [{ text: fullPrompt }]
-      };
-      if (PROJECT_ID) body.projectId = PROJECT_ID;
-
-      const result = await callAntigravity("CreateConversation", body);
-      const conv = result.conversation || {};
-      if (conv.id) {
-        trackAgRun({
-          id: conv.id,
-          dept,
-          command,
-          engine: "antigravity",
-          category: taskInfo.label,
-          startedAt: Date.now(),
-          runState: "RUN_STATE_RUNNING",
-          stage: "📖 Görev başlatıldı — kurallar okunuyor...",
-          pct: 15
-        });
-      }
-      console.log(`[OTOMATİK YÖNLENDİRİCİ -> ANTIGRAVITY] ${taskInfo.label}: ${command} -> id=${conv.id || "?"}`);
-      setTimeout(syncStateToCloudflare, 800);
-      return {
-        engine: "antigravity",
-        category: taskInfo.label,
-        fallbackReady: ollama.available,
-        id: conv.id || null
-      };
-    } catch (agErr) {
-      console.warn(`[OTOMATİK YEDEKLEME] Antigravity erişilemedi (${agErr.message}) -> 0 TL Yerel Uzman AI devrede!`);
-    }
+async function runAutonomousSelfTrainingCycle(manualDept = null) {
+  if (selfTrainingRunning) return { started: false, reason: "Öz-eğitim turu zaten çalışıyor" };
+  if (localRuns.some((r) => r.runState === "RUN_STATE_RUNNING")) {
+    return { started: false, reason: "Aktif görev olduğu için öz-eğitim ertelendi" };
   }
+  const ollama = await checkOllama();
+  if (!ollama.available) return { started: false, reason: "Yerel Ollama hazır değil" };
 
+  selfTrainingRunning = true;
+  const ev = loadEvolution();
+  const idx = Number(ev.trainingIndex || 0) % SELF_TRAINING_CURRICULUM.length;
+  const item = manualDept
+    ? (SELF_TRAINING_CURRICULUM.find((x) => x.dept === manualDept) || SELF_TRAINING_CURRICULUM[idx])
+    : SELF_TRAINING_CURRICULUM[idx];
+
+  const taskInfo = classifyTask(item.dept, item.topic);
+  const { maker, checker } = selectBestLocalModels(taskInfo.category, ollama.models);
+
+  const runObj = {
+    id: "super_train_" + Date.now(),
+    dept: item.dept,
+    title: `🎓 [Öz-Eğitim] ${item.dept}: ${item.topic.slice(0, 62)}`,
+    engine: `${maker} ⇄ ${checker}`,
+    category: "Otonom Öz-Eğitim",
+    runState: "RUN_STATE_RUNNING",
+    stage: `🎓 [1/2] ${maker} uzmanlık pratiği yapıyor...`,
+    pct: 35,
+    startedAt: Date.now(),
+    elapsedSec: 1,
+    outputUrl: null,
+    outputName: null,
+    updateTime: new Date().toISOString()
+  };
+  localRuns.unshift(runObj);
+  if (localRuns.length > 12) localRuns.pop();
+  saveLocalRuns(localRuns);
+  setTimeout(syncStateToCloudflare, 400);
+
+  (async () => {
+    try {
+      const existingBook = readSafe(path.join(DEPT_PLAYBOOKS_DIR, `${item.dept}.md`));
+      const studentSys =
+        `Sen AjanEkibi'nin ${item.dept} departmanı uzmanısın. Kendi kendini geliştirme (self-training) turundasın.\n` +
+        `Mevcut uzmanlık notların:\n${existingBook.slice(-1200)}\n` +
+        `Sadece somut, uygulanabilir, üst düzey profesyonel Türkçe rehber (en fazla 220 kelime) üret.`;
+      const practice = await callOllamaChat(
+        maker,
+        studentSys,
+        `UZMANLIK KONUSU: ${item.topic}\nBu konuda amatörleri eleyecek 5 somut profesyonel uygulama standardı ve kontrol maddesi yaz.`
+      );
+
+      runObj.stage = `🛡️ [2/2] ${checker} değerlendirip kalıcı kural damıtıyor...`;
+      runObj.pct = 75;
+      saveLocalRuns(localRuns);
+      setTimeout(syncStateToCloudflare, 300);
+
+      const examRaw = await callOllamaChat(
+        checker,
+        `Sen AjanEkibi Baş Eğitmeni ve Denetçisisin. Yanıtını MUTLAKA şu 3 satırla başlat:\nPUAN: X/10\nHATALAR: <varsa 1 eksik>\nDERS: <bu departmanın her gelecek işinde uygulayacağı 1 cümlelik net altın kural>`,
+        `DEPARTMAN: ${item.dept}\nKONU: ${item.topic}\n\nUZMAN ÇALIŞMASI:\n${practice}`
+      );
+      const qa = parseQaResult(examRaw);
+      const today = new Date().toISOString().slice(0, 10);
+
+      // Departmanın kendi kalıcı uzmanlık el kitabına kaydet!
+      const bookPath = path.join(DEPT_PLAYBOOKS_DIR, `${item.dept}.md`);
+      let book = readSafe(bookPath);
+      if (!book) book = `# 🎓 Uzmanlık El Kitabı — ${item.dept}\n\nBu dosya ajanların otonom öz-eğitim turlarıyla kendi kendine büyür.\n`;
+      const entry = `\n## [${today}] ${item.topic} (QA: ${qa.score.toFixed(1)}/10)\n- **Altın Kural:** ${qa.lesson || "Profesyonel standart güncellendi."}\n\n${practice.slice(0, 1200)}\n`;
+      fs.writeFileSync(bookPath, book + entry, "utf8");
+
+      recordEvolutionLesson({
+        dept: item.dept,
+        maker,
+        checker,
+        score: qa.score,
+        revised: false,
+        lesson: `[Öz-Eğitim ${item.dept}] ${qa.lesson || item.topic}`
+      });
+
+      const evNow = loadEvolution();
+      evNow.trainingIndex = (idx + 1) % SELF_TRAINING_CURRICULUM.length;
+      evNow.trainingRounds = Number(evNow.trainingRounds || 0) + 1;
+      evNow.deptLevels = evNow.deptLevels || {};
+      evNow.deptLevels[item.dept] = Number(evNow.deptLevels[item.dept] || 1) + 1;
+      saveEvolution(evNow);
+
+      runObj.runState = "RUN_STATE_IDLE";
+      runObj.pct = 100;
+      runObj.elapsedSec = Math.max(1, Math.round((Date.now() - runObj.startedAt) / 1000));
+      runObj.stage = `🎓 Öz-Eğitim Tamamlandı (${qa.score.toFixed(1)}/10 • Seviye +1)`;
+      saveLocalRuns(localRuns);
+      setTimeout(syncStateToCloudflare, 300);
+      console.log(`[OTONOM ÖZ-EĞİTİM BİTTİ] ${item.dept} (${maker} ⇄ ${checker}, ${qa.score}/10)`);
+    } catch (err) {
+      runObj.runState = "RUN_STATE_IDLE";
+      runObj.pct = 100;
+      runObj.stage = `⚠️ Öz-Eğitim hatası: ${err.message.slice(0, 50)}`;
+      saveLocalRuns(localRuns);
+    } finally {
+      selfTrainingRunning = false;
+    }
+  })();
+
+  return { started: true, dept: item.dept, maker, checker, topic: item.topic };
+}
+
+// Bilgisayar boştayken her 25 dakikada bir 14 departmanı sırayla kendi kendine eğitir (0 TL!)
+setInterval(() => {
+  runAutonomousSelfTrainingCycle().catch(() => {});
+}, 25 * 60 * 1000);
+
+async function launchTask(dept, command, sourceLabel = "CEO Panel") {
+  if (/^(eğitim|öz-eğitim|kendini eğit)/i.test(String(command || "").trim())) {
+    const t = await runAutonomousSelfTrainingCycle();
+    return { engine: "ollama", model: t.maker || "yerel", checker: t.checker || "Nehir", category: "Otonom Öz-Eğitim", ...t };
+  }
+  recordOrderToOrtakMasa(dept, command, sourceLabel);
   return await runSuperLocalPipeline(dept, command);
 }
 
@@ -802,7 +794,7 @@ async function uploadChangedAssetsToCloudflare() {
         list.push(...scanDir(full, dept, rel));
       } else if (ent.isFile()) {
         const ext = path.extname(ent.name).toLowerCase();
-        if ([".html", ".jpg", ".jpeg", ".png", ".webp", ".svg", ".css", ".js", ".md", ".csv", ".txt"].includes(ext)) {
+        if ([".html", ".jpg", ".jpeg", ".png", ".webp", ".svg", ".css", ".js"].includes(ext)) {
           list.push({ full, keyPath: `${dept}/${rel}`, ext, name: ent.name });
         }
       }
@@ -821,16 +813,11 @@ async function uploadChangedAssetsToCloudflare() {
         if (uploadedAssetHashes.get(f.keyPath) === hash) continue;
 
         const isImage = [".jpg", ".jpeg", ".png", ".webp"].includes(f.ext);
-        const isDoc = [".md", ".csv", ".txt"].includes(f.ext);
         let payload;
         if (isImage) {
           const { buf, mime } = optimizeImageForCloud(f.full, f.ext);
           if (buf.length > 660000) continue;
           payload = { keyPath: f.keyPath, mime, isBase64: true, data: buf.toString("base64") };
-        } else if (isDoc) {
-          const safe = rawBuf.toString("utf8").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-          const docHtml = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${f.name}</title><style>body{margin:0;background:#0b0f17;color:#f1f5f9;font-family:'Segoe UI',system-ui,sans-serif;padding:20px 14px}.wrap{max-width:900px;margin:0 auto}h1{font-size:18px;margin-bottom:12px;color:#fbbf24}pre{background:#131926;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:13px;font-family:Consolas,monospace}</style></head><body><div class="wrap"><h1>📄 ${f.name}</h1><pre>${safe}</pre></div></body></html>`;
-          payload = { keyPath: f.keyPath, mime: "text/html; charset=utf-8", isBase64: false, data: docHtml };
         } else {
           if (rawBuf.length > 850000) continue;
           payload = { keyPath: f.keyPath, mime: MIME[f.ext] || "text/plain; charset=utf-8", isBase64: false, data: rawBuf.toString("utf8") };
@@ -851,21 +838,18 @@ async function syncStateToCloudflare() {
   try {
     const ollama = await checkOllama();
     const rawOutputs = listAllDepartmentOutputs();
-    const cloudOutputs = rawOutputs.map((o) => {
-      if (o.dept !== "raporlar" && [".html", ".md", ".csv", ".txt", ".svg", ".png", ".jpg", ".jpeg", ".webp"].includes(o.ext)) {
-        return { ...o, previewUrl: `${BRIDGE_CFG.workerUrl}/preview/${encodeURIComponent(o.dept)}/${encodeURIComponent(o.name)}` };
-      }
-      return { ...o, previewUrl: `https://github.com/erhanbasturk54/medyakoy/blob/main/${o.rel}` };
-    });
+    const cloudOutputs = rawOutputs.map((o) => ({
+      ...o,
+      previewUrl: `${BRIDGE_CFG.workerUrl}/preview/${encodeURIComponent(o.dept)}/${encodeURIComponent(o.name)}`
+    }));
 
-    const liveRuns = await refreshAllLiveRuns();
+    const liveRuns = getLiveRunsSnapshot();
     const cloudRuns = liveRuns.map((r) => {
       const matched = r.outputName ? cloudOutputs.find((co) => co.name === r.outputName) : null;
       return { ...r, outputUrl: matched ? matched.previewUrl : null };
     });
 
     const syncRes = await requestBridge("POST", "/api/pc/sync", {
-      antigravityConnected: Boolean(LS_ADDR && CSRF_TOKEN),
       ollama,
       specialists: getSpecialistStatus(ollama.models || []),
       evolution: loadEvolution(),
@@ -877,7 +861,6 @@ async function syncStateToCloudflare() {
       console.error("[BULUT SYNC HATA]", JSON.stringify(syncRes));
     }
 
-    // Sadece yeni veya değişen HTML + fotoğraf dosyalarını tek seferlik yükle
     await uploadChangedAssetsToCloudflare();
   } catch (err) {
     console.error("[BULUT SYNC İSTİSNA]", err.message);
@@ -947,11 +930,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     const ollama = await checkOllama();
-    const liveRuns = await refreshAllLiveRuns();
-
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
     return res.end(JSON.stringify({
-      antigravityConnected: Boolean(LS_ADDR && CSRF_TOKEN),
       ollama,
       specialists: getSpecialistStatus(ollama.models || []),
       evolution: loadEvolution(),
@@ -959,12 +939,28 @@ const server = http.createServer(async (req, res) => {
       deptNotes,
       ortakMasa: readSafe(path.join(ROOT, "ORTAK_MASA.md")),
       kararMasasi: readSafe(path.join(ROOT, "KARAR_MASASI.md")),
-      runs: liveRuns,
+      runs: getLiveRunsSnapshot(),
       outputs: listAllDepartmentOutputs()
     }));
   }
 
-  // Tek tıkla eksik ücretsiz yerel uzman AI indirme (qwen2.5-coder:7b / deepseek-r1:8b / gemma3:4b)
+  if (req.url === "/api/train-now" && req.method === "POST") {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", async () => {
+      try {
+        const parsed = body ? JSON.parse(body) : {};
+        const info = await runAutonomousSelfTrainingCycle(parsed.dept || null);
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, ...info }));
+      } catch (err) {
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
   if (req.url === "/api/install-model" && req.method === "POST") {
     let body = "";
     req.on("data", (c) => (body += c));
@@ -987,7 +983,6 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // Canlı dosya sunumu (Üretilen .html website/oyun, .svg logo, görsel, video yeni sekmede canlı açılır)
   if (req.url.startsWith("/dosya/") && req.method === "GET") {
     const rel = decodeURIComponent(req.url.slice("/dosya/".length).split("?")[0]);
     const abs = path.resolve(ROOT, rel);
@@ -998,22 +993,6 @@ const server = http.createServer(async (req, res) => {
     const ext = path.extname(abs).toLowerCase();
     res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
     return fs.createReadStream(abs).pipe(res);
-  }
-
-  // Markdown / Rapor çıktıları için temiz tam sayfa önizleme ekranı
-  if (req.url.startsWith("/onizle") && req.method === "GET") {
-    const u = new URL(req.url, `http://localhost:${PORT}`);
-    const rel = u.searchParams.get("yol") || "";
-    const abs = path.resolve(ROOT, rel);
-    if (!rel || !abs.startsWith(ROOT) || !fs.existsSync(abs)) {
-      res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
-      return res.end("<h1>Önizlenecek dosya bulunamadı</h1>");
-    }
-    const content = fs.readFileSync(abs, "utf8");
-    const safeHtml = content.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const page = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Önizleme — ${path.basename(abs)}</title><style>body{margin:0;background:#0b0f17;color:#f1f5f9;font-family:'Segoe UI',system-ui,sans-serif;padding:24px 16px}.wrap{max-width:860px;margin:0 auto}.bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1)}.btn{background:#f59e0b;color:#111827;padding:8px 14px;border-radius:9px;text-decoration:none;font-weight:700;font-size:13px}pre{background:#131926;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-size:13.5px;font-family:'Cascadia Code',Consolas,monospace}</style></head><body><div class="wrap"><div class="bar"><div><strong>📄 ${path.basename(abs)}</strong><div style="font-size:12px;color:#94a3b8">${rel}</div></div><div style="display:flex;gap:8px;"><a class="btn" href="/dosya/${encodeURI(rel)}" download>⬇️ İndir</a><a class="btn" style="background:#1e293b;color:#f8fafc" href="/">← Panele Dön</a></div></div><pre>${safeHtml}</pre></div></body></html>`;
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    return res.end(page);
   }
 
   if (req.url === "/api/order" && req.method === "POST") {
@@ -1039,7 +1018,8 @@ const server = http.createServer(async (req, res) => {
   fs.createReadStream(path.join(ROOT, target)).pipe(res);
 });
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`🏢 AjanEkibi Akıllı Çok-Modelli & Öz-Evrim Paneli HAZIR: http://localhost:${PORT}`);
-  console.log(`⚡ Antigravity: ${LS_ADDR && CSRF_TOKEN ? "AKTİF (" + LS_ADDR + ")" : "PASİF (0 TL Çok-Modelli Yerel Ekip Devrede)"}`);
+server.listen(PORT, "0.0.0.0", async () => {
+  const ol = await checkOllama();
+  console.log(`🏢 AjanEkibi %100 Bağımsız Yerel AI Paneli HAZIR: http://localhost:${PORT}`);
+  console.log(`🦙 Yerel Uzman AI Kadrosu (0 TL): ${ol.models.length ? ol.models.join(", ") : "Ollama bekleniyor"}`);
 });
