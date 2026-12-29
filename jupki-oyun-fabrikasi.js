@@ -401,6 +401,7 @@ function createJupkiFactory({ rootDir, callOllamaChat, generateCinematicImage, g
         const html = buildVerifiedTurkishGameHtml({
           title: titleTr,
           category: idea.cat,
+          concept: idea.concept,
           descriptionTr: descTr,
           instructionsTr: instTr,
           accent
@@ -502,6 +503,139 @@ function createJupkiFactory({ rootDir, callOllamaChat, generateCinematicImage, g
     generateOneTurkishGame,
     publishGameToJupki,
     unpublishFromJupki,
+    async fixGame(slug, feedback, localRuns) {
+      const st = loadState();
+      const game = (st.games || []).find((g) => g.slug === slug);
+      if (!game) throw new Error("Düzeltilecek oyun bulunamadı: " + slug);
+      const note = String(feedback || "").trim();
+      const lower = note.toLowerCase();
+
+      const runObj = {
+        id: "fix_jupki_" + Date.now(),
+        dept: "04-teknoloji-web",
+        title: `🛠️ [Oyun Düzelt] ${game.title}`,
+        engine: "Poki 3D/HD Motor + gemma3 + FLUX",
+        category: "Jupki Oyun Düzeltme",
+        runState: "RUN_STATE_RUNNING",
+        stage: `🛠️ [1/3] "${game.title}" geri bildirimine göre güncelleniyor...`,
+        pct: 25,
+        startedAt: Date.now(),
+        elapsedSec: 1,
+        outputUrl: null,
+        outputName: game.htmlFile,
+        updateTime: new Date().toISOString()
+      };
+      if (Array.isArray(localRuns)) {
+        localRuns.unshift(runObj);
+        if (localRuns.length > 12) localRuns.pop();
+        onRunsChanged();
+      }
+
+      try {
+        // 1. Kategori, Tema, Hız, Can ayarlarını Türkçe geri bildirimden çıkar
+        let nextCat = game.category || "arcade";
+        let nextConcept = game.concept || game.descriptionTr || game.title;
+        if (/yarış|drift|araba|otoban/.test(lower)) nextCat = "racing";
+        else if (/koşu|parkur|ninja|tren|subway/.test(lower)) nextCat = "action";
+        else if (/uzay|nişancı|lazer|boss|silah|zombi/.test(lower)) nextCat = "shooter";
+        else if (/penaltı|futbol|şut|stadyum|gol/.test(lower)) nextCat = "sports";
+        else if (/bulmaca|kristal|eşleştir|puzzle|zeka/.test(lower)) nextCat = "puzzle";
+        else if (/gökdelen|stack|kule inşa|blok/.test(lower)) { nextCat = "arcade"; nextConcept += " gökdelen stack"; }
+        else if (/zıpla|bulut|doodle/.test(lower)) { nextCat = "arcade"; nextConcept += " zıplama bulut"; }
+
+        let nextTheme = game.theme || "neon-city";
+        if (/gün batımı|sahil|sıcak|gündüz|parlak|sunset/.test(lower)) nextTheme = "sunset";
+        else if (/kanyon|çöl|kaya|canyon/.test(lower)) nextTheme = "canyon";
+        else if (/gece|neon|siber|karanlık/.test(lower)) nextTheme = "neon-city";
+
+        const speedMult = /yavaş|kolay|sakin/.test(lower) ? 0.78 : /hızlı|zor|aksiyon/.test(lower) ? 1.25 : (game.speedMult || 1);
+        const startLives = /kolay|fazla can|5 can/.test(lower) ? 5 : /zor|tek can/.test(lower) ? 2 : (game.startLives || 3);
+
+        // 2. İstenirse Türkçe metin veya FLUX kapak fotoğrafını yenile
+        if (note && /başlık|isim|açıklama|metin|tuş|talimat/.test(lower)) {
+          const ollama = await checkOllama();
+          if (ollama.available) {
+            const writer = (ollama.models || []).find((m) => /gemma3/i.test(m)) || (ollama.models || [])[0];
+            if (writer) {
+              const metaRaw = await callOllamaChat(
+                writer,
+                "Sen Türkçe oyun editörüsün. Kullanıcının düzeltme notuna göre sadece şu 3 satırı Türkçe yaz:\nBASLIK: <en fazla 4 kelime>\nACIKLAMA: <2-3 cümle akıcı Türkçe>\nTALIMAT: <kısa PC ve mobil kontrolleri>",
+                `MEVCUT OYUN: ${game.title} (${game.descriptionTr})\nKULLANICI DÜZELTME İSTEĞİ: ${note}`
+              );
+              const gf = (k, fb) => { const m = metaRaw.match(new RegExp(`${k}\\s*[:：]\\s*(.+)`, "i")); return m ? m[1].replace(/^["']|["']$/g, "").trim() : fb; };
+              game.title = gf("BASLIK", game.title).slice(0, 48);
+              game.descriptionTr = gf("ACIKLAMA", game.descriptionTr).slice(0, 320);
+              game.instructionsTr = gf("TALIMAT", game.instructionsTr).slice(0, 220);
+            }
+          }
+        }
+
+        if (/kapak|görsel|resim|foto|tema|gün batımı|kanyon|parlak/.test(lower) || !game.coverPath || !fs.existsSync(game.coverPath)) {
+          runObj.stage = `🎨 [2/3] "${game.title}" için yeni 0 TL FLUX kapak görseli üretiliyor...`;
+          runObj.pct = 55;
+          onRunsChanged();
+          const rawCover = path.join(os.tmpdir(), `jupki_fix_${slug}_${Date.now()}.jpg`);
+          const coverPath = path.join(OUT_DIR, "images", `cover-${slug}.jpg`);
+          fs.mkdirSync(path.dirname(coverPath), { recursive: true });
+          const promptEn = `vibrant glossy Poki style 3D video game cover art for ${nextCat} game "${game.title}", ${nextTheme} lighting, ultra polished stylized 3D render, dramatic glow, square icon art, no text, no letters`;
+          const ok = await generateCinematicImage(promptEn, rawCover);
+          if (ok && resizeCoverTo512(rawCover, coverPath)) game.coverPath = coverPath;
+          try { if (fs.existsSync(rawCover)) fs.unlinkSync(rawCover); } catch {}
+        }
+
+        // 3. Poki 3D/HD motoruyla yeniden derle ve sentaks doğrula
+        runObj.stage = `💻 [3/3] "${game.title}" Poki 3D/HD motoruyla yeniden derleniyor...`;
+        runObj.pct = 78;
+        onRunsChanged();
+
+        const html = buildVerifiedTurkishGameHtml({
+          title: game.title,
+          category: nextCat,
+          concept: `${nextConcept} ${note}`,
+          theme: nextTheme,
+          descriptionTr: game.descriptionTr,
+          instructionsTr: game.instructionsTr,
+          startLives,
+          speedMult
+        });
+        const check = validateGameHtml(html);
+        if (!check.ok) throw new Error("Düzeltilen oyun doğrulamadan geçemedi: " + check.error);
+
+        fs.writeFileSync(game.htmlPath, html, "utf8");
+        game.category = nextCat;
+        game.theme = nextTheme;
+        game.speedMult = speedMult;
+        game.startLives = startLives;
+        game.is3d = ["racing", "action"].includes(nextCat) || /gökdelen|stack/.test(`${nextConcept} ${note}`.toLowerCase());
+        game.updatedAt = new Date().toISOString();
+        saveState(st);
+
+        // Yayındaysa Jupki.com canlı sürümünü de otomatik güncelle!
+        let pubNote = "Yerelde düzeltildi — ▶️ Oyna ile test et!";
+        if (game.published) {
+          try {
+            await publishGameToJupki(slug);
+            pubNote = "Düzeltildi ve Jupki.com canlı sürümü güncellendi ✅";
+          } catch (e) {
+            pubNote = "Yerelde düzeltildi (Canlı güncelleme notu: " + e.message.slice(0, 40) + ")";
+          }
+        }
+
+        runObj.runState = "RUN_STATE_IDLE";
+        runObj.pct = 100;
+        runObj.elapsedSec = Math.max(1, Math.round((Date.now() - runObj.startedAt) / 1000));
+        runObj.stage = `✅ ${game.title} — ${pubNote}`;
+        runObj.outputUrl = `/dosya/${encodeURI(`departmanlar/04-teknoloji-web/ciktilar/${game.htmlFile}`)}`;
+        onRunsChanged();
+        return loadState();
+      } catch (err) {
+        runObj.runState = "RUN_STATE_IDLE";
+        runObj.pct = 100;
+        runObj.stage = `⚠️ Düzeltme hatası: ${err.message.slice(0, 65)}`;
+        onRunsChanged();
+        throw err;
+      }
+    },
     async deleteGame(slug) {
       const st = loadState();
       const target = (st.games || []).find((g) => g.slug === slug);
